@@ -11,15 +11,13 @@ router.use(authenticate);
 // GET /api/notifications - List notifications for current user with read status
 // ----------------------------------------------------------------------------
 router.get('/', (req, res) => {
-  const userId = req.user.id;
-  const role = req.user.role;
-
+  const schoolId = req.user.school_id || 1;
+  const isPlatform = req.user.role === 'PLATFORM_ADMIN';
   let audienceFilter = `n.target_audience IN ('all')`;
   const params = [userId];
 
-  if (role === 'SUPER_ADMIN') {
-    // Admin sees all notifications
-    audienceFilter = `1=1`;
+  if (role === 'SUPER_ADMIN' || role === 'SCHOOL_ADMIN') {
+    audienceFilter = `n.target_audience IN ('all', 'admin') OR 1=1`;
   } else if (role === 'TEACHER') {
     audienceFilter = `n.target_audience IN ('all', 'teachers')`;
     if (req.teacher && req.teacher.assignments && req.teacher.assignments.length > 0) {
@@ -36,6 +34,12 @@ router.get('/', (req, res) => {
     }
   }
 
+  let schoolClause = '1=1';
+  if (!isPlatform) {
+    schoolClause = '(n.school_id IS NULL OR n.school_id = ?)';
+    params.push(schoolId);
+  }
+
   const notifications = db.query(
     `SELECT n.*,
             COALESCE(nr.is_read, 0) as is_read,
@@ -46,7 +50,7 @@ router.get('/', (req, res) => {
      LEFT JOIN notification_recipients nr ON n.id = nr.notification_id AND nr.user_id = ?
      LEFT JOIN classes c ON n.target_class_id = c.id
      LEFT JOIN sections sec ON n.target_section_id = sec.id
-     WHERE n.status = 'active' AND (${audienceFilter})
+     WHERE n.status = 'active' AND (${schoolClause}) AND (${audienceFilter})
      ORDER BY nr.is_read ASC, n.publish_date DESC`,
     params
   );
@@ -67,23 +71,30 @@ router.get('/', (req, res) => {
 router.get('/unread-count', (req, res) => {
   const userId = req.user.id;
   const role = req.user.role;
-
+  const schoolId = req.user.school_id || 1;
+  const isPlatform = req.user.role === 'PLATFORM_ADMIN';
   let audienceFilter = `n.target_audience IN ('all')`;
   const params = [userId];
 
-  if (role === 'SUPER_ADMIN') {
-    audienceFilter = `1=1`;
+  if (role === 'SUPER_ADMIN' || role === 'SCHOOL_ADMIN') {
+    audienceFilter = `n.target_audience IN ('all', 'admin') OR 1=1`;
   } else if (role === 'TEACHER') {
     audienceFilter = `n.target_audience IN ('all', 'teachers')`;
   } else if (role === 'PARENT') {
     audienceFilter = `n.target_audience IN ('all', 'parents')`;
   }
 
+  let schoolClause = '1=1';
+  if (!isPlatform) {
+    schoolClause = '(n.school_id IS NULL OR n.school_id = ?)';
+    params.push(schoolId);
+  }
+
   const result = db.get(
     `SELECT COUNT(*) as unread
      FROM notifications n
      LEFT JOIN notification_recipients nr ON n.id = nr.notification_id AND nr.user_id = ?
-     WHERE n.status = 'active' AND (${audienceFilter}) AND COALESCE(nr.is_read, 0) = 0`,
+     WHERE n.status = 'active' AND (${schoolClause}) AND (${audienceFilter}) AND COALESCE(nr.is_read, 0) = 0`,
     params
   );
 
@@ -160,12 +171,15 @@ router.post('/', requireSuperAdmin, (req, res) => {
     });
   }
 
+  const schoolId = req.user.school_id || 1;
+
   const resNotif = db.run(
     `INSERT INTO notifications (
-      title, message, type, priority, target_audience,
+      school_id, title, message, type, priority, target_audience,
       target_class_id, target_section_id, expiry_date, status, created_by
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)`,
     [
+      schoolId,
       title.trim(), message.trim(), type || 'general', priority || 'medium',
       targetAudience || 'all', targetClassId || null, targetSectionId || null,
       expiryDate || null, req.user.id

@@ -1129,6 +1129,13 @@
         const daysLeft = statusData.trial?.daysRemaining || 0;
         const plans = plansData.plans || [];
 
+        const teachersCurrent = statusData.limits?.teachers?.current ?? 0;
+        const teachersMax = statusData.limits?.teachers?.max ?? 5;
+        const studentsCurrent = statusData.limits?.students?.current ?? 0;
+        const studentsMax = statusData.limits?.students?.max ?? 20;
+        const trialStarts = statusData.trial?.startsAt ? new Date(statusData.trial.startsAt).toLocaleDateString() : 'Active';
+        const trialEnds = statusData.trial?.endsAt ? new Date(statusData.trial.endsAt).toLocaleDateString() : 'N/A';
+
         let statusBanner = '';
         if (isPaid) {
           statusBanner = `
@@ -1145,28 +1152,37 @@
           `;
         } else if (daysLeft > 0) {
           statusBanner = `
-            <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span style="font-size: 1.75rem; color: #7c3aed;">⏳</span>
-                <div>
-                  <div style="font-weight: 800; color: #5b21b6; font-size: 0.95rem;">7-Day Free Trial Active (${daysLeft} Days Remaining)</div>
-                  <div style="font-size: 0.76rem; color: #6d28d9;">Trial expires on: ${new Date(statusData.trial.endsAt).toLocaleDateString()} &bull; Upgrade to prevent service disruption</div>
+            <div style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem;">
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem;">
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                  <span style="font-size: 1.75rem; color: #7c3aed;">⏳</span>
+                  <div>
+                    <div style="font-weight: 800; color: #5b21b6; font-size: 0.95rem;">7-Day Free Trial Active (${daysLeft} Days Remaining)</div>
+                    <div style="font-size: 0.76rem; color: #6d28d9;">Trial Started: ${trialStarts} &bull; Exact Expiry: ${statusData.trial?.exactExpiryDate || trialEnds}</div>
+                  </div>
                 </div>
+                <span class="badge" style="background:#7c3aed; color:#fff; font-size:0.75rem; padding: 4px 10px;">TRIAL</span>
               </div>
-              <span class="badge" style="background:#7c3aed; color:#fff; font-size:0.75rem; padding: 4px 10px;">TRIAL ACTIVE</span>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; background: rgba(255,255,255,0.7); padding: 0.65rem 0.85rem; border-radius: 6px; font-size: 0.8rem;">
+                <div><strong>Teachers Added:</strong> <span style="font-weight: 800; color: ${teachersCurrent >= teachersMax ? '#ea580c' : '#0f172a'};">${teachersCurrent}/${teachersMax}</span></div>
+                <div><strong>Students Added:</strong> <span style="font-weight: 800; color: ${studentsCurrent >= studentsMax ? '#ea580c' : '#0f172a'};">${studentsCurrent}/${studentsMax}</span></div>
+              </div>
             </div>
           `;
         } else {
           statusBanner = `
-            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1rem; margin-bottom: 1.25rem; display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 0.75rem;">
-                <span style="font-size: 1.75rem; color: #dc2626;">⚠️</span>
+            <div style="background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; padding: 1.25rem; margin-bottom: 1.25rem;">
+              <div style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
+                <span style="font-size: 1.75rem; color: #dc2626; line-height: 1;">⚠️</span>
                 <div>
-                  <div style="font-weight: 800; color: #991b1b; font-size: 0.95rem;">7-Day Free Trial Expired</div>
-                  <div style="font-size: 0.76rem; color: #b91c1c;">New records are locked. Choose a plan below to immediately restore full write operations.</div>
+                  <div style="font-weight: 800; color: #991b1b; font-size: 1rem; margin-bottom: 0.35rem;">Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.</div>
+                  <div style="font-size: 0.78rem; color: #b91c1c;">All institutional data (students, teachers, fees, attendance) remains preserved. Subscribe below to restore operational access.</div>
                 </div>
               </div>
-              <span class="badge" style="background:#dc2626; color:#fff; font-size:0.75rem; padding: 4px 10px;">EXPIRED</span>
+              <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="document.getElementById('plan-GROWTH')?.scrollIntoView({behavior:'smooth'})" style="background:#dc2626; border-color:#dc2626; font-size:0.78rem; font-weight:700;">Subscribe Now</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="window.AuthUI.showSupportModal()" style="font-size:0.78rem; font-weight:700;">Contact Support</button>
+              </div>
             </div>
           `;
         }
@@ -1226,6 +1242,10 @@
       } catch (err) {
         window.RexApi.showToast(err.message || 'Failed to activate plan.', 'error');
       }
+    },
+
+    showSupportModal() {
+      alert("Grexotix Support Desk:\n\nOfficial Email: support@grexotix.com\nToll-Free Helpline: +91 98765 43210 / 1800-GREXOTIX\nHours: 24/7 Priority SLA Support");
     },
 
     async handlePlatformLogin(e) {

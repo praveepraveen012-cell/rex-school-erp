@@ -107,6 +107,33 @@ router.get('/:id', (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
+// GET /api/teachers/limit - Check free trial teacher limits
+// ----------------------------------------------------------------------------
+router.get('/limit', (req, res) => {
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const school = db.get(`SELECT id, subscription_status, teacher_limit, trial_ends_at FROM schools WHERE id = ?`, [schoolId]);
+  const currentCount = db.get(`SELECT COUNT(*) as count FROM teachers WHERE school_id = ?`, [schoolId])?.count || 0;
+  const maxLimit = school?.teacher_limit || 5;
+  const isPaid = (school?.subscription_status === 'ACTIVE_SUBSCRIPTION' || school?.subscription_status === 'active');
+  const isExpired = (school?.subscription_status === 'TRIAL_EXPIRED' || school?.subscription_status === 'expired' || (school?.trial_ends_at && new Date() > new Date(school.trial_ends_at) && !isPaid));
+
+  return res.json({
+    success: true,
+    currentCount,
+    maxLimit,
+    remaining: isPaid ? 9999 : Math.max(0, maxLimit - currentCount),
+    isLimitReached: !isPaid && (currentCount >= maxLimit),
+    isExpired: !!isExpired,
+    isPaid: !!isPaid,
+    message: isExpired
+      ? 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding teachers.'
+      : (currentCount >= maxLimit && !isPaid
+        ? `The free trial permits a maximum of ${maxLimit} teachers (${currentCount}/${maxLimit} teachers added).`
+        : `${currentCount}/${maxLimit} Teachers Added`)
+  });
+});
+
+// ----------------------------------------------------------------------------
 // POST /api/teachers - Create new teacher (School Admin / Super Admin)
 // ----------------------------------------------------------------------------
 router.post('/', requireSuperAdmin, (req, res) => {
@@ -117,6 +144,36 @@ router.post('/', requireSuperAdmin, (req, res) => {
   } = req.body;
 
   const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const school = db.get(`SELECT id, code, name, subscription_status, teacher_limit, trial_ends_at FROM schools WHERE id = ?`, [schoolId]);
+
+  if (school) {
+    const isPaidActive = (school.subscription_status === 'ACTIVE_SUBSCRIPTION' || school.subscription_status === 'active');
+    const isExpired = (school.subscription_status === 'TRIAL_EXPIRED' || school.subscription_status === 'expired' || (school.trial_ends_at && new Date() > new Date(school.trial_ends_at) && !isPaidActive));
+
+    if (isExpired) {
+      return res.status(402).json({
+        success: false,
+        trialExpired: true,
+        error: 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding teachers.'
+      });
+    }
+
+    if (!isPaidActive) {
+      const currentTeacherCount = db.get(`SELECT COUNT(*) as count FROM teachers WHERE school_id = ?`, [schoolId])?.count || 0;
+      const maxTeachers = school.teacher_limit || 5;
+      if (currentTeacherCount >= maxTeachers) {
+        return res.status(403).json({
+          success: false,
+          limitExceeded: true,
+          limitType: 'teachers',
+          currentCount: currentTeacherCount,
+          maxLimit: maxTeachers,
+          error: `The free trial permits a maximum of ${maxTeachers} teachers (${currentTeacherCount}/${maxTeachers} teachers added). Please upgrade your subscription to add more teachers.`
+        });
+      }
+    }
+  }
+
   const cleanEmpId = String(employeeId || ('EMP-' + Date.now().toString().slice(-6))).trim().toUpperCase();
   const cleanMobile = String(mobile).trim();
   const cleanEmail = String(email).trim().toLowerCase();

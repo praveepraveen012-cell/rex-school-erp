@@ -41,6 +41,8 @@ function enforceActiveSubscription(req, res, next) {
     path.startsWith('/api/subscriptions') ||
     path.startsWith('/api/auth') ||
     path.startsWith('/api/platform') ||
+    path.startsWith('/api/school') ||
+    path.startsWith('/api/notifications') ||
     path.startsWith('/login') ||
     path.startsWith('/api/health')
   ) {
@@ -65,7 +67,7 @@ function enforceActiveSubscription(req, res, next) {
   const now = simulatedTime ? new Date(simulatedTime) : new Date();
 
   // If paid subscription is active and not elapsed
-  if (school.subscription_status === 'ACTIVE_SUBSCRIPTION' || school.subscription_status === 'ACTIVE') {
+  if (school.subscription_status === 'ACTIVE_SUBSCRIPTION' || school.subscription_status === 'ACTIVE' || school.subscription_status === 'active') {
     if (school.subscription_ends_at && now > new Date(school.subscription_ends_at)) {
       // Paid subscription expired
       return res.status(402).json({
@@ -82,10 +84,10 @@ function enforceActiveSubscription(req, res, next) {
   // Check trial expiration
   if (school.trial_ends_at) {
     const trialEnd = new Date(school.trial_ends_at);
-    if (now > trialEnd || school.subscription_status === 'TRIAL_EXPIRED') {
+    if (now > trialEnd || school.subscription_status === 'TRIAL_EXPIRED' || school.subscription_status === 'expired') {
       return res.status(402).json({
         success: false,
-        error: 'Your 7-day free trial has expired. Operational modules (attendance, homework, admissions, fees) are temporarily locked. Please select a subscription plan to continue.',
+        error: 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.',
         trialExpired: true,
         subscriptionRequired: true,
         schoolId: school.code || `SCH-${school.id}`

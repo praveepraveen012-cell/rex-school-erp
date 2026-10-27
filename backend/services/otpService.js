@@ -28,7 +28,7 @@ const otpService = {
    * @param {string} role
    * @returns {{ success: boolean, otp?: string, devOtp?: string, expiresAt?: string, error?: string, rateLimited?: boolean, providerError?: boolean }}
    */
-  generateOtp(mobile, role = 'TEACHER') {
+  generateOtp(mobile, role = 'TEACHER', options = {}) {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     if (!cleanMobile || cleanMobile.length !== 10) {
       return { success: false, error: 'Please provide a valid 10-digit mobile number.' };
@@ -41,19 +41,22 @@ const otpService = {
     }
 
     // 2. Enforce 60-second rate limiting cooldown on resends
-    const recent = db.get(
-      `SELECT created_at FROM otp_verifications
-       WHERE mobile = ? AND role = ? AND datetime(created_at, '+60 seconds') > datetime('now')
-       ORDER BY created_at DESC LIMIT 1`,
-      [cleanMobile, role]
-    );
+    const enforceCooldown = !options.bypassCooldown && (role.startsWith('REGISTRATION') || !config.isDev);
+    if (enforceCooldown) {
+      const recent = db.get(
+        `SELECT created_at FROM otp_verifications
+         WHERE mobile = ? AND role = ? AND datetime(created_at, '+60 seconds') > datetime('now')
+         ORDER BY created_at DESC LIMIT 1`,
+        [cleanMobile, role]
+      );
 
-    if (recent) {
-      return {
-        success: false,
-        rateLimited: true,
-        error: 'Please wait at least 60 seconds before requesting another OTP.'
-      };
+      if (recent) {
+        return {
+          success: false,
+          rateLimited: true,
+          error: 'Please wait at least 60 seconds before requesting another OTP.'
+        };
+      }
     }
 
     // 3. Cryptographically random 6-digit OTP (100000 to 999999) - never hardcoded

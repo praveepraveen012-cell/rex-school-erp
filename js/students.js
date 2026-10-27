@@ -526,7 +526,18 @@ const StudentsModule = {
   // --------------------------------------------------------------------------
   // REGISTRATION MODAL CONTROLS & TABS
   // --------------------------------------------------------------------------
-  openEnrollModal(studentId = null) {
+  async openEnrollModal(studentId = null) {
+    if (!studentId && window.RexApi) {
+      try {
+        const limitRes = await window.RexApi.getStudentLimit();
+        if (limitRes && limitRes.isLimitReached) {
+          window.RexApi.showToast(`The free trial permits a maximum of ${limitRes.maxLimit} students (${limitRes.currentCount}/${limitRes.maxLimit} students added). Upgrade your subscription to add more students.`, 'warning');
+          if (window.AuthUI) window.AuthUI.showSubscriptionModal();
+          return;
+        }
+      } catch (_) {}
+    }
+
     const modal = document.getElementById('enroll-student-modal');
     if (!modal) return;
 
@@ -965,7 +976,12 @@ const StudentsModule = {
       }
     } catch (err) {
       console.error("Student form submission error:", err);
-      this.showEnrollError(err.message || 'Failed to save student record. Please verify fields and try again.');
+      if (err.status === 402 || err.status === 403 || err.message?.includes('trial') || err.message?.includes('limit')) {
+        this.showEnrollError(err.message);
+        if (window.AuthUI) window.AuthUI.showSubscriptionModal();
+      } else {
+        this.showEnrollError(err.message || 'Failed to save student record. Please verify fields and try again.');
+      }
     } finally {
       if (submitBtn) {
         submitBtn.disabled = false;

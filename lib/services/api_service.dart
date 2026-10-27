@@ -1605,5 +1605,74 @@ class ApiService {
       return {'success': false, 'auditTrail': [], 'error': e.toString()};
     }
   }
+
+  // ==========================================================================
+  // GREXOTIX SaaS: QUOTA LIMITS & SCHOOL BRANDING
+  // ==========================================================================
+  static Future<Map<String, dynamic>> getTeacherLimit() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/school/limits/teachers'),
+        headers: _headers(),
+      ).timeout(const Duration(seconds: 4));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'isLimitReached': false, 'currentCount': 0, 'maxLimit': 5, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> getStudentLimit() async {
+    try {
+      final res = await http.get(
+        Uri.parse('$baseUrl/school/limits/students'),
+        headers: _headers(),
+      ).timeout(const Duration(seconds: 4));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'isLimitReached': false, 'currentCount': 0, 'maxLimit': 20, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> uploadSchoolLogo(String base64Image) async {
+    try {
+      final res = await http.post(
+        Uri.parse('$baseUrl/school/logo'),
+        headers: _headers(),
+        body: jsonEncode({'logoData': base64Image}),
+      ).timeout(const Duration(seconds: 6));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> removeSchoolLogo() async {
+    try {
+      final res = await http.delete(
+        Uri.parse('$baseUrl/school/logo'),
+        headers: _headers(),
+      ).timeout(const Duration(seconds: 4));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateSchoolProfile(Map<String, dynamic> data) async {
+    try {
+      final res = await http.put(
+        Uri.parse('$baseUrl/school/profile'),
+        headers: _headers(),
+        body: jsonEncode(data),
+      ).timeout(const Duration(seconds: 4));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static String getSchoolLogoUrl() {
+    return '$baseUrl/school/logo?token=${_authToken ?? ""}';
+  }
 }
 

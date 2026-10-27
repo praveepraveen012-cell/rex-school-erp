@@ -339,7 +339,18 @@ const TeachersModule = {
     this.applyFilters();
   },
 
-  openAddTeacherModal() {
+  async openAddTeacherModal() {
+    if (window.RexApi) {
+      try {
+        const limitRes = await window.RexApi.getTeacherLimit();
+        if (limitRes && limitRes.isLimitReached) {
+          window.RexApi.showToast(`The free trial permits a maximum of ${limitRes.maxLimit} teachers (${limitRes.currentCount}/${limitRes.maxLimit} teachers added). Please upgrade your subscription to add more teachers.`, 'warning');
+          if (window.AuthUI) window.AuthUI.showSubscriptionModal();
+          return;
+        }
+      } catch (_) {}
+    }
+
     const container = document.getElementById('teacher-modal-container');
     if (!container) return;
 
@@ -442,17 +453,27 @@ const TeachersModule = {
         this.closeModal('add-teacher-modal');
         await this.fetchTeachers();
       } else {
-        alert(res?.error || "Failed to create teacher account.");
+        if (res?.limitExceeded || res?.trialExpired) {
+          if (window.App) App.showToast(res.error, "warning");
+          if (window.AuthUI) window.AuthUI.showSubscriptionModal();
+        } else {
+          alert(res?.error || "Failed to create teacher account.");
+        }
       }
     } catch (err) {
       console.error("Error creating teacher:", err);
-      // Offline fallback: add to local array
-      this.teachers.push({
-        id: Date.now(),
-        name, username, employee_id: employeeId || `EMP-${Date.now().toString().slice(-4)}`,
-        mobile, email, department, qualification, status: 'active', assignments: []
-      });
-      if (window.App) App.showToast(`Teacher profile saved locally.`, "success");
+      if (err.status === 402 || err.status === 403 || err.message?.includes('trial') || err.message?.includes('limit')) {
+        if (window.App) App.showToast(err.message, "warning");
+        if (window.AuthUI) window.AuthUI.showSubscriptionModal();
+      } else {
+        // Offline fallback: add to local array
+        this.teachers.push({
+          id: Date.now(),
+          name, username, employee_id: employeeId || `EMP-${Date.now().toString().slice(-4)}`,
+          mobile, email, department, qualification, status: 'active', assignments: []
+        });
+        if (window.App) App.showToast(`Teacher profile saved locally.`, "success");
+      }
       this.closeModal('add-teacher-modal');
       this.applyFilters();
     } finally {

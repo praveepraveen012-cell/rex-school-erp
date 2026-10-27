@@ -93,6 +93,21 @@ class ReminderScheduler {
             results.statusUpdatedCount++;
           }
 
+          // In-App Notification for Trial Expired
+          try {
+            const existingNotif = db.get(
+              `SELECT id FROM notifications WHERE school_id = ? AND type = 'trial' AND priority = 'urgent' AND date(publish_date) = date('now')`,
+              [school.id]
+            );
+            if (!existingNotif) {
+              db.run(
+                `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, status)
+                 VALUES (?, '🔒 Free Trial Expired', 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.', 'trial', 'urgent', 'admin', 'active')`,
+                [school.id]
+              );
+            }
+          } catch (_) {}
+
           const sendRes = await emailService.sendTrialExpired({
             schoolId: schoolCode,
             schoolDbId: school.id,
@@ -116,6 +131,21 @@ class ReminderScheduler {
             );
             results.statusUpdatedCount++;
           }
+
+          // In-App Notification for 1-Day Urgent Reminder
+          try {
+            const existingNotif = db.get(
+              `SELECT id FROM notifications WHERE school_id = ? AND title LIKE '%1 Day Remaining%' AND date(publish_date) = date('now')`,
+              [school.id]
+            );
+            if (!existingNotif) {
+              db.run(
+                `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, status)
+                 VALUES (?, '⚠️ Urgent: 1 Day Remaining in Free Trial', 'Your Grexotix free trial expires tomorrow. Subscribe today to avoid operational lock.', 'trial', 'urgent', 'admin', 'active')`,
+                [school.id]
+              );
+            }
+          } catch (_) {}
 
           const sendRes = await emailService.sendTrialExpiring1Day({
             schoolId: schoolCode,
@@ -141,6 +171,21 @@ class ReminderScheduler {
             );
             results.statusUpdatedCount++;
           }
+
+          // In-App Notification for 3-Day Reminder
+          try {
+            const existingNotif = db.get(
+              `SELECT id FROM notifications WHERE school_id = ? AND title LIKE '%3 Days Remaining%' AND date(publish_date) = date('now')`,
+              [school.id]
+            );
+            if (!existingNotif) {
+              db.run(
+                `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, status)
+                 VALUES (?, '⏳ Free Trial Reminder: 3 Days Remaining', 'Your Grexotix free trial expires in 3 days. Upgrade to a paid plan to keep managing without interruptions.', 'trial', 'high', 'admin', 'active')`,
+                [school.id]
+              );
+            }
+          } catch (_) {}
 
           const sendRes = await emailService.sendTrialExpiring3Days({
             schoolId: schoolCode,

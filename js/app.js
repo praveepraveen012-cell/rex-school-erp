@@ -186,7 +186,7 @@ const App = {
 
   ROLE_ALLOWED_VIEWS: {
     platform_admin: ['home', 'platform-admin', 'teachers'],
-    admin: ['home', 'dashboard', 'students', 'teachers', 'attendance', 'fees', 'exams', 'timetable', 'communication', 'transport', 'campus-hub', 'hr-payroll', 'intelligence', 'settings-modules'],
+    admin: ['home', 'dashboard', 'students', 'teachers', 'attendance', 'fees', 'exams', 'timetable', 'communication', 'transport', 'campus-hub', 'hr-payroll', 'intelligence', 'settings-modules', 'school-branding', 'subscription-plans'],
     teacher: ['home', 'teacher-dashboard', 'attendance', 'teacher-homework', 'timetable', 'exams', 'communication'],
     parent: ['home', 'parent-portal', 'parent-attendance', 'parent-homework', 'parent-fees', 'parent-bus', 'parent-id-card', 'parent-leave', 'parent-reports', 'timetable', 'communication']
   },
@@ -443,6 +443,20 @@ const App = {
               <span>Modular Architecture</span>
             </div>
           </div>
+          <div class="nav-item ${this.currentView === 'school-branding' ? 'active' : ''}" data-view="school-branding">
+            <div class="nav-item-left">
+              <span style="font-size: 1.1rem; margin-right: 0.5rem;">🏫</span>
+              <span>School Branding & Logo</span>
+            </div>
+            <span class="badge" style="background:#7c3aed; color:#fff; font-size:0.62rem; padding:1px 6px;">Crest</span>
+          </div>
+          <div class="nav-item ${this.currentView === 'subscription-plans' ? 'active' : ''}" data-view="subscription-plans">
+            <div class="nav-item-left">
+              <span style="font-size: 1.1rem; margin-right: 0.5rem;">💳</span>
+              <span>Subscription & Billing</span>
+            </div>
+            <span class="badge" style="background:#059669; color:#fff; font-size:0.62rem; padding:1px 6px;">License</span>
+          </div>
         </div>
       `;
     }
@@ -654,6 +668,8 @@ const App = {
     if (viewId === 'transport' && window.TransportModule) TransportModule.renderAdminFleet('transport-view-content');
     if (viewId === 'platform-admin' && window.PlatformModule) PlatformModule.renderPlatformAdminView();
     if (viewId === 'dashboard' && window.PlatformModule) PlatformModule.checkAndRenderOnboardingBanner();
+    if (viewId === 'school-branding') this.renderSchoolBrandingView();
+    if (viewId === 'subscription-plans') this.renderSubscriptionPlansView();
 
     window.scrollTo({ top: 0, behavior: 'smooth' });
   },
@@ -1846,6 +1862,238 @@ const App = {
       toast.style.transition = 'all 0.3s ease';
       setTimeout(() => toast.remove(), 300);
     }, duration);
+  },
+
+  // --------------------------------------------------------------------------
+  // SCHOOL BRANDING & LOGO MANAGEMENT
+  // --------------------------------------------------------------------------
+  async renderSchoolBrandingView() {
+    try {
+      const profile = await (window.RexApi ? window.RexApi.getSchoolProfile() : Promise.resolve(null));
+      const school = profile?.school || {};
+      const nameInput = document.getElementById('branding-school-name');
+      const boardInput = document.getElementById('branding-board');
+      const affilInput = document.getElementById('branding-affiliation-no');
+      const emailInput = document.getElementById('branding-email');
+      const phoneInput = document.getElementById('branding-phone');
+      const addrInput = document.getElementById('branding-address');
+      const webInput = document.getElementById('branding-website');
+
+      if (nameInput) nameInput.value = school.name || '';
+      if (boardInput) boardInput.value = school.board || 'CBSE';
+      if (affilInput) affilInput.value = school.affiliation_number || '';
+      if (emailInput) emailInput.value = school.email || '';
+      if (phoneInput) phoneInput.value = school.phone || '';
+      if (addrInput) addrInput.value = school.address || '';
+      if (webInput) webInput.value = school.website || '';
+
+      const preview = document.getElementById('branding-logo-preview');
+      if (preview) {
+        preview.src = `/api/school/logo?_t=${Date.now()}`;
+      }
+    } catch (err) {
+      console.error('Error rendering school branding view:', err);
+    }
+  },
+
+  triggerLogoUpload() {
+    const fileInput = document.getElementById('branding-logo-file');
+    if (fileInput) fileInput.click();
+  },
+
+  async handleLogoFileSelect(event) {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+
+    const validTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!validTypes.includes(file.type) && !['png', 'jpg', 'jpeg'].includes(ext)) {
+      this.showToast('Invalid file format. Only PNG, JPG, and JPEG are supported.', 'danger');
+      event.target.value = '';
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      this.showToast('File size exceeds 2MB limit. Please upload an image under 2MB.', 'danger');
+      event.target.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (e) => {
+      const dataUrl = e.target.result;
+      const preview = document.getElementById('branding-logo-preview');
+      if (preview) preview.src = dataUrl;
+
+      try {
+        const res = await window.RexApi.uploadSchoolLogo(dataUrl);
+        if (res && res.success) {
+          this.showToast(res.message || 'School logo uploaded successfully!', 'success');
+          const sidebarLogo = document.getElementById('main-sidebar-logo');
+          if (sidebarLogo) sidebarLogo.src = dataUrl;
+          const statusEl = document.getElementById('branding-logo-status');
+          if (statusEl) statusEl.textContent = 'Custom Institutional Logo Active';
+        } else {
+          this.showToast(res?.error || 'Failed to upload logo.', 'danger');
+        }
+      } catch (err) {
+        this.showToast(err.message || 'Failed to upload logo.', 'danger');
+      }
+    };
+    reader.readAsDataURL(file);
+    event.target.value = '';
+  },
+
+  async handleRemoveLogo() {
+    if (!confirm('Are you sure you want to remove your custom school logo and revert to the default Grexotix brand crest?')) {
+      return;
+    }
+    try {
+      const res = await window.RexApi.removeSchoolLogo();
+      if (res && res.success) {
+        this.showToast('School logo removed. Default logo restored.', 'info');
+        const preview = document.getElementById('branding-logo-preview');
+        if (preview) preview.src = 'assets/grexotix_logo.png';
+        const sidebarLogo = document.getElementById('main-sidebar-logo');
+        if (sidebarLogo) sidebarLogo.src = 'assets/grexotix_logo.png';
+        const statusEl = document.getElementById('branding-logo-status');
+        if (statusEl) statusEl.textContent = 'Default Grexotix Logo';
+      } else {
+        this.showToast(res?.error || 'Failed to remove logo.', 'danger');
+      }
+    } catch (err) {
+      this.showToast(err.message || 'Failed to remove logo.', 'danger');
+    }
+  },
+
+  async handleSaveBranding() {
+    const name = document.getElementById('branding-school-name')?.value.trim();
+    const board = document.getElementById('branding-board')?.value.trim();
+    const affiliationNumber = document.getElementById('branding-affiliation-no')?.value.trim();
+    const email = document.getElementById('branding-email')?.value.trim();
+    const phone = document.getElementById('branding-phone')?.value.trim();
+    const address = document.getElementById('branding-address')?.value.trim();
+    const website = document.getElementById('branding-website')?.value.trim();
+
+    try {
+      const res = await window.RexApi.updateSchoolProfile({
+        name, board, affiliationNumber, email, phone, address, website
+      });
+      if (res && res.success) {
+        this.showToast('School profile and branding settings updated successfully!', 'success');
+      } else {
+        this.showToast(res?.error || 'Failed to update profile.', 'danger');
+      }
+    } catch (err) {
+      this.showToast(err.message || 'Failed to update profile.', 'danger');
+    }
+  },
+
+  // --------------------------------------------------------------------------
+  // DEDICATED SUBSCRIPTION & BILLING VIEW
+  // --------------------------------------------------------------------------
+  async renderSubscriptionPlansView() {
+    const container = document.getElementById('subscription-page-content');
+    if (!container) return;
+
+    try {
+      const [statusRes, plansRes] = await Promise.all([
+        window.RexApi.getSubscriptionStatus(),
+        window.RexApi.getSubscriptionPlans()
+      ]);
+
+      const isPaid = statusRes?.subscription?.isPaid;
+      const daysLeft = statusRes?.trial?.daysRemaining ?? 0;
+      const trialStarts = statusRes?.trial?.startsAt ? new Date(statusRes.trial.startsAt).toLocaleDateString() : 'N/A';
+      const trialEnds = statusRes?.trial?.endsAt ? new Date(statusRes.trial.endsAt).toLocaleDateString() : 'N/A';
+      const exactExpiry = statusRes?.trial?.exactExpiryDate || trialEnds;
+      const teachersCurrent = statusRes?.limits?.teachers?.current ?? 0;
+      const teachersMax = statusRes?.limits?.teachers?.max ?? 5;
+      const studentsCurrent = statusRes?.limits?.students?.current ?? 0;
+      const studentsMax = statusRes?.limits?.students?.max ?? 20;
+      const plans = plansRes?.plans || [];
+
+      let badgeHtml = '';
+      if (isPaid) {
+        badgeHtml = `<span class="badge" style="background:#059669; color:#fff; font-size:0.85rem; padding:4px 12px; border-radius:20px;">ACTIVE LICENSE (${statusRes.subscription.planId})</span>`;
+      } else if (daysLeft > 0) {
+        badgeHtml = `<span class="badge" style="background:#7c3aed; color:#fff; font-size:0.85rem; padding:4px 12px; border-radius:20px;">7-DAY FREE TRIAL ACTIVE (${daysLeft} DAYS LEFT)</span>`;
+      } else {
+        badgeHtml = `<span class="badge" style="background:#dc2626; color:#fff; font-size:0.85rem; padding:4px 12px; border-radius:20px;">TRIAL EXPIRED</span>`;
+      }
+
+      container.innerHTML = `
+        <!-- Status & Trial Overview Banner -->
+        <div class="card" style="padding:1.5rem; background:var(--card-bg); border:1px solid var(--border-color); border-radius:14px; margin-bottom:1.5rem; box-shadow:0 4px 12px rgba(0,0,0,0.04);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+            <div>
+              <div style="font-size:0.8rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Subscription Status</div>
+              <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.25rem;">
+                <h2 style="margin:0; font-size:1.4rem; font-weight:800; color:var(--text-primary);">${statusRes?.schoolName || 'School Workspace'}</h2>
+                ${badgeHtml}
+              </div>
+            </div>
+            <div style="font-size:0.82rem; color:var(--text-secondary); text-align:right;">
+              <div>School ID: <strong>${statusRes?.schoolCode || 'N/A'}</strong></div>
+              <div>Payment Status: <strong>${isPaid ? 'Paid & Active' : (daysLeft > 0 ? 'Free Trial (Sandbox Mode)' : 'Unpaid / Expired')}</strong></div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; padding:1.25rem; background:var(--bg-subtle, #f8fafc); border-radius:10px; border:1px solid var(--border-color);">
+            <div>
+              <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Trial Start Date</div>
+              <div id="sub-trial-start" style="font-size:1.1rem; font-weight:800; color:var(--text-primary); margin-top:0.2rem;">${trialStarts}</div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Trial Expiry Date</div>
+              <div id="sub-trial-expiry" style="font-size:1.1rem; font-weight:800; color:${daysLeft <= 1 ? '#dc2626' : '#7c3aed'}; margin-top:0.2rem;">${exactExpiry}</div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Teachers Added</div>
+              <div id="sub-teachers-count" style="font-size:1.1rem; font-weight:800; color:${teachersCurrent >= teachersMax ? '#ea580c' : 'var(--text-primary)'}; margin-top:0.2rem;">
+                ${teachersCurrent} / ${teachersMax} <small style="font-size:0.7rem; font-weight:600;">(Quota)</small>
+              </div>
+            </div>
+            <div>
+              <div style="font-size:0.75rem; font-weight:700; color:var(--text-secondary); text-transform:uppercase;">Students Added</div>
+              <div id="sub-students-count" style="font-size:1.1rem; font-weight:800; color:${studentsCurrent >= studentsMax ? '#ea580c' : 'var(--text-primary)'}; margin-top:0.2rem;">
+                ${studentsCurrent} / ${studentsMax} <small style="font-size:0.7rem; font-weight:600;">(Quota)</small>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Available Plans Grid -->
+        <h3 style="font-size:1.2rem; font-weight:800; color:var(--text-primary); margin:0 0 1rem 0;">Available Subscription Plans</h3>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1.25rem; margin-bottom:1.5rem;">
+          ${plans.map(p => `
+            <div class="card" style="padding:1.5rem; background:var(--card-bg); border:2px solid ${p.id === 'GROWTH' ? '#7c3aed' : 'var(--border-color)'}; border-radius:14px; position:relative; display:flex; flex-direction:column; justify-content:space-between; box-shadow:0 4px 12px rgba(0,0,0,0.04);">
+              ${p.id === 'GROWTH' ? '<span style="position:absolute; top:-12px; right:16px; background:#7c3aed; color:#fff; font-size:0.65rem; font-weight:800; padding:3px 10px; border-radius:12px; letter-spacing:0.5px;">RECOMMENDED</span>' : ''}
+              <div>
+                <h4 style="margin:0; font-size:1.15rem; font-weight:800; color:var(--text-primary);">${p.name}</h4>
+                <div style="font-size:1.75rem; font-weight:900; color:#7c3aed; margin:0.75rem 0;">
+                  ₹${(p.priceMonthly || 0).toLocaleString()} <span style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">/ month</span>
+                </div>
+                <div style="font-size:0.8rem; color:var(--text-secondary); margin-bottom:1rem;">Or ₹${(p.priceAnnual || 0).toLocaleString()} billed annually (save 20%)</div>
+                <ul style="list-style:none; padding:0; margin:0 0 1.25rem 0; font-size:0.82rem; color:var(--text-primary); display:flex; flex-direction:column; gap:0.5rem;">
+                  ${(p.features || []).map(f => `<li style="display:flex; align-items:center; gap:0.4rem;"><span style="color:#059669; font-weight:bold;">✓</span> ${f}</li>`).join('')}
+                </ul>
+              </div>
+              <button type="button" class="btn btn-primary" onclick="window.AuthUI.activatePlan('${p.id}', 'MONTHLY')" style="width:100%; font-weight:800; background:${p.id === 'GROWTH' ? 'linear-gradient(135deg, #7c3aed, #5b21b6)' : 'var(--primary)'};">
+                Activate Plan (Instant Sandbox Verification)
+              </button>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } catch (err) {
+      container.innerHTML = `
+        <div style="background:#fef2f2; border:1px solid #fecaca; border-radius:10px; padding:1.5rem; text-align:center; color:#991b1b;">
+          <p>Failed to load subscription information: ${err.message || 'Server error'}</p>
+          <button class="btn btn-secondary btn-sm" onclick="App.renderSubscriptionPlansView()">Retry</button>
+        </div>
+      `;
+    }
   }
 };
 

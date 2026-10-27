@@ -24,6 +24,8 @@ const config = {
   schoolTimezone: process.env.SCHOOL_TIMEZONE || 'Asia/Kolkata',
   autoSendHour: parseInt(process.env.AUTO_SEND_HOUR, 10) || 17,
   autoSendMinute: parseInt(process.env.AUTO_SEND_MINUTE, 10) || 0,
+  trialTeacherLimit: parseInt(process.env.TRIAL_TEACHER_LIMIT, 10) || 5,
+  trialStudentLimit: parseInt(process.env.TRIAL_STUDENT_LIMIT, 10) || 20,
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || '',
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
   whatsappBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '',

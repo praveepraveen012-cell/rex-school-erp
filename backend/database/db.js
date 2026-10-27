@@ -407,16 +407,47 @@ try {
   if (!schoolCols.includes('billing_cycle')) {
     try { db.exec("ALTER TABLE schools ADD COLUMN billing_cycle TEXT DEFAULT 'MONTHLY';"); } catch (_) {}
   }
+  if (!schoolCols.includes('teacher_limit')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN teacher_limit INTEGER DEFAULT 5;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('student_limit')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN student_limit INTEGER DEFAULT 20;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('school_logo_path')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN school_logo_path TEXT;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('trial_start_at')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN trial_start_at DATETIME;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('trial_end_at')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN trial_end_at DATETIME;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('subscription_start_at')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN subscription_start_at DATETIME;"); } catch (_) {}
+  }
+  if (!schoolCols.includes('subscription_end_at')) {
+    try { db.exec("ALTER TABLE schools ADD COLUMN subscription_end_at DATETIME;"); } catch (_) {}
+  }
 
-  // Populate default 7-day trial for existing schools if null
+  // Populate default 7-day trial and limits for existing schools if null
   db.exec(`
     UPDATE schools
     SET trial_starts_at = COALESCE(trial_starts_at, created_at, CURRENT_TIMESTAMP),
         trial_ends_at = COALESCE(trial_ends_at, datetime(COALESCE(created_at, CURRENT_TIMESTAMP), '+7 days')),
+        trial_start_at = COALESCE(trial_start_at, trial_starts_at, created_at, CURRENT_TIMESTAMP),
+        trial_end_at = COALESCE(trial_end_at, trial_ends_at, datetime(COALESCE(created_at, CURRENT_TIMESTAMP), '+7 days')),
         subscription_status = COALESCE(subscription_status, 'TRIAL_ACTIVE'),
-        selected_plan = COALESCE(selected_plan, 'TRIAL')
-    WHERE trial_ends_at IS NULL;
+        selected_plan = COALESCE(selected_plan, 'TRIAL'),
+        teacher_limit = COALESCE(teacher_limit, 5),
+        student_limit = COALESCE(student_limit, 20)
+    WHERE trial_ends_at IS NULL OR teacher_limit IS NULL;
   `);
+
+  // Notifications table school_id migration
+  const notifCols = db.prepare('PRAGMA table_info(notifications)').all().map(c => c.name);
+  if (!notifCols.includes('school_id')) {
+    try { db.exec("ALTER TABLE notifications ADD COLUMN school_id INTEGER REFERENCES schools(id) ON DELETE CASCADE;"); } catch (_) {}
+  }
 
   // 3. School Subscriptions Table
   db.exec(`

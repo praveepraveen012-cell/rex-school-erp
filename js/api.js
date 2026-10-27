@@ -709,21 +709,87 @@
       }
     },
 
-    async verifySubscription(planId, billingCycle = 'MONTHLY', transactionRef = null) {
+    async verifySubscription(arg1, arg2 = 'MONTHLY', arg3 = null) {
+      let planId, billingCycle, transactionRef, paymentMethod;
+      if (typeof arg1 === 'object' && arg1 !== null) {
+        planId = arg1.planId;
+        billingCycle = arg1.billingCycle || 'MONTHLY';
+        transactionRef = arg1.transactionRef;
+        paymentMethod = arg1.paymentMethod;
+      } else {
+        planId = arg1;
+        billingCycle = arg2;
+        transactionRef = arg3;
+      }
       if (isStaticMode) {
         const trial = {
           trialActive: false,
           status: 'ACTIVE',
-          plan: planId.toUpperCase(),
+          plan: (planId || 'GROWTH').toUpperCase(),
           daysRemaining: 365,
           expiryDate: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString()
         };
         localStorage.setItem('rex_school_trial', JSON.stringify(trial));
-        return { success: true, subscription: trial, isOffline: true };
+        return { success: true, subscription: trial, invoiceNumber: `INV-${Date.now().toString().slice(-6)}`, isOffline: true };
       }
       return await this.request('/subscriptions/verify', {
         method: 'POST',
-        body: JSON.stringify({ planId, billingCycle, transactionRef })
+        body: JSON.stringify({ planId, billingCycle, transactionRef, paymentMethod })
+      });
+    },
+
+    // ------------------------------------------------------------------------
+    // Grexotix SaaS Platform: School Limits & Branding Management
+    // ------------------------------------------------------------------------
+    async getTeacherLimit() {
+      if (isStaticMode) return { success: true, currentCount: 2, maxLimit: 5, remaining: 3, isLimitReached: false };
+      try {
+        return await this.request('/teachers/limit');
+      } catch (err) {
+        return { success: true, currentCount: 2, maxLimit: 5, remaining: 3, isLimitReached: false };
+      }
+    },
+
+    async getStudentLimit() {
+      if (isStaticMode) return { success: true, currentCount: 10, maxLimit: 20, remaining: 10, isLimitReached: false };
+      try {
+        return await this.request('/students/limit');
+      } catch (err) {
+        return { success: true, currentCount: 10, maxLimit: 20, remaining: 10, isLimitReached: false };
+      }
+    },
+
+    async getSchoolProfile() {
+      if (isStaticMode) return { success: true, school: { name: 'Grexotix Academy', hasCustomLogo: false } };
+      return await this.request('/school/profile');
+    },
+
+    async updateSchoolProfile(data) {
+      if (isStaticMode) return { success: true, message: 'Profile updated (preview mode)' };
+      return await this.request('/school/profile', {
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    },
+
+    async uploadSchoolLogo(logoData) {
+      if (isStaticMode) {
+        localStorage.setItem('rex_custom_logo', logoData);
+        return { success: true, message: 'Logo uploaded (preview mode)', logoUrl: logoData };
+      }
+      return await this.request('/school/logo', {
+        method: 'POST',
+        body: JSON.stringify({ logoData })
+      });
+    },
+
+    async removeSchoolLogo() {
+      if (isStaticMode) {
+        localStorage.removeItem('rex_custom_logo');
+        return { success: true, message: 'Logo removed (preview mode)', logoUrl: 'assets/logo.png' };
+      }
+      return await this.request('/school/logo', {
+        method: 'DELETE'
       });
     },
 

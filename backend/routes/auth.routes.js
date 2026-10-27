@@ -422,6 +422,9 @@ router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, (req, res
   }
 
   const otpData = otpService.generateOtp(cleanMobile, 'TEACHER');
+  if (!otpData.success) {
+    return res.status(otpData.rateLimited ? 429 : 400).json(otpData);
+  }
 
   return res.json({
     success: true,
@@ -1004,28 +1007,36 @@ router.post('/register-school', authLimiter, async (req, res) => {
 
   try {
     // 5. Create School Tenant in Database
+    const teacherLimit = config.trialTeacherLimit || 5;
+    const studentLimit = config.trialStudentLimit || 20;
+
     const schoolInsert = db.run(
       `INSERT INTO schools (
         code, name, display_name, email, phone, address, city, state, postal_code, country,
         website, affiliation_board, affiliation_number, status, subscription_plan,
-        trial_starts_at, trial_ends_at, subscription_status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'TRIAL', ?, ?, 'TRIAL_ACTIVE')`,
+        trial_starts_at, trial_ends_at, trial_start_at, trial_end_at,
+        subscription_status, teacher_limit, student_limit
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVE', 'TRIAL', ?, ?, ?, ?, 'TRIAL_ACTIVE', ?, ?)`,
       [
         schoolId,
-        schoolName.trim(),
-        (displayName || schoolName).trim(),
+        (schoolName || '').trim(),
+        ((displayName || schoolName) || '').trim(),
         cleanSchoolEmail,
         cleanSchoolPhone,
-        address.trim(),
-        city.trim(),
-        state.trim(),
-        postalCode.trim(),
+        (address || '').trim(),
+        (city || 'Bengaluru').trim(),
+        (state || 'Karnataka').trim(),
+        (postalCode || '560001').trim(),
         country || 'India',
         website ? website.trim() : null,
         affiliationBoard || 'CBSE',
         affiliationNumber ? affiliationNumber.trim() : null,
         trialStartsStr,
-        trialEndsStr
+        trialEndsStr,
+        trialStartsStr,
+        trialEndsStr,
+        teacherLimit,
+        studentLimit
       ]
     );
 
@@ -1117,6 +1128,21 @@ router.post('/register-school', authLimiter, async (req, res) => {
     otpService.consumeOtp(cleanAdminMobile, 'REGISTRATION_PHONE');
     emailService.consumeRegistrationCode(cleanAdminEmail);
 
+    // 11b. Create Initial In-App Notification
+    try {
+      db.run(
+        `INSERT INTO notifications (
+          school_id, title, message, type, priority, target_audience, created_by, status
+        ) VALUES (?, ?, ?, 'trial', 'high', 'admin', ?, 'active')`,
+        [
+          newSchoolDbId,
+          '🎉 7-Day Free Trial Activated',
+          `Welcome to Grexotix School Management! Your 7-day free trial has been activated (School ID: ${schoolId}). You can add up to ${teacherLimit} teachers and ${studentLimit} students.`,
+          newUserId
+        ]
+      );
+    } catch (_) {}
+
     // 12. Generate JWT Token
     const token = createToken(newUserId, 'SCHOOL_ADMIN', newSchoolDbId);
 
@@ -1131,15 +1157,23 @@ router.post('/register-school', authLimiter, async (req, res) => {
         displayName: (displayName || schoolName).trim(),
         email: cleanSchoolEmail,
         phone: cleanSchoolPhone,
-        address: address.trim(),
-        city: city.trim(),
-        status: 'ACTIVE'
+        address: (address || '').trim(),
+        city: (city || 'Bengaluru').trim(),
+        status: 'ACTIVE',
+        subscription_status: 'trial',
+        teacher_limit: teacherLimit,
+        student_limit: studentLimit
       },
       trial: {
         startsAt: trialStartsStr,
         endsAt: trialEndsStr,
+        trialStartAt: trialStartsStr,
+        trialEndAt: trialEndsStr,
         daysRemaining: trialDays,
-        status: 'TRIAL_ACTIVE'
+        status: 'TRIAL_ACTIVE',
+        subscriptionStatus: 'trial',
+        teacherLimit,
+        studentLimit
       },
       token,
       user: {

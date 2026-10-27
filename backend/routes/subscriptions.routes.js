@@ -17,6 +17,7 @@ const PLANS = [
     priceMonthly: 2499,
     priceAnnual: 23990,
     maxStudents: 300,
+    maxTeachers: 30,
     features: [
       'Student & Staff Information Directory',
       'Daily Attendance Recording & Reports',
@@ -31,6 +32,7 @@ const PLANS = [
     priceMonthly: 4999,
     priceAnnual: 47990,
     maxStudents: 1000,
+    maxTeachers: 100,
     features: [
       'All Starter Plan Features',
       'Fleet Bus GPS Tracking & Proximity Alerts',
@@ -46,6 +48,7 @@ const PLANS = [
     priceMonthly: 9999,
     priceAnnual: 95990,
     maxStudents: 5000,
+    maxTeachers: 500,
     features: [
       'All Growth Plan Features',
       'Multi-Campus Centralized Administration',
@@ -136,27 +139,84 @@ router.get('/status', (req, res) => {
     [schoolId]
   );
 
+  // Auto-sync status to database if trial has expired
+  if (isTrialExpired && school.subscription_status !== 'TRIAL_EXPIRED' && school.subscription_status !== 'ACTIVE_SUBSCRIPTION') {
+    try {
+      db.run(`UPDATE schools SET subscription_status = 'TRIAL_EXPIRED' WHERE id = ?`, [schoolId]);
+    } catch (_) {}
+  }
+
+  // Derive reminder levels and exact copy required by Section 4 & 5
+  let reminderLevel = 'NORMAL';
+  let reminderMessage = `Your free trial expires in ${daysRemaining} days.`;
+  if (effectiveStatus === 'ACTIVE_SUBSCRIPTION') {
+    reminderLevel = 'ACTIVE';
+    reminderMessage = 'Paid subscription active.';
+  } else if (isTrialExpired) {
+    reminderLevel = 'PERSISTENT_EXPIRED';
+    reminderMessage = 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.';
+  } else if (daysRemaining <= 1) {
+    reminderLevel = 'URGENT_1_DAY';
+    reminderMessage = 'Urgent: Your free trial expires in 1 day. Upgrade to prevent service disruption.';
+  } else if (daysRemaining <= 3) {
+    reminderLevel = 'REMINDER_3_DAYS';
+    reminderMessage = `Your free trial expires in ${daysRemaining} days.`;
+  }
+
+  const teacherCount = db.get(`SELECT COUNT(*) as count FROM teachers WHERE school_id = ?`, [schoolId])?.count || 0;
+  const studentCount = db.get(`SELECT COUNT(*) as count FROM students WHERE school_id = ?`, [schoolId])?.count || 0;
+  const teacherLimit = school.teacher_limit || 5;
+  const studentLimit = school.student_limit || 20;
+  const isPaid = (effectiveStatus === 'ACTIVE_SUBSCRIPTION');
+
+  const expiryDateObj = school.trial_ends_at ? new Date(school.trial_ends_at) : null;
+  const exactExpiryDate = expiryDateObj ? expiryDateObj.toLocaleString('en-US', {
+    dateStyle: 'medium',
+    timeStyle: 'short'
+  }) : 'N/A';
+
   res.json({
     success: true,
     schoolId: school.code || `SCH-${school.id}`,
     schoolName: school.name,
     subscriptionStatus: effectiveStatus,
+    status: isPaid ? 'active' : (isTrialExpired ? 'expired' : 'trial'),
     trial: {
       startsAt: school.trial_starts_at,
       endsAt: school.trial_ends_at,
+      trialStartAt: school.trial_starts_at,
+      trialEndAt: school.trial_ends_at,
       daysRemaining,
       hoursRemaining,
       isActive: isTrialActive && effectiveStatus !== 'ACTIVE_SUBSCRIPTION',
-      isExpired: isTrialExpired && effectiveStatus !== 'ACTIVE_SUBSCRIPTION'
+      isExpired: isTrialExpired && effectiveStatus !== 'ACTIVE_SUBSCRIPTION',
+      reminderLevel,
+      reminderMessage,
+      exactExpiryDate
+    },
+    limits: {
+      teachers: {
+        current: teacherCount,
+        max: teacherLimit,
+        remaining: isPaid ? 9999 : Math.max(0, teacherLimit - teacherCount),
+        isLimitReached: !isPaid && (teacherCount >= teacherLimit)
+      },
+      students: {
+        current: studentCount,
+        max: studentLimit,
+        remaining: isPaid ? 9999 : Math.max(0, studentLimit - studentCount),
+        isLimitReached: !isPaid && (studentCount >= studentLimit)
+      }
     },
     subscription: {
       planId: school.selected_plan || 'TRIAL',
       startsAt: school.subscription_starts_at,
       endsAt: school.subscription_ends_at,
       billingCycle: school.billing_cycle || 'MONTHLY',
-      isPaid: effectiveStatus === 'ACTIVE_SUBSCRIPTION',
+      isPaid,
       verifiedPaymentRef: school.verified_payment_ref
     },
+    plans: PLANS,
     invoices,
     reminderLogs
   });
@@ -229,19 +289,49 @@ router.post('/verify', async (req, res) => {
   const txRef = transactionRef || `TXN-SANDBOX-${Date.now()}`;
   const invoiceNo = `INV-${now.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
+  const selectedPlanTeachers = plan.maxTeachers || (plan.id === 'STARTER' ? 30 : (plan.id === 'GROWTH' ? 100 : 500));
+  const selectedPlanStudents = plan.maxStudents || (plan.id === 'STARTER' ? 300 : (plan.id === 'GROWTH' ? 1000 : 5000));
+
   // 1. Update School Subscription State
   db.run(
     `UPDATE schools SET
       subscription_status = 'ACTIVE_SUBSCRIPTION',
       selected_plan = ?,
+      subscription_plan = ?,
       billing_cycle = ?,
       subscription_starts_at = CURRENT_TIMESTAMP,
       subscription_ends_at = ?,
+      teacher_limit = ?,
+      student_limit = ?,
       verified_payment_ref = ?,
       updated_at = CURRENT_TIMESTAMP
      WHERE id = ?`,
-    [plan.id, cycle, validUntil.toISOString().replace('T', ' ').slice(0, 19), txRef, schoolId]
+    [plan.id, plan.id, cycle, validUntil.toISOString().replace('T', ' ').slice(0, 19), selectedPlanTeachers, selectedPlanStudents, txRef, schoolId]
   );
+
+  // 1b. In-App Notifications on successful payment & subscription activation
+  try {
+    db.run(
+      `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, created_by, status)
+       VALUES (?, ?, ?, 'subscription', 'high', 'admin', ?, 'active')`,
+      [
+        schoolId,
+        '💳 Subscription Payment Received',
+        `Payment of ₹${amount.toLocaleString()} for ${plan.name} (${cycle}) verified. Transaction Ref: ${txRef}. Invoice: ${invoiceNo}.`,
+        req.user.id
+      ]
+    );
+    db.run(
+      `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, created_by, status)
+       VALUES (?, ?, ?, 'subscription', 'high', 'admin', ?, 'active')`,
+      [
+        schoolId,
+        '🚀 Subscription Activated',
+        `Your Grexotix School Management ${plan.name} is now active until ${validUntil.toLocaleDateString()}. Full access restored.`,
+        req.user.id
+      ]
+    );
+  } catch (_) {}
 
   // 2. Insert into school_subscriptions record
   db.run(
