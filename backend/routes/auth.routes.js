@@ -455,6 +455,9 @@ router.post(['/teacher/verify-otp', '/teacher/verify'], authLimiter, (req, res) 
     });
   }
 
+  // Consume OTP to prevent reuse
+  otpService.consumeOtp(cleanMobile, 'TEACHER');
+
   // Load teacher & user account
   const teacher = db.get(
     `SELECT t.*, u.id as user_id, u.role, u.status as user_status, u.school_id
@@ -525,8 +528,62 @@ router.post(['/teacher/verify-otp', '/teacher/verify'], authLimiter, (req, res) 
   });
 });
 
+// Step 1 of Teacher 2-Factor: Verify username & password, then dispatch OTP to teacher's registered mobile
+router.post('/teacher/login-credentials', authLimiter, (req, res) => {
+  const { identifier, username, password } = req.body;
+  const loginId = String(identifier || username || '').trim();
+  const rawPass = String(password || '').trim();
+
+  if (!loginId || !rawPass) {
+    return res.status(400).json({ success: false, error: 'Username/Email and Password are required.' });
+  }
+
+  const user = db.get(
+    `SELECT u.*, t.mobile as teacher_mobile, t.name as teacher_name, t.id as teacher_id
+     FROM users u
+     JOIN teachers t ON t.user_id = u.id
+     WHERE (LOWER(u.username) = LOWER(?) OR LOWER(u.email) = LOWER(?) OR t.mobile = ?)
+       AND u.role = 'TEACHER'`,
+    [loginId, loginId, loginId]
+  );
+
+  if (!user) {
+    return res.status(401).json({ success: false, error: 'Invalid credentials. Teacher account not found.' });
+  }
+
+  if (user.status === 'disabled') {
+    return res.status(403).json({ success: false, error: 'Teacher account is disabled.' });
+  }
+
+  const passwordMatch = bcrypt.compareSync(rawPass, user.password_hash);
+  if (!passwordMatch) {
+    return res.status(401).json({ success: false, error: 'Invalid credentials. Incorrect password.' });
+  }
+
+  if (!user.teacher_mobile) {
+    return res.status(400).json({ success: false, error: 'No registered mobile found for this teacher. Please contact administrator.' });
+  }
+
+  // Credentials are verified! Dispatch OTP to registered mobile number
+  const otpRes = otpService.generateOtp(user.teacher_mobile, 'TEACHER');
+  if (!otpRes.success) {
+    return res.status(otpRes.rateLimited ? 429 : 400).json(otpRes);
+  }
+
+  const masked = user.teacher_mobile.length >= 4 ? `******${user.teacher_mobile.slice(-4)}` : '******';
+  return res.json({
+    success: true,
+    requiresOtp: true,
+    message: `Password verified. A 6-digit verification code has been dispatched to your registered mobile ending in ${user.teacher_mobile.slice(-4)}.`,
+    mobileMasked: masked,
+    mobile: user.teacher_mobile,
+    expiresAt: otpRes.expiresAt,
+    ...(otpRes.isDev ? { devOtp: otpRes.otp } : {})
+  });
+});
+
 // ----------------------------------------------------------------------------
-// 3. PARENT LOGIN (Mobile Number Based Multi-Child Authentication)
+// 3. PARENT AUTHENTICATION (Mobile Number + OTP Verification & Multi-Child Access)
 // ----------------------------------------------------------------------------
 function normalizeMobile(phone) {
   if (!phone) return '';
@@ -537,10 +594,178 @@ function normalizeMobile(phone) {
   return digits;
 }
 
+// Parent OTP Request Endpoint (Privacy Protected: Does not reveal arbitrary registered status)
+router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, (req, res) => {
+  const rawMobile = req.body.mobile || req.body.mobile_number || req.body.parentMobile || req.body.phone;
+  if (!rawMobile) {
+    return res.status(400).json({ success: false, error: 'Please enter Parent Registered Mobile Number.' });
+  }
+
+  const cleanMobile = normalizeMobile(rawMobile);
+  if (cleanMobile.length !== 10) {
+    return res.status(400).json({ success: false, error: 'Please enter a valid 10-digit registered mobile number.' });
+  }
+
+  // Check if mobile belongs to an enrolled student or parent
+  const parent = db.get(
+    `SELECT p.id, p.user_id FROM parents p
+     WHERE REPLACE(REPLACE(REPLACE(p.mobile, '+91', ''), ' ', ''), '-', '') LIKE '%' || ?
+        OR p.mobile = ?
+        OR p.mobile = ?`,
+    [cleanMobile, cleanMobile, `+91${cleanMobile}`]
+  );
+
+  const studentWithMobile = !parent ? db.get(
+    `SELECT id FROM students
+     WHERE REPLACE(REPLACE(REPLACE(parent_mobile, '+91', ''), ' ', ''), '-', '') LIKE '%' || ?
+     LIMIT 1`,
+    [cleanMobile]
+  ) : null;
+
+  // Privacy protection: Do not expose whether arbitrary phone numbers belong to registered users
+  if (!parent && !studentWithMobile) {
+    return res.json({
+      success: true,
+      message: 'If this mobile number is registered with an enrolled student, a 6-digit verification code has been dispatched.'
+    });
+  }
+
+  const otpRes = otpService.generateOtp(cleanMobile, 'PARENT');
+  if (!otpRes.success) {
+    return res.status(otpRes.rateLimited ? 429 : 400).json({
+      success: false,
+      error: otpRes.error || 'Failed to dispatch verification code.'
+    });
+  }
+
+  return res.json({
+    success: true,
+    message: 'If this mobile number is registered with an enrolled student, a 6-digit verification code has been dispatched.',
+    expiresAt: otpRes.expiresAt,
+    ...(otpRes.isDev ? { devOtp: otpRes.otp, note: 'Development mode: Use this OTP to test' } : {})
+  });
+});
+
+// Parent OTP Verification & Session Issuance
+router.post(['/parent/verify-otp', '/parent/verify'], authLimiter, (req, res) => {
+  const rawMobile = req.body.mobile || req.body.mobile_number || req.body.parentMobile || req.body.phone;
+  const otp = req.body.otp;
+
+  if (!rawMobile || !otp) {
+    return res.status(400).json({ success: false, error: 'Mobile number and 6-digit OTP code are required.' });
+  }
+
+  const cleanMobile = normalizeMobile(rawMobile);
+  const verifyResult = otpService.verifyOtp(cleanMobile, otp, 'PARENT');
+  if (!verifyResult.valid) {
+    return res.status(400).json({ success: false, error: verifyResult.message || 'Invalid or expired OTP.' });
+  }
+
+  // Consume OTP to prevent reuse
+  otpService.consumeOtp(cleanMobile, 'PARENT');
+
+  // Find Parent by mobile
+  let parent = db.get(
+    `SELECT p.*, u.id as user_id, u.status as user_status
+     FROM parents p
+     JOIN users u ON p.user_id = u.id
+     WHERE REPLACE(REPLACE(REPLACE(p.mobile, '+91', ''), ' ', ''), '-', '') LIKE '%' || ?
+        OR p.mobile = ?
+        OR p.mobile = ?`,
+    [cleanMobile, cleanMobile, `+91${cleanMobile}`]
+  );
+
+  if (!parent) {
+    const studentWithMobile = db.get(
+      `SELECT parent_id, parent_mobile FROM students
+       WHERE REPLACE(REPLACE(REPLACE(parent_mobile, '+91', ''), ' ', ''), '-', '') LIKE '%' || ?
+       LIMIT 1`,
+      [cleanMobile]
+    );
+
+    if (studentWithMobile && studentWithMobile.parent_id) {
+      parent = db.get(
+        `SELECT p.*, u.id as user_id, u.status as user_status
+         FROM parents p
+         JOIN users u ON p.user_id = u.id
+         WHERE p.id = ?`,
+        [studentWithMobile.parent_id]
+      );
+    }
+  }
+
+  if (!parent) {
+    return res.status(404).json({
+      success: false,
+      error: 'No active parent account found for this mobile number.'
+    });
+  }
+
+  if (parent.user_status === 'disabled') {
+    return res.status(403).json({
+      success: false,
+      error: 'Your parent account has been disabled. Please contact the school administration.'
+    });
+  }
+
+  // Mark mobile_verified
+  try {
+    db.run(`UPDATE users SET mobile_verified = 1 WHERE id = ?`, [parent.user_id]);
+    db.run(`UPDATE parents SET mobile_verified = 1 WHERE id = ?`, [parent.id]);
+  } catch (_) {}
+
+  // Fetch ALL linked students for this parent
+  const linkedStudents = db.query(
+    `SELECT s.*, c.name as class_name, sec.name as section_name
+     FROM students s
+     JOIN classes c ON s.class_id = c.id
+     JOIN sections sec ON s.section_id = sec.id
+     WHERE s.id IN (
+       SELECT student_id FROM student_parents WHERE parent_id = ?
+       UNION
+       SELECT id FROM students WHERE parent_id = ?
+       UNION
+       SELECT id FROM students WHERE REPLACE(REPLACE(REPLACE(parent_mobile, '+91', ''), ' ', ''), '-', '') LIKE '%' || ?
+     )
+     AND s.status = 'active'
+     ORDER BY s.roll_no ASC`,
+    [parent.id, parent.id, cleanMobile]
+  );
+
+  if (linkedStudents.length === 0) {
+    return res.status(404).json({
+      success: false,
+      error: 'No active student records linked to this parent account.'
+    });
+  }
+
+  const activeStudent = linkedStudents[0];
+  db.run(`UPDATE users SET last_login_at = CURRENT_TIMESTAMP WHERE id = ?`, [parent.user_id]);
+  const token = createToken(parent.user_id, 'PARENT');
+
+  return res.json({
+    success: true,
+    message: 'Parent authenticated successfully via verified OTP.',
+    token,
+    role: 'PARENT',
+    user: {
+      id: parent.user_id,
+      name: parent.name,
+      mobile: parent.mobile,
+      email: parent.email,
+      role: 'PARENT'
+    },
+    parent,
+    activeStudent,
+    children: linkedStudents,
+    students: linkedStudents
+  });
+});
+
 router.post('/parent/login', authLimiter, (req, res) => {
   const rawMobile = req.body.mobile || req.body.mobile_number || req.body.parentMobile || req.body.phone ||
     (/^\d{10}$/.test(String(req.body.admissionNo || '').trim()) ? req.body.admissionNo : null);
-  const { admissionNo, password } = req.body;
+  const { admissionNo, password, otp } = req.body;
 
   if (!rawMobile) {
     return res.status(400).json({
@@ -614,8 +839,15 @@ router.post('/parent/login', authLimiter, (req, res) => {
     }
   }
 
-  // If password was provided, verify it (otherwise allow direct mobile authentication)
-  if (password && parent.password_hash) {
+  // If OTP is provided, verify and consume it
+  if (otp) {
+    const verifyResult = otpService.verifyOtp(cleanMobile, otp, 'PARENT');
+    if (!verifyResult.valid) {
+      return res.status(400).json({ success: false, error: verifyResult.message || 'Invalid or expired OTP.' });
+    }
+    otpService.consumeOtp(cleanMobile, 'PARENT');
+  } else if (password && parent.password_hash) {
+    // If password was provided, verify it (otherwise allow direct mobile authentication)
     const passwordMatch = bcrypt.compareSync(password, parent.password_hash);
     if (!passwordMatch) {
       return res.status(401).json({

@@ -241,20 +241,19 @@ router.post('/', requireSuperAdmin, (req, res) => {
     }
   }
 
-  auditService.log({
-    userId: req.user.id,
-    userRole: req.user.role,
-    action: 'TEACHER_CREATED',
-    module: 'TEACHERS',
-    recordId: teacherId,
-    details: `Created teacher ${name} (ID: ${cleanEmpId})`,
-    ipAddress: req.ip
-  });
+  // Dispatch account verification / onboarding invite to newly created teacher's mobile
+  try {
+    const otpService = require('../services/otpService');
+    otpService.generateOtp(cleanMobile, 'TEACHER');
+  } catch (otpErr) {
+    console.warn('[TEACHERS] Could not dispatch initial OTP:', otpErr.message);
+  }
 
   return res.status(201).json({
     success: true,
-    message: 'Teacher profile created successfully.',
-    teacherId
+    message: 'Teacher profile created successfully. Verification invite dispatched to registered mobile.',
+    teacherId,
+    mobileVerified: false
   });
 });
 

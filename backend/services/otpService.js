@@ -8,8 +8,8 @@ const otpService = {
    * Check if SMS provider is properly configured
    * Returns null if OK, or an error string if missing credentials
    */
-  checkProviderConfig() {
-    const provider = config.smsProvider || 'mock';
+  checkProviderConfig(providerOverride = null) {
+    const provider = providerOverride || config.smsProvider || 'mock';
     if (provider === 'twilio') {
       if (!config.twilioAccountSid || !config.twilioAuthToken) {
         return 'SMS Provider Error: Twilio Account SID or Auth Token is missing in server environment.';
@@ -17,6 +17,10 @@ const otpService = {
     } else if (provider === 'fast2sms') {
       if (!config.smsApiKey) {
         return 'SMS Provider Error: Fast2SMS API Key is missing in server environment.';
+      }
+    } else if (provider === 'mdt' || provider === 'my_dreams_technology') {
+      if (!config.mdtApiKey) {
+        return 'SMS Provider Error: MDT_API_KEY is missing in server environment.';
       }
     }
     return null;
@@ -35,13 +39,13 @@ const otpService = {
     }
 
     // 1. Verify SMS provider configuration
-    const providerErr = this.checkProviderConfig();
+    const providerErr = this.checkProviderConfig(options.provider);
     if (providerErr) {
       return { success: false, providerError: true, error: providerErr };
     }
 
     // 2. Enforce 60-second rate limiting cooldown on resends
-    const enforceCooldown = !options.bypassCooldown && (role.startsWith('REGISTRATION') || !config.isDev);
+    const enforceCooldown = !options.bypassCooldown && (role.startsWith('REGISTRATION') || role === 'TEACHER' || role === 'PARENT' || !config.isDev);
     if (enforceCooldown) {
       const recent = db.get(
         `SELECT created_at FROM otp_verifications
@@ -78,7 +82,10 @@ const otpService = {
     );
 
     // 6. Send via Automated SMS Service
-    smsService.sendOtpSms(cleanMobile, otp);
+    smsService.sendOtpSms(cleanMobile, otp, {
+      provider: options.provider,
+      allowInsecureHttp: options.allowInsecureHttp
+    });
 
     return {
       success: true,

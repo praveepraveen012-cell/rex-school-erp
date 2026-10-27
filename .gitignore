@@ -20,6 +20,12 @@ local.properties
 # Local DB
 database.sqlite*
 .env
+.env*
+*.local
 .chrome_*
 *.apk
+
+# Local testing scripts & reports (never deploy to GitHub)
+backend/test-local-sms.js
+GREXOTIX_LOCAL_SMS_AND_OTP_TEST_REPORT.md
 

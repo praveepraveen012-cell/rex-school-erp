@@ -30,7 +30,14 @@ const config = {
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
   whatsappBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '',
   googleMapsWebApiKey: process.env.GOOGLE_MAPS_WEB_API_KEY || process.env.GOOGLE_MAPS_API_KEY || '',
-  googleMapsAndroidApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || ''
+  googleMapsAndroidApiKey: process.env.GOOGLE_MAPS_ANDROID_API_KEY || '',
+  // My Dreams Technology (MDT) Local SMS Configuration
+  mdtApiKey: process.env.MDT_API_KEY || '',
+  mdtSenderId: process.env.MDT_SENDER_ID || 'MDTDMO',
+  mdtTestMobile: process.env.MDT_TEST_MOBILE || '6383645039',
+  mdtSmsEndpoint: process.env.MDT_SMS_ENDPOINT || 'http://app.mydreamstechnology.in/vb/apikey.php',
+  mdtTemplateId: process.env.MDT_TEMPLATE_ID || '',
+  mdtAllowInsecureHttp: process.env.MDT_ALLOW_INSECURE_HTTP === 'true'
 };
 
 module.exports = config;

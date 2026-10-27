@@ -495,6 +495,14 @@ router.post('/', requireSuperAdmin, (req, res) => {
         [`parent_${effectiveMobile}`, effectiveMobile, cleanEmail || `${effectiveMobile}@parent.grexotix.edu`, defaultHash, schoolId]
       );
       userId = uRes.lastInsertRowid;
+
+      // Dispatch account verification / welcome invite to new parent's mobile
+      try {
+        const otpService = require('../services/otpService');
+        otpService.generateOtp(effectiveMobile, 'PARENT');
+      } catch (otpErr) {
+        console.warn('[STUDENTS] Could not dispatch parent initial OTP:', otpErr.message);
+      }
     }
 
     const pRes = db.run(

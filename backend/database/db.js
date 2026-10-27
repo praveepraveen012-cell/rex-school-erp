@@ -570,6 +570,32 @@ try {
     CREATE INDEX IF NOT EXISTS idx_pwd_reset_token ON password_reset_tokens(token);
   `);
 
+  // 8. Mobile Verification Status Columns Migration
+  for (const t of ['users', 'teachers', 'parents']) {
+    try {
+      const cols = db.prepare(`PRAGMA table_info(${t})`).all().map(c => c.name);
+      if (!cols.includes('mobile_verified')) {
+        db.exec(`ALTER TABLE ${t} ADD COLUMN mobile_verified INTEGER DEFAULT 0;`);
+      }
+    } catch (_) {}
+  }
+
+  // Ensure otp_verifications table exists
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS otp_verifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      mobile TEXT NOT NULL,
+      otp_hash TEXT NOT NULL,
+      role TEXT DEFAULT 'TEACHER',
+      attempts INTEGER DEFAULT 0,
+      verified INTEGER DEFAULT 0,
+      expires_at DATETIME NOT NULL,
+      created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+    );
+    CREATE INDEX IF NOT EXISTS idx_otp_verifications_mobile ON otp_verifications(mobile);
+    CREATE INDEX IF NOT EXISTS idx_otp_verifications_role ON otp_verifications(role);
+  `);
+
 } catch (saasErr) {
   console.warn('SaaS schema initialization notice:', saasErr.message);
 }

@@ -72,6 +72,193 @@ class ApiService {
   }
 
   // --------------------------------------------------------------------------
+  // School 7-Day Free Trial Registration & Dynamic OTP Verification
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> sendRegistrationPhoneOtp(String phone) async {
+    final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/registration/send-phone-otp'),
+        headers: _headers(),
+        body: jsonEncode({'phone': cleanPhone}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("sendRegistrationPhoneOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyRegistrationPhoneOtp(String phone, String otp) async {
+    final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/registration/verify-phone-otp'),
+        headers: _headers(),
+        body: jsonEncode({'phone': cleanPhone, 'otp': otp.trim()}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("verifyRegistrationPhoneOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> sendRegistrationEmailOtp(String email, {String? adminName}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/registration/send-email-otp'),
+        headers: _headers(),
+        body: jsonEncode({'email': email.trim(), if (adminName != null) 'adminName': adminName.trim()}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("sendRegistrationEmailOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyRegistrationEmailOtp(String email, String code) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/registration/verify-email-otp'),
+        headers: _headers(),
+        body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("verifyRegistrationEmailOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> registerSchool(Map<String, dynamic> schoolData) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/register-school'),
+        headers: _headers(),
+        body: jsonEncode(schoolData),
+      ).timeout(const Duration(milliseconds: 6000));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        if (data['token'] != null) {
+          _authToken = data['token'];
+        }
+        if (data['user'] != null) {
+          _currentUser = data['user'];
+        }
+        if (data['school'] != null) {
+          _currentSchool = data['school'];
+        }
+        if (data['trial'] != null) {
+          _currentTrial = data['trial'];
+        }
+      }
+      return data;
+    } catch (e) {
+      debugPrint("registerSchool error: $e");
+      return {'success': false, 'error': 'Registration failed. Server unreachable.'};
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Parent OTP Methods
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> sendParentOtp(String mobile) async {
+    final cleanMobile = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/parent/send-otp'),
+        headers: _headers(),
+        body: jsonEncode({'mobile': cleanMobile}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("sendParentOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  static Future<Map<String, dynamic>> verifyParentOtp(String mobile, String otp) async {
+    final cleanMobile = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/parent/verify-otp'),
+        headers: _headers(),
+        body: jsonEncode({'mobile': cleanMobile, 'otp': otp.trim()}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data['success'] == true) {
+        _isDemoMode = false;
+        _authToken = data['token'];
+        _currentUser = data['user'];
+        _activeStudent = data['activeStudent'];
+        _linkedStudents = data['children'] ?? data['students'] ?? [];
+        if (_activeStudent == null && _linkedStudents.isNotEmpty) {
+          _activeStudent = _linkedStudents[0];
+        }
+      }
+      return data;
+    } catch (e) {
+      debugPrint("verifyParentOtp error: $e");
+      return {'success': false, 'error': 'Network connection error. Please try again.'};
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Subscription & Trial Status
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> getSubscription() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/subscription'),
+        headers: _headers(),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("getSubscription error: $e");
+      return {
+        'success': true,
+        'subscription': {
+          'plan': 'FREE_TRIAL',
+          'daysRemaining': 7,
+          'status': 'TRIAL',
+        }
+      };
+    }
+  }
+
+  static Future<Map<String, dynamic>> upgradeSubscription({String plan = 'STANDARD_PAID'}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/subscription/upgrade'),
+        headers: _headers(),
+        body: jsonEncode({'plan': plan}),
+      ).timeout(const Duration(milliseconds: 3500));
+
+      final data = jsonDecode(response.body);
+      return data;
+    } catch (e) {
+      debugPrint("upgradeSubscription error: $e");
+      return {'success': false, 'error': 'Upgrade request failed. Please check network.'};
+    }
+  }
+
+  // --------------------------------------------------------------------------
   // Authentication (Live API with Resilient Offline Fallback)
   // --------------------------------------------------------------------------
   static Future<Map<String, dynamic>> loginAdmin(String emailOrUsername, String password) async {

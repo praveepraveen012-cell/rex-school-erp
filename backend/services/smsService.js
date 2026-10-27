@@ -6,14 +6,14 @@ const smsService = {
    * Dispatch an automated SMS to a recipient
    * @param {{ recipient: string, message: string, type: 'OTP'|'ABSENTEE_ALERT'|'EMERGENCY'|'ANNOUNCEMENT'|'GENERAL' }} param0
    */
-  async sendDirectSms({ recipient, message, type = 'GENERAL' }) {
+  async sendDirectSms({ recipient, message, type = 'GENERAL', provider: overrideProvider, allowInsecureHttp = false }) {
     if (!recipient || !message) {
       console.warn('⚠️ [SMS SERVICE] Missing recipient or message body.');
       return { success: false, error: 'Recipient and message are required' };
     }
 
     const cleanMobile = String(recipient).replace(/[^0-9]/g, '');
-    const provider = config.smsProvider || 'mock';
+    const provider = overrideProvider || config.smsProvider || 'mock';
 
     // 1. Initial log entry in database
     let logId = null;
@@ -39,7 +39,7 @@ const smsService = {
 
     // 2. Dispatch via selected provider
     try {
-      if (provider === 'mock' || config.isDev) {
+      if (provider === 'mock' || (config.isDev && provider !== 'mdt' && provider !== 'my_dreams_technology' && provider !== 'twilio' && provider !== 'fast2sms')) {
         // Development / Mock delivery: Instant 100% reliable simulation
         console.log(`\n==================================================`);
         console.log(`📱 [AUTOMATED SMS DISPATCHED]`);
@@ -53,7 +53,127 @@ const smsService = {
         if (logId) {
           db.run(`UPDATE sms_logs SET status = 'SENT', reference_id = ? WHERE id = ?`, [`MOCK-${Date.now()}`, logId]);
         }
-        return { success: true, provider: 'mock', recipient: cleanMobile };
+        return { success: true, provider: 'mock', recipient: cleanMobile, deliveryStatus: 'SIMULATED' };
+      }
+
+      // My Dreams Technology (MDT) Local Provider Integration
+      if (provider === 'mdt' || provider === 'my_dreams_technology') {
+        if (!config.mdtApiKey) {
+          const err = 'SMS Provider Error: MDT_API_KEY is not configured in server environment.';
+          if (logId) {
+            db.run(`UPDATE sms_logs SET status = 'FAILED', error_message = ? WHERE id = ?`, [err, logId]);
+          }
+          return { success: false, provider: 'mdt', error: err };
+        }
+
+        const endpoint = config.mdtSmsEndpoint || 'http://app.mydreamstechnology.in/vb/apikey.php';
+        const isPlainHttp = endpoint.startsWith('http://');
+
+        // Security check: Provider transport encryption
+        const allowInsecure = config.mdtAllowInsecureHttp === true || allowInsecureHttp === true;
+        if (isPlainHttp && !allowInsecure) {
+          const blockReason = 'INSECURE_HTTP_TRANSPORT_BLOCKED: Endpoint uses unencrypted HTTP. HTTPS certificate on app.mydreamstechnology.in is expired (CERT_HAS_EXPIRED). Unencrypted transmission of real credentials is blocked by security policy.';
+          console.warn(`\n⛔ [SMS DISPATCH BLOCKED]\n   ${blockReason}\n`);
+          if (logId) {
+            db.run(`UPDATE sms_logs SET status = 'FAILED', error_message = ? WHERE id = ?`, [blockReason, logId]);
+          }
+          return {
+            success: false,
+            blocked: true,
+            provider: 'mdt',
+            reason: 'INSECURE_HTTP_TRANSPORT_BLOCKED',
+            error: 'Plain HTTP endpoint blocked. Verified HTTPS is unavailable due to expired certificate on app.mydreamstechnology.in. Enable MDT_ALLOW_INSECURE_HTTP=true or pass --allow-insecure-http for local testing override.'
+          };
+        }
+
+        const querystring = require('querystring');
+        const postParams = {
+          apikey: config.mdtApiKey,
+          senderid: config.mdtSenderId || 'MDTDMO',
+          number: cleanMobile,
+          message: message,
+          format: 'json'
+        };
+        if (config.mdtTemplateId) {
+          postParams.templateid = config.mdtTemplateId;
+        }
+
+        const postData = querystring.stringify(postParams);
+        const parsedUrl = new URL(endpoint);
+        const isHttps = parsedUrl.protocol === 'https:';
+        const httpModule = isHttps ? require('https') : require('http');
+
+        const requestOptions = {
+          hostname: parsedUrl.hostname,
+          port: parsedUrl.port || (isHttps ? 443 : 80),
+          path: parsedUrl.pathname + (parsedUrl.search || ''),
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Content-Length': Buffer.byteLength(postData)
+          },
+          timeout: 10000
+        };
+
+        const result = await new Promise((resolve) => {
+          const req = httpModule.request(requestOptions, (res) => {
+            let body = '';
+            res.on('data', chunk => body += chunk);
+            res.on('end', () => {
+              let parsed = null;
+              try {
+                parsed = JSON.parse(body);
+              } catch (_) {
+                parsed = { raw: body };
+              }
+              // Mask secret API key in all internal sanitized responses
+              const maskedApiKey = config.mdtApiKey ? `${config.mdtApiKey.slice(0, 4)}****${config.mdtApiKey.slice(-4)}` : '****';
+              const sanitizedStr = JSON.stringify(parsed).replace(new RegExp(config.mdtApiKey, 'g'), maskedApiKey);
+              const sanitized = JSON.parse(sanitizedStr);
+
+              const isAccepted = (res.statusCode >= 200 && res.statusCode < 300) &&
+                (parsed.status === true || parsed.status === 'true' || parsed.code === '000' || parsed.code === '200' || parsed.status === 'success');
+
+              resolve({
+                statusCode: res.statusCode,
+                isAccepted,
+                data: sanitized,
+                rawBody: body
+              });
+            });
+          });
+
+          req.on('timeout', () => {
+            req.destroy();
+            resolve({ statusCode: 408, isAccepted: false, error: 'Network timeout contacting My Dreams Technology gateway (10s)' });
+          });
+
+          req.on('error', (err) => {
+            resolve({ statusCode: 500, isAccepted: false, error: err.message });
+          });
+
+          req.write(postData);
+          req.end();
+        });
+
+        if (logId) {
+          const refId = result.data?.request_id || result.data?.msgid || result.data?.code || null;
+          const errMsg = result.isAccepted ? null : (result.error || result.data?.description || JSON.stringify(result.data));
+          db.run(
+            `UPDATE sms_logs SET status = ?, reference_id = ?, error_message = ? WHERE id = ?`,
+            [result.isAccepted ? 'SENT' : 'FAILED', refId ? String(refId) : null, errMsg, logId]
+          );
+        }
+
+        return {
+          success: result.isAccepted,
+          provider: 'mdt',
+          deliveryStatus: result.isAccepted ? 'ACCEPTED_BY_GATEWAY' : 'REJECTED',
+          note: result.isAccepted ? 'Request accepted by SMS provider gateway. Carrier delivery is asynchronous.' : undefined,
+          statusCode: result.statusCode,
+          response: result.data,
+          error: result.error || (!result.isAccepted ? (result.data?.description || 'Gateway rejected request') : undefined)
+        };
       }
 
       if (provider === 'fast2sms' && config.smsApiKey) {
@@ -170,12 +290,14 @@ const smsService = {
   /**
    * Automated OTP SMS
    */
-  async sendOtpSms(mobile, otp) {
+  async sendOtpSms(mobile, otp, options = {}) {
+    const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     const message = `Your Rex School ERP login verification code is ${otp}. Valid for ${config.otpExpiryMinutes} minutes. Do NOT share this code with anyone.`;
     return this.sendDirectSms({
-      recipient: mobile,
+      recipient: cleanMobile,
       message,
-      type: 'OTP'
+      type: 'OTP',
+      ...options
     });
   },
 
