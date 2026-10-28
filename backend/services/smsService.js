@@ -115,8 +115,9 @@ const smsService = {
             const sanitizedStr = JSON.stringify(parsed).replace(new RegExp(config.mdtApiKey, 'g'), maskedApiKey);
             const sanitized = JSON.parse(sanitizedStr);
 
+            const statusStr = String(parsed.status || '').toLowerCase();
             const isAccepted = (res.statusCode >= 200 && res.statusCode < 300) &&
-              (parsed.status === true || parsed.status === 'true' || parsed.code === '000' || parsed.code === '200' || parsed.status === 'success');
+              (statusStr === 'success' || statusStr === 'true' || parsed.status === true || parsed.code === '011' || parsed.code === '000' || parsed.code === '200');
 
             resolve({
               statusCode: res.statusCode,
@@ -154,7 +155,7 @@ const smsService = {
       }
 
       if (logId) {
-        const refId = result.data?.request_id || result.data?.msgid || result.data?.code || null;
+        const refId = result.data?.data?.messageid || result.data?.request_id || result.data?.msgid || result.data?.code || null;
         db.run(
           `UPDATE sms_logs SET status = ?, reference_id = ?, error_message = ? WHERE id = ?`,
           [result.isAccepted ? 'SENT' : 'FAILED', refId ? String(refId) : null, errorDetail, logId]

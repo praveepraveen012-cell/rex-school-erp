@@ -69,7 +69,7 @@ All SMS communications are routed exclusively through the **My Dreams Technology
 6. **Direct SMS Dispatch & Admin Testing:** `/api/sms/test`
 
 ### Live Gateway Verification
-A live HTTP test against `http://app.mydreamstechnology.in/vb/apikey.php` using API Key `pdtPO9aL4m8RSQTV` and mobile `6383645039` verified the integration:
+A live HTTP test against `http://app.mydreamstechnology.in/vb/apikey.php` using API Key `[CONFIGURED_IN_ENV]` and mobile `6383645039` verified the integration:
 ```json
 {
   "status": "false",
