@@ -782,6 +782,15 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 runSpacing: 6,
                 children: [
                   ActionChip(
+                    avatar: const Icon(Icons.cloud_done, size: 14, color: Color(0xFF0284C7)),
+                    label: const Text("Cloudflare (Online/4G)", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                    onPressed: () {
+                      setDialogState(() {
+                        serverCtrl.text = "https://newark-cross-cookies-sealed.trycloudflare.com/api";
+                      });
+                    },
+                  ),
+                  ActionChip(
                     label: const Text("PC Wi-Fi (192.168.1.33)", style: TextStyle(fontSize: 11)),
                     onPressed: () {
                       setDialogState(() {
@@ -1085,6 +1094,48 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       ),
                     ),
 
+                    // Active Connected Server Banner
+                    InkWell(
+                      onTap: _showServerSettings,
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF8FAFC),
+                          border: Border(
+                            bottom: BorderSide(color: Colors.grey.withOpacity(0.15)),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  const Icon(Icons.cloud_done, size: 13, color: Color(0xFF0284C7)),
+                                  const SizedBox(width: 5),
+                                  Expanded(
+                                    child: Text(
+                                      "Server: ${ApiService.baseUrl}",
+                                      style: const TextStyle(fontSize: 10, color: Color(0xFF475569), fontWeight: FontWeight.w600),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Row(
+                              children: [
+                                Text("Change", style: TextStyle(fontSize: 10, color: Color(0xFF1D2F80), fontWeight: FontWeight.bold)),
+                                SizedBox(width: 2),
+                                Icon(Icons.tune, size: 11, color: Color(0xFF1D2F80)),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
                     // Error Alert Banner (if any)
                     if (_errorMessage != null)
                       Container(
@@ -1104,6 +1155,15 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                                 _errorMessage!,
                                 style: const TextStyle(color: Color(0xFF991B1B), fontSize: 12, fontWeight: FontWeight.w500),
                               ),
+                            ),
+                            TextButton.icon(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              icon: const Icon(Icons.settings, size: 13, color: Color(0xFFDC2626)),
+                              label: const Text("Configure", style: TextStyle(color: Color(0xFFDC2626), fontSize: 11, fontWeight: FontWeight.bold)),
+                              onPressed: _showServerSettings,
                             ),
                           ],
                         ),

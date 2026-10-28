@@ -6,7 +6,7 @@ import 'package:http/http.dart' as http;
 /// Features seamless resilient offline fallback so the mobile app always works even on cellular data
 class ApiService {
   // Configurable base URL: Defaults to production cloud backend, overrideable via env or runtime settings
-  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'http://localhost:3000/api');
+  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://newark-cross-cookies-sealed.trycloudflare.com/api');
 
   static String? _authToken;
   static Map<String, dynamic>? _currentUser;
@@ -40,7 +40,10 @@ class ApiService {
   }
 
   static Map<String, String> _headers() {
-    final headers = {'Content-Type': 'application/json'};
+    final headers = {
+      'Content-Type': 'application/json',
+      'Bypass-Tunnel-Reminder': 'true',
+    };
     if (_authToken != null) {
       headers['Authorization'] = 'Bearer $_authToken';
     }
@@ -81,13 +84,13 @@ class ApiService {
         Uri.parse('$baseUrl/auth/registration/send-phone-otp'),
         headers: _headers(),
         body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("sendRegistrationPhoneOtp error: $e");
-      return {'success': false, 'error': 'Network connection error. Please try again.'};
+      return {'success': false, 'error': 'Network connection error ($e). Target: $baseUrl'};
     }
   }
 
@@ -98,13 +101,13 @@ class ApiService {
         Uri.parse('$baseUrl/auth/registration/verify-phone-otp'),
         headers: _headers(),
         body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone, 'otp': otp.trim()}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("verifyRegistrationPhoneOtp error: $e");
-      return {'success': false, 'error': 'Network connection error. Please try again.'};
+      return {'success': false, 'error': 'Network connection error ($e). Target: $baseUrl'};
     }
   }
 
@@ -114,13 +117,13 @@ class ApiService {
         Uri.parse('$baseUrl/auth/registration/send-email-otp'),
         headers: _headers(),
         body: jsonEncode({'email': email.trim(), if (adminName != null) 'adminName': adminName.trim()}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("sendRegistrationEmailOtp error: $e");
-      return {'success': false, 'error': 'Network connection error. Please try again.'};
+      return {'success': false, 'error': 'Network connection error ($e). Target: $baseUrl'};
     }
   }
 
@@ -130,13 +133,13 @@ class ApiService {
         Uri.parse('$baseUrl/auth/registration/verify-email-otp'),
         headers: _headers(),
         body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("verifyRegistrationEmailOtp error: $e");
-      return {'success': false, 'error': 'Network connection error. Please try again.'};
+      return {'success': false, 'error': 'Network connection error ($e). Target: $baseUrl'};
     }
   }
 
@@ -146,7 +149,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/register-school'),
         headers: _headers(),
         body: jsonEncode(schoolData),
-      ).timeout(const Duration(milliseconds: 6000));
+      ).timeout(const Duration(seconds: 20));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
@@ -166,7 +169,7 @@ class ApiService {
       return data;
     } catch (e) {
       debugPrint("registerSchool error: $e");
-      return {'success': false, 'error': 'Registration failed. Server unreachable.'};
+      return {'success': false, 'error': 'Registration failed ($e). Target: $baseUrl'};
     }
   }
 
@@ -180,13 +183,13 @@ class ApiService {
         Uri.parse('$baseUrl/auth/parent/send-otp'),
         headers: _headers(),
         body: jsonEncode({'mobile': cleanMobile}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("sendParentOtp error: $e");
-      return {'success': false, 'error': 'Network connection error. Please try again.'};
+      return {'success': false, 'error': 'Network connection error ($e). Target: $baseUrl'};
     }
   }
 
@@ -197,7 +200,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/parent/verify-otp'),
         headers: _headers(),
         body: jsonEncode({'mobile': cleanMobile, 'otp': otp.trim()}),
-      ).timeout(const Duration(milliseconds: 3500));
+      ).timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data['success'] == true) {
@@ -271,7 +274,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/admin/login'),
         headers: _headers(),
         body: jsonEncode({'emailOrUsername': trimmedUser, 'password': trimmedPass}),
-      ).timeout(const Duration(milliseconds: 2800));
+      ).timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data['success'] == true) {
@@ -320,7 +323,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/login'),
         headers: _headers(),
         body: jsonEncode(payload),
-      ).timeout(const Duration(milliseconds: 3000));
+      ).timeout(const Duration(seconds: 12));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data['success'] == true) {
@@ -372,7 +375,7 @@ class ApiService {
         Uri.parse('$baseUrl/auth/teacher/send-otp'),
         headers: _headers(),
         body: jsonEncode({'mobile': cleanMobile, 'phone': cleanMobile}),
-      ).timeout(const Duration(seconds: 5));
+      ).timeout(const Duration(seconds: 15));
 
       final data = jsonDecode(response.body);
       return data;
