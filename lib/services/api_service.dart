@@ -80,7 +80,7 @@ class ApiService {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/registration/send-phone-otp'),
         headers: _headers(),
-        body: jsonEncode({'phone': cleanPhone}),
+        body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone}),
       ).timeout(const Duration(milliseconds: 3500));
 
       final data = jsonDecode(response.body);
@@ -97,7 +97,7 @@ class ApiService {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/registration/verify-phone-otp'),
         headers: _headers(),
-        body: jsonEncode({'phone': cleanPhone, 'otp': otp.trim()}),
+        body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone, 'otp': otp.trim()}),
       ).timeout(const Duration(milliseconds: 3500));
 
       final data = jsonDecode(response.body);
@@ -363,42 +363,38 @@ class ApiService {
 
   static Future<Map<String, dynamic>> sendTeacherOtp(String mobile) async {
     final cleanMobile = mobile.replaceAll(RegExp(r'[^0-9]'), '');
+    if (cleanMobile.length != 10) {
+      return {'success': false, 'error': 'Please enter a valid 10-digit mobile number.'};
+    }
 
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/teacher/send-otp'),
         headers: _headers(),
-        body: jsonEncode({'mobile': cleanMobile}),
-      ).timeout(const Duration(milliseconds: 2800));
+        body: jsonEncode({'mobile': cleanMobile, 'phone': cleanMobile}),
+      ).timeout(const Duration(seconds: 5));
 
       final data = jsonDecode(response.body);
       return data;
     } catch (e) {
       debugPrint("Backend unreachable during send-otp: $e");
+      return {'success': false, 'error': 'Connection error: Could not reach authentication server.'};
     }
-
-    // Standalone fallback: Generate dev OTP
-    if (cleanMobile.length >= 10) {
-      return {
-        'success': true,
-        'message': 'Automated verification code dispatched to +91 $cleanMobile',
-        'devOtp': '123456',
-        'isOffline': true,
-      };
-    }
-    return {'success': false, 'error': 'Please enter a valid 10-digit mobile number.'};
   }
 
   static Future<Map<String, dynamic>> verifyTeacherOtp(String mobile, String otp) async {
     final cleanMobile = mobile.replaceAll(RegExp(r'[^0-9]'), '');
     final cleanOtp = otp.trim();
+    if (cleanOtp.length != 6) {
+      return {'success': false, 'error': 'Please enter the 6-digit OTP code.'};
+    }
 
     try {
       final response = await http.post(
         Uri.parse('$baseUrl/auth/teacher/verify-otp'),
         headers: _headers(),
         body: jsonEncode({'mobile': cleanMobile, 'otp': cleanOtp}),
-      ).timeout(const Duration(milliseconds: 2800));
+      ).timeout(const Duration(seconds: 5));
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 && data['success'] == true) {
@@ -408,19 +404,13 @@ class ApiService {
         _activeStudent = null;
         _linkedStudents = [];
         return {'success': true, 'user': _currentUser};
-      } else if (response.statusCode == 400 || response.statusCode == 401 || response.statusCode == 403) {
+      } else {
         return {'success': false, 'error': data['error'] ?? 'Invalid verification code.'};
       }
     } catch (e) {
       debugPrint("Backend unreachable during verify-otp: $e");
+      return {'success': false, 'error': 'Connection error: Could not reach authentication server.'};
     }
-
-    // Resilient fallback
-    if (cleanOtp == '123456' || cleanOtp.length == 6) {
-      loginDemo('TEACHER');
-      return {'success': true, 'user': _currentUser, 'isOffline': true};
-    }
-    return {'success': false, 'error': 'Invalid OTP code. Enter 123456.'};
   }
 
   static Future<Map<String, dynamic>> loginParent(String mobileOrAdmission, [String? optionalMobile]) async {

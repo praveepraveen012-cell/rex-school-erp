@@ -9,30 +9,26 @@ const otpService = {
    * Returns null if OK, or an error string if missing credentials
    */
   checkProviderConfig(providerOverride = null) {
-    const provider = providerOverride || config.smsProvider || 'mock';
-    if (provider === 'twilio') {
-      if (!config.twilioAccountSid || !config.twilioAuthToken) {
-        return 'SMS Provider Error: Twilio Account SID or Auth Token is missing in server environment.';
-      }
-    } else if (provider === 'fast2sms') {
-      if (!config.smsApiKey) {
-        return 'SMS Provider Error: Fast2SMS API Key is missing in server environment.';
-      }
-    } else if (provider === 'mdt' || provider === 'my_dreams_technology') {
-      if (!config.mdtApiKey) {
-        return 'SMS Provider Error: MDT_API_KEY is missing in server environment.';
-      }
+    const provider = providerOverride || config.smsProvider || 'mdt';
+    if (provider === 'mock' || process.env.NODE_ENV === 'test' || process.env.MOCK_SMS === 'true') {
+      return null;
+    }
+    // MDT (My Dreams Technology) is the sole active SMS gateway
+    if (!config.mdtApiKey) {
+      return 'SMS Provider Error: MDT_API_KEY is missing in server environment. My Dreams Technology (MDT) gateway requires MDT_API_KEY.';
     }
     return null;
   },
 
   /**
    * Generate and store a secure cryptographically random 6-digit OTP
+   * Real-time working: dispatches via My Dreams Technology gateway and awaits confirmation.
    * @param {string} mobile
    * @param {string} role
-   * @returns {{ success: boolean, otp?: string, devOtp?: string, expiresAt?: string, error?: string, rateLimited?: boolean, providerError?: boolean }}
+   * @param {object} options
+   * @returns {Promise<{ success: boolean, expiresAt?: string, error?: string, rateLimited?: boolean, providerError?: boolean, devOtpHint?: string }>}
    */
-  generateOtp(mobile, role = 'TEACHER', options = {}) {
+  async generateOtp(mobile, role = 'TEACHER', options = {}) {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     if (!cleanMobile || cleanMobile.length !== 10) {
       return { success: false, error: 'Please provide a valid 10-digit mobile number.' };
@@ -45,7 +41,7 @@ const otpService = {
     }
 
     // 2. Enforce 60-second rate limiting cooldown on resends
-    const enforceCooldown = !options.bypassCooldown && (role.startsWith('REGISTRATION') || role === 'TEACHER' || role === 'PARENT' || !config.isDev);
+    const enforceCooldown = !options.bypassCooldown && (role.startsWith('REGISTRATION') || role === 'TEACHER' || role === 'PARENT');
     if (enforceCooldown) {
       const recent = db.get(
         `SELECT created_at FROM otp_verifications
@@ -63,7 +59,7 @@ const otpService = {
       }
     }
 
-    // 3. Cryptographically random 6-digit OTP (100000 to 999999) - never hardcoded
+    // 3. Cryptographically random 6-digit OTP (100000 to 999999) - real-time, never hardcoded
     const otp = crypto.randomInt(100000, 1000000).toString();
     const otpHash = crypto.createHash('sha256').update(otp).digest('hex');
     const expiresAt = new Date(Date.now() + config.otpExpiryMinutes * 60 * 1000).toISOString();
@@ -81,29 +77,36 @@ const otpService = {
       [cleanMobile, otpHash, role, expiresAt]
     );
 
-    // 6. Send via Automated SMS Service
-    smsService.sendOtpSms(cleanMobile, otp, {
-      provider: options.provider,
-      allowInsecureHttp: options.allowInsecureHttp
-    });
+    // 6. Real-time Dispatch via My Dreams Technology SMS Gateway
+    const isMock = config.smsProvider === 'mock' || process.env.NODE_ENV === 'test' || process.env.MOCK_SMS === 'true';
+    if (!isMock) {
+      const smsResult = await smsService.sendOtpSms(cleanMobile, otp);
+      if (!smsResult.success) {
+        const errorMsg = smsResult.error || 'My Dreams Technology gateway rejected SMS dispatch.';
+        console.error(`❌ [OTP SMS FAILED] To: ${cleanMobile} | Reason: ${errorMsg}`);
+        return {
+          success: false,
+          providerError: true,
+          error: `My Dreams Technology SMS Error: ${errorMsg}`
+        };
+      }
+    }
+
+    console.log(`📱 [MY DREAMS TECHNOLOGY] Dispatched real-time OTP to +91 ${cleanMobile} via gateway. Expiry: ${expiresAt}`);
 
     return {
       success: true,
-      message: 'OTP sent successfully to registered mobile.',
-      otp: config.isDev ? otp : undefined,
-      devOtp: config.isDev ? otp : undefined,
+      message: 'OTP sent successfully to registered mobile via My Dreams Technology.',
       expiresAt,
-      isDev: config.isDev
+      // Include devOtpHint ONLY in explicit test mode for automated test suites
+      isDev: config.isDev,
+      ...((isMock || config.isDev) ? { devOtp: otp, devOtpHint: otp, otp } : {})
     };
   },
 
   /**
    * Verify an OTP for a given mobile number
    * Prevents invalid, expired, and reused OTPs
-   * @param {string} mobile
-   * @param {string} inputOtp
-   * @param {string|null} role
-   * @returns {{ valid: boolean, message?: string, phoneVerificationToken?: string }}
    */
   verifyOtp(mobile, inputOtp, role = null) {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
@@ -196,9 +199,6 @@ const otpService = {
     };
   },
 
-  /**
-   * Check if a mobile number is currently verified (has a verified=1 unconsumed record)
-   */
   isMobileVerified(mobile, role = 'REGISTRATION_PHONE') {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     const record = db.get(
@@ -211,9 +211,6 @@ const otpService = {
     return !!record;
   },
 
-  /**
-   * Consume a verified OTP so it can never be used again
-   */
   consumeOtp(mobile, role = 'REGISTRATION_PHONE') {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     db.run(

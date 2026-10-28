@@ -51,6 +51,7 @@ async function runTests() {
     // Test 4: Teacher OTP Authentication Flow
     // ------------------------------------------------------------------------
     console.log('Test 4: Teacher OTP Flow');
+    db.run("DELETE FROM otp_verifications WHERE mobile = '9876500004'");
     const sendOtpRes = await fetch(`${BASE}/auth/teacher/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

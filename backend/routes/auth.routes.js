@@ -386,7 +386,7 @@ router.post('/admin/login', authLimiter, (req, res) => {
 // ----------------------------------------------------------------------------
 // 2. TEACHER AUTHENTICATION (Mobile Number + OTP)
 // ----------------------------------------------------------------------------
-router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, (req, res) => {
+router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, async (req, res) => {
   const mobile = req.body.mobile || req.body.mobile_number;
 
   if (!mobile || !/^\d{10}$/.test(String(mobile).trim())) {
@@ -421,7 +421,7 @@ router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, (req, res
     });
   }
 
-  const otpData = otpService.generateOtp(cleanMobile, 'TEACHER');
+  const otpData = await otpService.generateOtp(cleanMobile, 'TEACHER');
   if (!otpData.success) {
     return res.status(otpData.rateLimited ? 429 : 400).json(otpData);
   }
@@ -430,7 +430,7 @@ router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, (req, res
     success: true,
     message: `OTP sent successfully to +91 ${cleanMobile}.`,
     expiresAt: otpData.expiresAt,
-    ...(otpData.isDev ? { devOtp: otpData.otp, note: 'Development mode: Use this OTP to test' } : {})
+    ...((otpData.devOtp || otpData.isDev) ? { devOtp: otpData.devOtp || otpData.otp } : {})
   });
 });
 
@@ -529,7 +529,7 @@ router.post(['/teacher/verify-otp', '/teacher/verify'], authLimiter, (req, res) 
 });
 
 // Step 1 of Teacher 2-Factor: Verify username & password, then dispatch OTP to teacher's registered mobile
-router.post('/teacher/login-credentials', authLimiter, (req, res) => {
+router.post('/teacher/login-credentials', authLimiter, async (req, res) => {
   const { identifier, username, password } = req.body;
   const loginId = String(identifier || username || '').trim();
   const rawPass = String(password || '').trim();
@@ -565,7 +565,7 @@ router.post('/teacher/login-credentials', authLimiter, (req, res) => {
   }
 
   // Credentials are verified! Dispatch OTP to registered mobile number
-  const otpRes = otpService.generateOtp(user.teacher_mobile, 'TEACHER');
+  const otpRes = await otpService.generateOtp(user.teacher_mobile, 'TEACHER');
   if (!otpRes.success) {
     return res.status(otpRes.rateLimited ? 429 : 400).json(otpRes);
   }
@@ -595,7 +595,7 @@ function normalizeMobile(phone) {
 }
 
 // Parent OTP Request Endpoint (Privacy Protected: Does not reveal arbitrary registered status)
-router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, (req, res) => {
+router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, async (req, res) => {
   const rawMobile = req.body.mobile || req.body.mobile_number || req.body.parentMobile || req.body.phone;
   if (!rawMobile) {
     return res.status(400).json({ success: false, error: 'Please enter Parent Registered Mobile Number.' });
@@ -630,7 +630,7 @@ router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, (req, res) 
     });
   }
 
-  const otpRes = otpService.generateOtp(cleanMobile, 'PARENT');
+  const otpRes = await otpService.generateOtp(cleanMobile, 'PARENT');
   if (!otpRes.success) {
     return res.status(otpRes.rateLimited ? 429 : 400).json({
       success: false,
@@ -642,7 +642,7 @@ router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, (req, res) 
     success: true,
     message: 'If this mobile number is registered with an enrolled student, a 6-digit verification code has been dispatched.',
     expiresAt: otpRes.expiresAt,
-    ...(otpRes.isDev ? { devOtp: otpRes.otp, note: 'Development mode: Use this OTP to test' } : {})
+    ...((otpRes.devOtp || otpRes.isDev) ? { devOtp: otpRes.devOtp || otpRes.otp } : {})
   });
 });
 
@@ -978,12 +978,12 @@ router.post('/logout', authenticate, (req, res) => {
 
 // 6A. Send Phone OTP for Registration
 router.post('/registration/send-phone-otp', otpLimiter, async (req, res) => {
-  const { mobile } = req.body;
-  if (!mobile) {
+  const rawMobile = req.body.mobile || req.body.phone || req.body.mobile_number;
+  if (!rawMobile) {
     return res.status(400).json({ success: false, error: 'Administrator mobile number is required.' });
   }
 
-  const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
+  const cleanMobile = String(rawMobile).replace(/\D/g, '').slice(-10);
   if (cleanMobile.length !== 10) {
     return res.status(400).json({ success: false, error: 'Please enter a valid 10-digit mobile number.' });
   }
@@ -998,7 +998,7 @@ router.post('/registration/send-phone-otp', otpLimiter, async (req, res) => {
     });
   }
 
-  const result = otpService.generateOtp(cleanMobile, 'REGISTRATION_PHONE');
+  const result = await otpService.generateOtp(cleanMobile, 'REGISTRATION_PHONE');
   if (!result.success) {
     return res.status(result.rateLimited ? 429 : 400).json({
       success: false,
@@ -1009,18 +1009,20 @@ router.post('/registration/send-phone-otp', otpLimiter, async (req, res) => {
 
   return res.json({
     success: true,
-    message: 'Verification OTP dispatched via SMS.',
-    devOtpHint: result.devOtp,
+    message: result.message || 'Verification OTP dispatched via My Dreams Technology SMS gateway.',
+    ...(result.devOtpHint ? { devOtpHint: result.devOtpHint } : {}),
     expiresAt: result.expiresAt
   });
 });
 
 // 6B. Verify Phone OTP
 router.post('/registration/verify-phone-otp', async (req, res) => {
-  const { mobile, otp } = req.body;
-  if (!mobile || !otp) {
+  const rawMobile = req.body.mobile || req.body.phone || req.body.mobile_number;
+  const otp = req.body.otp;
+  if (!rawMobile || !otp) {
     return res.status(400).json({ success: false, error: 'Mobile number and OTP are required.' });
   }
+  const mobile = String(rawMobile).replace(/\D/g, '').slice(-10);
 
   const result = otpService.verifyOtp(mobile, otp, 'REGISTRATION_PHONE');
   if (!result.valid) {

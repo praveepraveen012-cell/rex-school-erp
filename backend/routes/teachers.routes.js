@@ -136,7 +136,7 @@ router.get('/limit', (req, res) => {
 // ----------------------------------------------------------------------------
 // POST /api/teachers - Create new teacher (School Admin / Super Admin)
 // ----------------------------------------------------------------------------
-router.post('/', requireSuperAdmin, (req, res) => {
+router.post('/', requireSuperAdmin, async (req, res) => {
   const {
     employeeId, name, mobile, email, gender, dob, qualification,
     experience, department, joiningDate, initialPassword, assignments,
@@ -244,7 +244,7 @@ router.post('/', requireSuperAdmin, (req, res) => {
   // Dispatch account verification / onboarding invite to newly created teacher's mobile
   try {
     const otpService = require('../services/otpService');
-    otpService.generateOtp(cleanMobile, 'TEACHER');
+    await otpService.generateOtp(cleanMobile, 'TEACHER');
   } catch (otpErr) {
     console.warn('[TEACHERS] Could not dispatch initial OTP:', otpErr.message);
   }

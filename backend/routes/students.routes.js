@@ -325,7 +325,7 @@ router.get('/:id', (req, res) => {
 // POST /api/students - Add a new student (Super Admin & Authorized Staff)
 // Complete EMIS Registration with Parent Linkage & Transport Assignment
 // ----------------------------------------------------------------------------
-router.post('/', requireSuperAdmin, (req, res) => {
+router.post('/', requireSuperAdmin, async (req, res) => {
   const {
     // Basic Info
     admissionNo, admissionNumber, rollNo, firstName, lastName, middleName,
@@ -499,7 +499,7 @@ router.post('/', requireSuperAdmin, (req, res) => {
       // Dispatch account verification / welcome invite to new parent's mobile
       try {
         const otpService = require('../services/otpService');
-        otpService.generateOtp(effectiveMobile, 'PARENT');
+        await otpService.generateOtp(effectiveMobile, 'PARENT');
       } catch (otpErr) {
         console.warn('[STUDENTS] Could not dispatch parent initial OTP:', otpErr.message);
       }

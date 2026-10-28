@@ -62,13 +62,14 @@ async function runRegressionTestSuite() {
     recordTest(2, 'School Super Admin login', isAdmin, 'Authenticated as SUPER_ADMIN with school scope');
 
     // 3. Teacher login
+    db.run("DELETE FROM otp_verifications WHERE mobile = '9876500004'");
     const teacherSendOtp = await fetch(`${BASE}/auth/teacher/send-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ mobile: '9876500004' })
     });
     const teacherOtpData = await teacherSendOtp.json();
-    const otp = teacherOtpData.devOtp || '123456';
+    const otp = teacherOtpData.devOtp;
     const teacherRes = await fetch(`${BASE}/auth/teacher/verify-otp`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

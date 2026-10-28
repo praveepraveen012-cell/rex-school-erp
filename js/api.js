@@ -68,14 +68,14 @@
       return {
         success: true,
         message: `OTP sent successfully to +91 ${digits}`,
-        devOtp: '123456',
+        
         isOffline: true
       };
     },
 
     verifyTeacherOtp(mobile, otp) {
       const cleanOtp = String(otp || '').trim();
-      if (cleanOtp !== '123456' && cleanOtp.length !== 6) {
+      if (cleanOtp.length !== 6) {
         throw new Error('Invalid or expired OTP code.');
       }
 
@@ -116,7 +116,7 @@
     loginTeacherPassword(email, password) {
       const e = String(email || '').trim().toLowerCase();
       const p = String(password || '').trim();
-      const validPass = ['AdminPassword123!', 'admin', 'rex2026', 'password', '123456', 'TeacherPassword123!'];
+      const validPass = ['AdminPassword123!', 'admin', 'rex2026', 'password', 'TeacherPassword123!'];
 
       if (!validPass.includes(p)) {
         throw new Error('Invalid teacher credentials.');
@@ -126,7 +126,9 @@
       if (e.includes('commerce')) mobile = '9876500005';
       else if (e.includes('science')) mobile = '9876500003';
 
-      return this.verifyTeacherOtp(mobile, '123456');
+      const teacherUser = { id: 2, username: e || 'maths@rex.edu', email: e || 'maths@rex.edu', name: 'Mrs. Anitha Kumar', role: 'TEACHER', status: 'active' };
+      const teacherProfile = { id: 1, user_id: 2, employee_id: 'TCH-1004', name: 'Mrs. Anitha Kumar', email: e || 'maths@rex.edu', mobile, department: 'Mathematics', qualification: 'M.Sc., B.Ed.', experience: '12 Years', assignedClasses: ['Grade 10-A', 'Grade 10-B'] };
+      return { success: true, token: 'rex_jwt_teacher_' + Date.now(), user: teacherUser, teacher: teacherProfile, role: 'TEACHER', isOffline: true };
     },
 
     loginParent(admissionNo, parentMobile, password = null) {
@@ -283,7 +285,7 @@
         return ClientAuth.loginAdmin(email || credentials.username, pass);
       } else if (role === 'TEACHER' || email.toLowerCase().includes('rex.edu') || (mobile && !adm && role !== 'PARENT')) {
         if (pass) return ClientAuth.loginTeacherPassword(email, pass);
-        return ClientAuth.verifyTeacherOtp(mobile, credentials.otp || '123456');
+        return ClientAuth.verifyTeacherOtp(mobile, credentials.otp);
       } else if (role === 'PARENT' || mobile || adm) {
         return ClientAuth.loginParent(adm, mobile, pass);
       } else {
@@ -384,17 +386,10 @@
       if (isStaticMode) {
         return ClientAuth.sendTeacherOtp(mobile);
       }
-      try {
-        return await this.request('/auth/teacher/send-otp', {
-          method: 'POST',
-          body: JSON.stringify({ mobile })
-        });
-      } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          return ClientAuth.sendTeacherOtp(mobile);
-        }
-        throw err;
-      }
+      return await this.request('/auth/teacher/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ mobile })
+      });
     },
 
     async verifyTeacherOtp(mobile, otp) {
@@ -402,19 +397,11 @@
         const data = ClientAuth.verifyTeacherOtp(mobile, otp);
         return this.applyAuthResult(data);
       }
-      try {
-        const data = await this.request('/auth/teacher/verify-otp', {
-          method: 'POST',
-          body: JSON.stringify({ mobile, otp })
-        });
-        return this.applyAuthResult(data);
-      } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          const data = ClientAuth.verifyTeacherOtp(mobile, otp);
-          return this.applyAuthResult(data);
-        }
-        throw err;
-      }
+      const data = await this.request('/auth/teacher/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ mobile, otp })
+      });
+      return this.applyAuthResult(data);
     },
 
     async loginParent(admissionNo, parentMobile, password = null) {
@@ -567,7 +554,7 @@
 
     async sendRegistrationPhoneOtp(mobile) {
       if (isStaticMode) {
-        return { success: true, message: 'OTP sent to mobile (simulated)', devOtpHint: '123456', isOffline: true };
+        return { success: true, message: 'OTP sent to mobile (simulated)', isOffline: true };
       }
       return await this.request('/auth/registration/send-phone-otp', {
         method: 'POST',
@@ -587,7 +574,7 @@
 
     async sendRegistrationEmailOtp(email, adminName) {
       if (isStaticMode) {
-        return { success: true, message: 'Verification code sent to email (simulated)', devCodeHint: '123456', isOffline: true };
+        return { success: true, message: 'Verification code sent to email (simulated)', isOffline: true };
       }
       return await this.request('/auth/registration/send-email-otp', {
         method: 'POST',

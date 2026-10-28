@@ -1407,13 +1407,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       ),
                     ],
                   ),
-                  if (_regPhoneDevHint != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      "Sandbox Hint: Use OTP ${_regPhoneDevHint}",
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF6D28D9), fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                  /* Sandbox hint removed - real OTP enforced */
                 ],
               ),
             ),
@@ -1521,13 +1515,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       ),
                     ],
                   ),
-                  if (_regEmailDevHint != null) ...[
-                    const SizedBox(height: 4),
-                    Text(
-                      "Sandbox Hint: Use Code ${_regEmailDevHint}",
-                      style: const TextStyle(fontSize: 10, color: Color(0xFF6D28D9), fontWeight: FontWeight.w600),
-                    ),
-                  ],
+                  /* Sandbox hint removed - real OTP enforced */
                 ],
               ),
             ),
@@ -1777,10 +1765,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 ),
               ],
             ),
-            if (_otpDevHint != null) ...[
-              const SizedBox(height: 6),
-              Text(_otpDevHint!, style: const TextStyle(color: Color(0xFF059669), fontSize: 11, fontWeight: FontWeight.w600)),
-            ],
+            /* Dev hint removed */
             const SizedBox(height: 12),
             TextField(
               controller: _teacherOtpCtrl,
@@ -1789,7 +1774,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
               enabled: _otpSent,
               decoration: const InputDecoration(
                 labelText: "Enter 6-Digit OTP Code",
-                hintText: "123456",
+                hintText: "Enter 6-Digit OTP",
                 prefixIcon: Icon(Icons.password, color: Color(0xFF059669)),
                 border: OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
@@ -1819,7 +1804,6 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 _teacherUserCtrl.text = "anitha.math";
                 _teacherPassCtrl.text = "Teacher123!";
                 _teacherMobileCtrl.text = "9876500004";
-                _teacherOtpCtrl.text = "123456";
                 setState(() => _teacherUseOtp = false);
               },
             ),

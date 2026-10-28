@@ -100,8 +100,7 @@ function getAutomationSettings() {
   }
 
   const isMetaConfigured = Boolean(config.whatsappAccessToken && config.whatsappPhoneNumberId);
-  const isTwilioConfigured = Boolean(config.twilioAccountSid && config.twilioAuthToken && config.twilioPhoneNumber);
-  const isConfigured = isMetaConfigured || isTwilioConfigured;
+  const isConfigured = isMetaConfigured;
 
   return {
     auto_send_enabled: row.auto_send_enabled === 1,
@@ -118,7 +117,7 @@ function getAutomationSettings() {
       connection: isConfigured ? '✓ Connected' : '✕ Not Configured',
       is_configured: isConfigured,
       note: isConfigured
-        ? (isMetaConfigured ? 'Meta WhatsApp Cloud API active' : 'Twilio WhatsApp API active')
+        ? 'Meta WhatsApp Cloud API active'
         : 'Messaging provider is not configured. Automatic sending cannot be performed until a messaging provider is connected.'
     }
   };
@@ -264,7 +263,7 @@ function formatWhatsAppHomeworkMessage(data) {
 
 /**
  * Send WhatsApp notification to parent
- * Supports Meta Cloud API, Twilio WhatsApp, or Mock simulation
+ * Supports Meta Cloud API or Mock simulation
  * @param {{ recipient: string, message: string, forceFail?: boolean }} param0
  */
 async function sendWhatsAppNotification({ recipient, message, forceFail = false }) {
@@ -314,41 +313,6 @@ async function sendWhatsAppNotification({ recipient, message, forceFail = false 
       return {
         success: false,
         error: data.error ? data.error.message : 'Meta WhatsApp API error'
-      };
-    } catch (err) {
-      return { success: false, error: err.message };
-    }
-  }
-
-  // 2. Twilio WhatsApp
-  if (config.twilioAccountSid && config.twilioAuthToken && config.twilioPhoneNumber) {
-    try {
-      const twilioAuth = Buffer.from(`${config.twilioAccountSid}:${config.twilioAuthToken}`).toString('base64');
-      const params = new URLSearchParams();
-      params.append('To', `whatsapp:${formattedRecipient}`);
-      params.append('From', `whatsapp:${config.twilioPhoneNumber}`);
-      params.append('Body', message);
-
-      const twilioUrl = `https://api.twilio.com/2010-04-01/Accounts/${config.twilioAccountSid}/Messages.json`;
-      const response = await fetch(twilioUrl, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Basic ${twilioAuth}`,
-          'Content-Type': 'application/x-www-form-urlencoded'
-        },
-        body: params.toString()
-      });
-      const data = await response.json();
-      if (response.ok && !data.error_code) {
-        return {
-          success: true,
-          provider: 'twilio_whatsapp',
-          providerMessageId: data.sid
-        };
-      }
-      return {
-        success: false,
-        error: data.message || `Twilio WhatsApp error ${data.error_code}`
       };
     } catch (err) {
       return { success: false, error: err.message };

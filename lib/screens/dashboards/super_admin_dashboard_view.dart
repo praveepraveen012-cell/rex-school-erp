@@ -107,73 +107,61 @@ class _SuperAdminDashboardViewState extends State<SuperAdminDashboardView> {
                   ),
                 ],
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Row(
                 children: [
-                  Row(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.2),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Row(
-                          children: [
-                            Text("🎁", style: TextStyle(fontSize: 14)),
-                            SizedBox(width: 6),
-                            Text(
-                              "7-DAY FREE TRIAL ACTIVE",
-                              style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w900, letterSpacing: 0.5),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Spacer(),
-                      Text(
-                        schoolCode,
-                        style: const TextStyle(color: Color(0xFFDDD6FE), fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                    ],
+                  Container(
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(Icons.card_giftcard, color: Colors.white, size: 24),
                   ),
-                  const SizedBox(height: 10),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              "$daysRemaining days remaining in your free trial",
-                              style: const TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w800),
-                            ),
-                            const SizedBox(height: 2),
-                            const Text(
-                              "Full platform access enabled. Upgrade anytime.",
-                              style: TextStyle(color: Color(0xFFE0E7FF), fontSize: 11),
-                            ),
-                          ],
+                  const SizedBox(width: 14),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          "7-Day Free Trial Active",
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
-                      ),
-                      ElevatedButton(
-                        onPressed: () => _showSubscriptionSheet(context),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.white,
-                          foregroundColor: const Color(0xFF5B21B6),
-                          elevation: 2,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                        SizedBox(height: 3),
+                        Text(
+                          "Full platform access enabled. Upgrade anytime.",
+                          style: TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
                         ),
-                        child: const Text("Subscribe Now", style: TextStyle(fontWeight: FontWeight.w900, fontSize: 12)),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  ElevatedButton(
+                    onPressed: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text("Subscription plans: Standard, Premium, and Enterprise."),
+                          backgroundColor: Color(0xFF7C3AED),
+                        ),
+                      );
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: const Color(0xFF7C3AED),
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    child: const Text("Subscribe Now", style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
                   ),
                 ],
               ),
             ),
 
-            // ================================================================
             // SUPER ADMIN MASTER BANNER
             // ================================================================
             Container(
@@ -183,6 +171,7 @@ class _SuperAdminDashboardViewState extends State<SuperAdminDashboardView> {
                   colors: [Color(0xFF0F172A), Color(0xFF1E3A8A)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
+                  
                 ),
                 borderRadius: BorderRadius.circular(22),
                 boxShadow: [

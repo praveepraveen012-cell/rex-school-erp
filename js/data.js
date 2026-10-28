@@ -969,7 +969,7 @@ const ERPStorage = {
         provider: 'WhatsApp',
         connection: '✓ Connected',
         is_configured: true,
-        note: 'WhatsApp Cloud & Twilio integration configured'
+        note: 'WhatsApp Cloud & My Dreams Technology SMS integration configured'
       }
     };
     const raw = localStorage.getItem('rex_homework_automation_settings');

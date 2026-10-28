@@ -1717,7 +1717,7 @@ const App = {
         provider: 'WhatsApp',
         connection: '✓ Connected',
         is_configured: true,
-        note: 'WhatsApp Cloud & Twilio integration configured'
+        note: 'WhatsApp Cloud & My Dreams Technology SMS integration configured'
       }
     };
 

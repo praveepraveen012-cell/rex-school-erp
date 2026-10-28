@@ -570,8 +570,8 @@ router.post(['/send-reminder', '/reminder'], (req, res) => {
       db.run(`INSERT INTO notification_recipients (notification_id, user_id) VALUES (?, ?)`, [notif.lastInsertRowid, student.parent_user_id]);
     }
 
-    // 2. Transparently log SMS/WhatsApp delivery record
-    const hasSmsGateway = Boolean(process.env.SMS_PROVIDER_KEY);
+    // 2. Transparently log SMS delivery record
+    const hasSmsGateway = Boolean(config.mdtApiKey);
     if (student.parent_mobile) {
       db.run(
         `INSERT INTO sms_logs (recipient, message, sms_type, status, provider, reference_id, error_message)
@@ -580,9 +580,9 @@ router.post(['/send-reminder', '/reminder'], (req, res) => {
           student.parent_mobile,
           message,
           hasSmsGateway ? 'SENT' : 'PENDING',
-          hasSmsGateway ? 'TWILIO' : 'LOCAL_LOG',
+          hasSmsGateway ? 'MDT' : 'LOCAL_LOG',
           `REM-${Date.now()}-${sId}`,
-          hasSmsGateway ? null : 'Awaiting SMS/WhatsApp gateway credentials configuration'
+          hasSmsGateway ? null : 'Awaiting MDT SMS gateway credentials configuration'
         ]
       );
     }

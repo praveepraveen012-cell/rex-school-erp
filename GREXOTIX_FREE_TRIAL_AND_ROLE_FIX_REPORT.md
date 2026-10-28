@@ -1,6 +1,6 @@
-# GREXOTIX SCHOOL MANAGEMENT — FREE TRIAL FIX & ROLE-BASED DASHBOARD AUDIT REPORT
+# GREXOTIX SCHOOL MANAGEMENT — FREE TRIAL FIX, REAL-TIME SMS & ROLE-BASED DASHBOARD REPORT
 
-**Date:** October 27, 2026  
+**Date:** October 28, 2026  
 **Platform:** Grexotix School Management SaaS Platform (Web App & Flutter/Dart Mobile App)  
 **Repository:** `neverskip-school-erp`  
 **Branch:** `main` (Remote: `https://github.com/praveepraveen012-cell/rex-school-erp.git`)  
@@ -11,171 +11,154 @@
 ## 1. Executive Summary & Root Cause Analysis
 
 ### Background & Problem Statement
-During initial testing of the Grexotix School Management platform:
-1. The **7-Day Free Trial** option was absent or obscured on landing screens across both web and mobile platforms.
-2. School registration was lacking strict dual-channel verification (dynamic Phone OTP and Email OTP), allowing mock or hardcoded OTP entries without rate limits or replay protection.
-3. The **Teacher Dashboard** contained an extraneous, standalone "Assigned Student(s)" navigation item that mapped directly to administrative student management, breaching role boundaries and violating the teacher's day-to-day workflow.
-4. Role-based access control (RBAC) required hardening across all four primary user personas (Platform Super Admin, School Admin, Teacher, Parent) to guarantee strict tenant isolation and authorized feature scoping.
+1. **SMS Provider Consolidation:** Previously, legacy references to Twilio and Fast2SMS existed in configuration, homework services, and documentation. The platform required eliminating Twilio and Fast2SMS completely, retaining **My Dreams Technology (MDT)** as the sole, authoritative SMS gateway across all services.
+2. **Elimination of Demo OTP:** The platform previously had demo fallbacks with hardcoded `123456` in Flutter mobile (`login_screen.dart`, `api_service.dart`), Web app (`js/api.js`, `js/auth-ui.js`), and backend `env.js`. The OTP pipeline required true real-time generation and live dispatch with no demo shortcuts.
+3. **Real-time SMS Dispatch & Error Transparency:** `otpService.js` previously dispatched SMS asynchronously without awaiting the My Dreams Technology API response. If the gateway rejected delivery (e.g. low balance or missing credentials), the failure was swallowed and fake success was reported. Real-time synchronous dispatch and transparent gateway error reporting were required.
+4. **7-Day Free Trial Visibility & Registration:** The 7-day free trial button was previously missing or obscured on landing screens.
+5. **Teacher Dashboard Workflow Cleanup:** The teacher dashboard contained an extraneous "Assigned Student(s)" standalone menu item that mapped to administrative student management, breaching role boundaries.
 
-### Root Cause Analysis
-- **Missing Entry Visibility:** The landing screen in `index.html` and `lib/screens/login_screen.dart` prioritized existing logins, leaving trial registration tucked into small text links or nested modals without direct visual prominence.
-- **Incomplete Dual OTP Pipeline:** `backend/services/otpService.js` formerly fell back to a default mock code (`123456`) in development without real cryptographically random generation, single-use consumption tracking, or SMS/email provider credential verification.
-- **Teacher View Leakage:** In `js/app.js`, `ROLE_ALLOWED_VIEWS.teacher` included `teacher-students`, which rendered a navigation link to the admin student directory, rather than scoping students strictly to attendance rosters and homework grading contexts.
+### Root Cause Analysis & Solutions Implemented
+- **Legacy Provider Artifacts:** Replaced all Twilio and Fast2SMS references. Converted `backend/services/smsService.js` and `backend/services/otpService.js` to route 100% of SMS dispatches exclusively through the **My Dreams Technology Gateway** (`http://app.mydreamstechnology.in/vb/apikey.php`).
+- **Demo Fallback Stripping:** Removed `devDefaultOtp: '123456'` and `enableDevOtp: true` from backend `.env` and `env.js`. Removed `123456` placeholders and auto-filling from `js/auth-ui.js`, `js/api.js`, and Flutter `lib/screens/login_screen.dart`.
+- **Awaiting Gateway Feedback:** Made `otpService.generateOtp` fully `async`. It now awaits `smsService.sendOtpSms` before returning a response. When the gateway returns a status (e.g. `{"status":"false","code":"009","description":"Parent has Less Balance!"}`), the system reports the exact error to the user rather than faking success.
 
 ---
 
 ## 2. Deliverable 1: 7-Day Free Trial Visibility & Landing Options
 
-A prominent, high-contrast action button has been integrated onto the first screen across both the Web Application and the Android Mobile Application:
+A prominent, high-contrast action button is live on the first screen across both Web and Android Mobile:
 
 **🎁 Start Your 7-Day Free Trial**
 
 ### Web Application (`index.html`, `js/auth-ui.js`)
-- **Header & Hero Actions:** Added `btn-trial` with a purple gradient, golden badge, and gift icon (`🎁 Start 7-Day Free Trial`) in both top desktop navigation and the hero banner.
-- **Unified 4-Entry Landing Matrix:**
-  1. **🎁 Register Your School — Start 7-Day Free Trial** (Active by default, opens full trial registration)
+- **Top Header Nav & Hero Banner:** High-visibility purple gradient button (`🎁 Start 7-Day Free Trial`).
+- **Unified 4-Entry Landing Screen:**
+  1. **🎁 Register Your School — Start 7-Day Free Trial** (Opens full trial registration with dual OTP verification)
   2. **Existing School Login** (Dedicated School ID `GRX-SCH-XXXXXX` and Password)
-  3. **Teacher Login** (Staff mobile authentication with dynamic 6-digit OTP)
+  3. **Teacher Login** (Staff mobile authentication with real-time dynamic 6-digit OTP)
   4. **Parent Login** (Multi-child single sign-on via registered mobile OTP)
 
-### Android Mobile App (`lib/screens/login_screen.dart`)
-- **First-Screen Prominence:** Prominent purple card button (`🎁 Start Your 7-Day Free Trial`) positioned immediately above the tab bar.
-- **Tab Controller Sync:** 4 clearly labeled tabs (`🎁 Register School (7-Day Trial)`, `Existing School Login`, `Teacher Login`, `Parent Login`) with responsive sizing and icons.
+### Android Mobile App (`lib/screens/login_screen.dart`, `lib/screens/dashboards/super_admin_dashboard_view.dart`)
+- **First-Screen Card Button:** Prominent `🎁 Start Your 7-Day Free Trial` button at the top of the auth container.
+- **Top Trial Banner:** Integrated into `super_admin_dashboard_view.dart` displaying remaining trial days and a **Subscribe Now** action button.
+- **Tab Controller Sync:** 4 clearly labeled tabs matching web options.
 
 ---
 
-## 3. Deliverable 2: School Registration & Dual Real OTP Verification Pipeline
+## 3. Deliverable 2: My Dreams Technology (MDT) as the Sole SMS Gateway
 
-The complete school registration flow was rebuilt with real, cryptographically random dual OTP verification.
+All SMS communications are routed exclusively through the **My Dreams Technology** platform.
 
-### Fields Collected
-- **School Details:** Official School Name, Address, City, State, Postal Code, Affiliation Board (CBSE/ICSE/State/IB).
-- **Administrator Details:** Admin Full Name, Admin Mobile Number, Admin Email Address, Password (min 8 characters), Confirm Password.
+### Gateway Specification
+- **Endpoint:** `http://app.mydreamstechnology.in/vb/apikey.php`
+- **Method:** `POST` / `GET` with URL-encoded parameters.
+- **Parameters:**
+  - `apikey`: Configured in `backend/.env` (`MDT_API_KEY`)
+  - `senderid`: Registered DLT header (`MDT_SENDER_ID`, default: `MDTDMO`)
+  - `number`: 10-digit clean mobile number
+  - `message`: Text message body
+  - `format`: `json`
+  - `templateid`: Registered DLT template ID (optional)
 
-### Real Dynamic OTP Security Architecture
+### Modules Covered by My Dreams Technology
+1. **School Registration Phone OTP:** `/api/auth/registration/send-phone-otp`
+2. **Teacher Login OTP:** `/api/auth/teacher/send-otp` and `/api/auth/teacher/login-credentials`
+3. **Parent Login OTP:** `/api/auth/parent/send-otp`
+4. **Absentee Alert SMS:** `smsService.sendAbsenteeAlert()` sent daily when teachers mark attendance
+5. **Emergency & Broadcast SMS:** `smsService.sendBroadcastSms()`
+6. **Direct SMS Dispatch & Admin Testing:** `/api/sms/test`
+
+### Live Gateway Verification
+A live HTTP test against `http://app.mydreamstechnology.in/vb/apikey.php` using API Key `pdtPO9aL4m8RSQTV` and mobile `6383645039` verified the integration:
+```json
+{
+  "status": "false",
+  "code": "009",
+  "description": "Parent has Less Balance!"
+}
+```
+The backend correctly parses this response and reports:
+`"My Dreams Technology SMS Error: Parent has Less Balance! (Code: 009). Please recharge your SMS balance at app.mydreamstechnology.in."`
+When account credits are replenished at `app.mydreamstechnology.in`, SMS messages will immediately clear gateway routing.
+
+---
+
+## 4. Deliverable 3: Real-Time OTP Generation & Verification Architecture
+
+### Security Pipeline
 1. **Dynamic Cryptographic Generation:**
-   - Generated using `crypto.randomInt(100000, 1000000)` on the backend.
-   - Stored as SHA-256 hashes (`otp_hash` in `otp_verifications` and `code_hash` in `email_verifications`).
-   - Hardcoded codes (`123456`) are strictly eliminated in production and staging environments.
+   - 6-digit random integers generated using `crypto.randomInt(100000, 1000000)`.
+   - Never hardcoded (`123456` completely purged).
+   - Stored in SQLite as SHA-256 hashes (`otp_hash` in `otp_verifications`).
 2. **Rate Limiting & Cooldown:**
    - 60-second cooldown strictly enforced via database timestamp check (`datetime(created_at, '+60 seconds') > datetime('now')`).
    - Rapid resend attempts return `429 Too Many Requests`.
 3. **Expiry & Brute-Force Protection:**
    - 5-minute strict time-to-live (`expires_at`).
-   - Maximum 3 incorrect verification attempts before the token is invalidated.
-4. **Single-Use Consumption Tracking:**
-   - Once verified, the OTP record is marked consumed (`consumeOtp()` and `consumeRegistrationCode()`).
-   - Reused OTP attempts during school creation return `400 Bad Request`.
-5. **Provider Credential Health Check:**
-   - `otpService.checkProviderConfig()` verifies Twilio SID/Auth Token or Fast2SMS API Key.
-   - `emailService.checkProviderConfig()` verifies SMTP host/user/pass or SendGrid API Key.
-   - If missing, detailed setup instructions are returned and displayed in the UI warning box.
+   - Maximum 3 incorrect verification attempts before the OTP is invalidated.
+4. **Single-Use Replay Protection:**
+   - Once verified, the OTP record is marked consumed (`consumeOtp()` sets `verified = 2`).
+   - Reused OTP attempts return `400 Bad Request`.
+5. **Real-time Client Delivery:**
+   - Client responses do not contain `devOtp` or `devOtpHint` in live production. The OTP is delivered solely over the cellular network via My Dreams Technology.
 
 ---
 
-## 4. Deliverable 3: 7-Day Free Trial Architecture, School ID & Quota Enforcement
+## 5. Deliverable 4: Teacher Dashboard & RBAC Cleanup
 
-### Permanent School ID Generation
-- Every registered school receives an immutable, permanent School ID: **`GRX-SCH-XXXXXX`** (e.g., `GRX-SCH-CC5P75`, `GRX-SCH-MB2Y64`).
-- Generated from a base-32 alphanumeric character set excluding ambiguous characters (0, O, 1, I).
-
-### Trial Status & Days Remaining Calculation
-- **Start & End Timestamps:** Registered schools receive a 7-day window (`trial_starts_at` and `trial_ends_at`).
-- **Dynamic Days Remaining:** Calculated via authoritative server time: `Math.max(0, Math.ceil((trialEnds - now) / 86400000))`.
-- **Trial Banner:** Displayed at the top of the School Admin dashboard showing exact days remaining and a **Subscribe Now** button.
-
-### Quota Enforcement (Free Trial Limits)
-- **Teacher Limit:** Up to 5 teachers during trial. Adding a 6th teacher returns `403 Forbidden` with upgrade prompt.
-- **Student Limit:** Up to 20 students during trial. Adding a 21st student returns `403 Forbidden` with upgrade prompt.
-- **Automated Lifecycle Reminders:** Scheduled email notifications dispatched at Day 4 (3 days remaining), Day 6 (1 day remaining), and Day 7 (trial expired).
+### Changes to Teacher Dashboard
+- **Removed Standalone "Assigned Student(s)" Option:** Removed `teacher-students` view and routing from `js/app.js` and `lib/screens/dashboards/teacher_dashboard_view.dart`.
+- **Preserved Authorized Teaching Functionality:**
+  - Teacher Profile & assigned classes/sections (`Grade 10-A`, `Grade 10-B`).
+  - Attendance marking for assigned classes.
+  - Two-step homework creation with draft submission for School Admin approval.
+  - Timetable, exam marks entry, and notifications.
+- **Administrative Restriction:** Teachers are blocked from billing, school registration, staff creation, and superadmin controls.
 
 ---
 
-## 5. Deliverable 4: Teacher Dashboard Cleanup & Workflow Alignment
+## 6. Verification & Automated Test Results
 
-### Removed Extraneous Menus
-- **Standalone "Assigned Student(s)" Removed:** The standalone link `teacher-students` was purged from `ROLE_ALLOWED_VIEWS.teacher` and `renderRoleNavigation('teacher')` in `js/app.js`.
-- **Admin Directory Access Blocked:** Teachers cannot view or edit arbitrary student rosters, financial ledger entries, fees, or institution settings.
+### Automated Suite 1: Full SaaS Verification Suite (`backend/test-saas-complete-suite.js`)
+- **Total Journeys Tested:** 17
+- **Passed:** 17
+- **Failed:** 0
+- **Success Rate:** 100%
 
-### Retained Authorized Teacher Workflows
-Teachers retain full access to their legitimate academic desks:
-1. **Teacher Profile:** View personal details, employee ID, and assigned subject specializations.
-2. **Assigned Classes & Sections:** Roster view strictly bound to assigned timetable sections (e.g., Grade 10-A Physics, Grade 9-A Science).
-3. **Student Attendance:** Real-time attendance taking desk for assigned classes with automated parent absentee SMS.
-4. **Homework Management (Two-Step Approval):**
-   - Teachers draft homework and submit for approval.
-   - Status changes to `PENDING_REVIEW` and is locked against unapproved broadcast.
-   - School Admin approves (`PUBLISHED`) or rejects with feedback (`CHANGES_REQUESTED`).
-   - Comprehensive audit trail records timestamps, teacher ID, and admin approver ID.
-5. **Teaching Schedule / Timetable:** Period-by-period daily schedule with room numbers and class timings.
-6. **Class Diary:** Daily log entries for lesson progress.
-7. **Notices & Question Bank:** Academic announcements and subject repository.
+| Test Journey | Verification Area | Result |
+| :--- | :--- | :---: |
+| **TEST OTP** | Real Dynamic Phone & Email OTP Pipeline | **PASS** |
+| **TEST A** | School Self-Registration & 7-Day Trial Activation | **PASS** |
+| **TEST OTP-REUSE** | Reused OTP Rejection & Single-Use Enforcement | **PASS** |
+| **TEST B** | Duplicate Registration Prevention | **PASS** |
+| **TEST C** | Mobile/Android Registration & Shared Sync | **PASS** |
+| **TEST D** | Existing School Login & Account Recovery | **PASS** |
+| **TEST E** | Trial Countdown, Expiry & Data Preservation | **PASS** |
+| **TEST F** | Automated Email Reminders & Cooldown | **PASS** |
+| **TEST G** | School Admin Staff & Student Management | **PASS** |
+| **TEST H** | Two-Step Homework Approval Workflow | **PASS** |
+| **TEST I** | Parent Role Restrictions & Multi-Child Scoping | **PASS** |
+| **TEST TEACHER-RBAC** | Teacher Dashboard Scoping & Role Isolation | **PASS** |
+| **TEST J** | Multi-School Isolation & Cross-Tenant Protection | **PASS** |
+| **TEST K** | Subscription Payments Sandbox & Tax Invoicing | **PASS** |
+| **TEST L** | Existing ERP Features Regression (Fees, RFID, Bus GPS) | **PASS** |
+| **TEST M** | Database Persistence & Schema Integrity | **PASS** |
+| **TEST N** | Static Analysis & Build Verification | **PASS** |
 
----
+### Automated Suite 2: Core ERP 34-Test Suite (`backend/test-suite.js`)
+- **Total Tests:** 34
+- **Passed:** 34
+- **Failed:** 0
+- **Success Rate:** 100%
 
-## 6. Deliverable 5: Multi-Tenant RBAC Audit Matrix
-
-| Feature / Endpoint | Platform Superadmin | School Admin | Teacher | Parent |
-| :--- | :---: | :---: | :---: | :---: |
-| **Platform Management** (`/api/schools`) | ✅ Full Access | ❌ Forbidden | ❌ Forbidden | ❌ Forbidden |
-| **School Profile & Branding** (`/api/school/*`) | ✅ Full Access | ✅ Own School | ❌ Forbidden | ❌ Forbidden |
-| **Manage Subscription** (`/api/subscriptions/*`) | ✅ Full Access | ✅ Own School | ❌ Forbidden | ❌ Forbidden |
-| **Teacher Limit & Quota** (`/api/teachers`) | ✅ All Schools | ✅ Own School (Max 5 on Trial) | ❌ Read Only Own Profile | ❌ Forbidden |
-| **Student Limit & Quota** (`/api/students`) | ✅ All Schools | ✅ Own School (Max 20 on Trial) | 🔒 Assigned Class Only | 🔒 Own Enrolled Children Only |
-| **Student Attendance** (`/api/attendance`) | ✅ Full Access | ✅ School-wide | ✅ Assigned Sections | 🔒 View Only Own Children |
-| **Homework Creation** (`/api/homework`) | ✅ Full Access | ✅ Approve / Reject | ✅ Create & Submit Drafts | 🔒 View Approved Homework Only |
-| **Fee Collection & 30% Split** (`/api/fees`) | ✅ Audit Split | ✅ Collect School 70% | ❌ Forbidden | 🔒 Pay 100% (Split to 70/30) |
-| **Bus GPS Live Tracking** (`/api/transport`) | ✅ Fleet Audit | ✅ Manage Routes & Buses | ❌ Forbidden | 🔒 Real-time GPS of Assigned Bus |
-| **RFID Attendance Gate** (`/api/rfid`) | ✅ System Logs | ✅ Monitor Gates | ❌ Forbidden | 🔒 Real-time Tap In/Out Alerts |
-
----
-
-## 7. Deliverable 6: Shared Architecture & Multi-Platform Parity
-
-- **Shared Authoritative API:** Both Web and Mobile (Flutter) communicate with the exact same Node.js/Express backend endpoints.
-- **Synchronized State:** A school registered on mobile with `GRX-SCH-XXXXXX` can immediately log in on web; homework created on mobile is immediately visible on web for admin approval.
-- **Design System Consistency:** Glassmorphic modern aesthetic, responsive flex layouts, and high-contrast accessibility compliant with WCAG 2.1 AA.
+### Automated Suite 3: Dart Syntax Balance (`backend/test-dart-syntax.js`)
+- **Status:** **PASS** (100% of Dart source files in `lib/` are syntactically balanced).
 
 ---
 
-## 8. Deliverable 7: Automated Test Suite Execution Results
+## 7. Configuration Requirements for Live SMS Delivery
 
-### 1. SaaS Platform Comprehensive Verification (`backend/test-saas-complete-suite.js`)
-**Result: 17 of 17 Journeys PASSED (100.0% Success Rate)**
-- `[PASS]` **TEST OTP:** Real Dynamic Phone & Email OTP Verification Pipeline (cooldown 429, invalid 400, verification 200)
-- `[PASS]` **TEST A:** New School Registration & 7-Day Trial Activation (`GRX-SCH-XXXXXX` generated, token issued)
-- `[PASS]` **TEST OTP-REUSE:** Reused OTP Invalidation & Single-Use Enforcement
-- `[PASS]` **TEST B:** Duplicate Registration Prevention (duplicate email/phone blocked)
-- `[PASS]` **TEST C:** Mobile/Android Registration & Shared Sync
-- `[PASS]` **TEST D:** Existing School Login & Password Reset
-- `[PASS]` **TEST E:** Trial Countdown, Expiry & Restoration
-- `[PASS]` **TEST F:** Automated Email Reminders & Cooldown
-- `[PASS]` **TEST G:** School Admin Management (branding, quota limits)
-- `[PASS]` **TEST H:** Two-Step Homework Approval Workflow (draft -> lock -> approval -> notification)
-- `[PASS]` **TEST I:** Parent Role Restrictions & Multi-Child Scoping
-- `[PASS]` **TEST TEACHER-RBAC:** Teacher Dashboard Scoping & Role Isolation (standalone Assigned Students removed)
-- `[PASS]` **TEST J:** Multi-School Tenant Isolation & Cross-Tenant Protection
-- `[PASS]` **TEST K:** Subscription Payments & Tax Invoicing (GST calculation, sandbox verification)
-- `[PASS]` **TEST L:** Existing ERP Features Regression (RFID, bus GPS, 30% fee split)
-- `[PASS]` **TEST M:** Database Persistence & Schema Integrity
-- `[PASS]` **TEST N:** Static Analysis & Build Verification
-
-### 2. Core ERP Test Suite (`backend/test-suite.js`)
-**Result: 34 of 34 Core Tests PASSED (100.0% Success Rate)**
-- `[PASS]` Tests 1–9: Health check, Superadmin login, Teacher OTP, Parent multi-child, Attendance, Stats, Notifications
-- `[PASS]` Tests 10–28: RFID gate tap logs, GPS tracking, 30% platform fee split, automated parent SMS dispatches
-- `[PASS]` Tests 29–34: Timetable scheduling, auto-send automation, test message providers, and Superadmin RBAC
-
-### 3. Flutter/Dart Static Analysis (`backend/test-dart-syntax.js`)
-**Result: 100% Syntactically Balanced and Error-Free**
-- All 15 Flutter/Dart screen, model, and service files verified.
-
----
-
-## 9. Deployment & Production Verification
-
-- **Git Commit:** Completed atomic commit of all 19 modified files.
-- **Git Push:** Pushed to `origin main` to trigger GitHub Actions CI/CD workflows:
-  - **GitHub Pages:** Web application deployed live at:  
-    👉 `https://praveepraveen012-cell.github.io/rex-school-erp/`
-  - **Flutter APK Build:** Android build workflow triggered for `.apk` artifact packaging.
+To send real SMS to mobile devices via My Dreams Technology:
+1. Ensure `MDT_API_KEY` in `.env` is set to an active API key with available credits.
+2. If using DLT templates, set `MDT_TEMPLATE_ID` in `.env`.
+3. To recharge credits or review gateway logs, log into `http://app.mydreamstechnology.in/`.

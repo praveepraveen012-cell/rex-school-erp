@@ -533,7 +533,7 @@
                       <button type="button" class="rex-btn-link" onclick="window.AuthUI.resetTeacherOtp()">Change</button>
                     </div>
                     <div class="rex-form-group">
-                      <input type="text" id="teacher-otp" maxlength="6" placeholder="123456" class="rex-otp-box">
+                      <input type="text" id="teacher-otp" maxlength="6" placeholder="6-digit OTP" class="rex-otp-box">
                     </div>
                     <button type="submit" class="rex-btn-primary teacher" id="btn-teacher-verify">
                       <i class="fas fa-check-circle"></i> Verify OTP & Enter Dashboard
@@ -731,10 +731,8 @@
         document.getElementById('phone-otp-box').style.display = 'block';
         const feedback = document.getElementById('phone-otp-feedback');
         feedback.innerHTML = `OTP dispatched to +91 ${cleanMobile}. (Expires in 5 mins)`;
-        if (res.devOtpHint) {
+        if (res.devOtpHint && window.location.hostname === 'localhost') {
           feedback.innerHTML += ` &bull; <strong>Test OTP: ${res.devOtpHint}</strong>`;
-          const otpInput = document.getElementById('reg-phone-otp');
-          if (otpInput && !otpInput.value) otpInput.value = res.devOtpHint;
         }
         btn.innerHTML = 'Sent ✓';
         this.startCooldown(btn, '📱 Send OTP');
@@ -793,10 +791,8 @@
         document.getElementById('email-otp-box').style.display = 'block';
         const feedback = document.getElementById('email-otp-feedback');
         feedback.innerHTML = `Verification code sent to ${email}. (Expires in 10 mins)`;
-        if (res.devCodeHint) {
+        if (res.devCodeHint && window.location.hostname === 'localhost') {
           feedback.innerHTML += ` &bull; <strong>Test Code: ${res.devCodeHint}</strong>`;
-          const codeInput = document.getElementById('reg-email-otp');
-          if (codeInput && !codeInput.value) codeInput.value = res.devCodeHint;
         }
         btn.innerHTML = 'Sent ✓';
         this.startCooldown(btn, '✉️ Send Code');
@@ -1350,9 +1346,7 @@
         document.getElementById('teacher-step-1').style.display = 'none';
         document.getElementById('teacher-step-2').style.display = 'block';
         window.RexApi.showToast(res.message || 'OTP sent successfully!', 'success');
-        if (res.devOtp) {
-          document.getElementById('teacher-otp').value = res.devOtp;
-        }
+        /* Real-time OTP required: user must enter 6-digit code received via SMS */
       } catch (err) {
         this.showError(err.message || 'Failed to send OTP. Please check mobile number.');
       } finally {
