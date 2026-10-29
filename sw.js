@@ -1,5 +1,5 @@
-// Grexotix School Management Platform - PWA Service Worker v2.6.0
-const CACHE_NAME = 'grexotix-school-v2.6.0';
+// Grexotix School Management Platform - PWA Service Worker v2.6.1
+const CACHE_NAME = 'grexotix-school-v2.6.1';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
