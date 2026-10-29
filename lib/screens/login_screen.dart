@@ -786,7 +786,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     label: const Text("Cloudflare (Online/4G)", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     onPressed: () {
                       setDialogState(() {
-                        serverCtrl.text = "https://newark-cross-cookies-sealed.trycloudflare.com/api";
+                        serverCtrl.text = "https://cut-screening-nuke-nevertheless.trycloudflare.com/api";
                       });
                     },
                   ),
@@ -1169,18 +1169,23 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         ),
                       ),
 
-                    // Tab View Content (SizedBox with adequate height and scrollability)
-                    SizedBox(
-                      height: 600,
-                      child: TabBarView(
-                        controller: _tabController,
-                        children: [
-                          _buildRegisterTab(),
-                          _buildAdminTab(),
-                          _buildTeacherTab(),
-                          _buildParentTab(),
-                        ],
-                      ),
+                    // Dynamic Tab View Content (Automatically sizes and scrolls smoothly)
+                    AnimatedBuilder(
+                      animation: _tabController,
+                      builder: (context, _) {
+                        switch (_tabController.index) {
+                          case 0:
+                            return _buildRegisterTab();
+                          case 1:
+                            return _buildAdminTab();
+                          case 2:
+                            return _buildTeacherTab();
+                          case 3:
+                            return _buildParentTab();
+                          default:
+                            return _buildRegisterTab();
+                        }
+                      },
                     ),
                   ],
                 ),
@@ -1274,7 +1279,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   // Register School Form View (7-Day Trial)
   // --------------------------------------------------------------------------
   Widget _buildRegisterTab() {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1320,6 +1325,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           const SizedBox(height: 6),
           TextField(
             controller: _regSchoolNameCtrl,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: "Official School Name *",
               hintText: "e.g. St. Xavier International Academy",
@@ -1335,6 +1341,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 flex: 3,
                 child: TextField(
                   controller: _regAddressCtrl,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: "School Address *",
                     hintText: "Campus Road / Street",
@@ -1349,6 +1356,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 flex: 2,
                 child: TextField(
                   controller: _regCityCtrl,
+                  textInputAction: TextInputAction.next,
                   decoration: const InputDecoration(
                     labelText: "City *",
                     hintText: "Bangalore",
@@ -1366,6 +1374,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           const SizedBox(height: 6),
           TextField(
             controller: _regAdminNameCtrl,
+            textInputAction: TextInputAction.next,
             decoration: const InputDecoration(
               labelText: "Admin Full Name *",
               hintText: "e.g. Dr. Arthur Pendelton",
@@ -1384,6 +1393,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 child: TextField(
                   controller: _regSchoolPhoneCtrl,
                   keyboardType: TextInputType.phone,
+                  textInputAction: TextInputAction.next,
                   enabled: !_regPhoneVerified,
                   decoration: const InputDecoration(
                     labelText: "Admin Mobile Number *",
@@ -1492,6 +1502,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 child: TextField(
                   controller: _regSchoolEmailCtrl,
                   keyboardType: TextInputType.emailAddress,
+                  textInputAction: TextInputAction.next,
                   enabled: !_regEmailVerified,
                   decoration: const InputDecoration(
                     labelText: "Admin Email Address *",
@@ -1595,6 +1606,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           // Password & Confirm Password
           TextField(
             controller: _regAdminPassCtrl,
+            textInputAction: TextInputAction.next,
             obscureText: _obscureRegPass,
             decoration: InputDecoration(
               labelText: "Password * (Min 8 chars)",
@@ -1610,6 +1622,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
           const SizedBox(height: 8),
           TextField(
             controller: _regConfirmPassCtrl,
+            textInputAction: TextInputAction.done,
             obscureText: _obscureRegConfirmPass,
             decoration: InputDecoration(
               labelText: "Confirm Password *",
@@ -1635,6 +1648,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                 : const Text("🎁 Start 7-Day Free Trial", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
           ),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -1644,7 +1658,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   // Parent Form View
   // --------------------------------------------------------------------------
   Widget _buildParentTab() {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1713,7 +1727,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   // Teacher Form View (Username & Password default, Mobile OTP secondary)
   // --------------------------------------------------------------------------
   Widget _buildTeacherTab() {
-    return SingleChildScrollView(
+    return Padding(
       padding: const EdgeInsets.all(20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

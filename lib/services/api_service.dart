@@ -6,7 +6,52 @@ import 'package:http/http.dart' as http;
 /// Features seamless resilient offline fallback so the mobile app always works even on cellular data
 class ApiService {
   // Configurable base URL: Defaults to production cloud backend, overrideable via env or runtime settings
-  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://newark-cross-cookies-sealed.trycloudflare.com/api');
+  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://cut-screening-nuke-nevertheless.trycloudflare.com/api');
+
+  static final List<String> candidateUrls = [
+    'https://cut-screening-nuke-nevertheless.trycloudflare.com/api',
+    'http://192.168.1.33:3000/api',
+  ];
+
+  static Future<http.Response> requestWithFailover(
+    String path, {
+    String method = 'POST',
+    Map<String, String>? headers,
+    Object? body,
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
+    final effectiveHeaders = headers ?? _headers();
+    final urlsToTry = <String>[
+      baseUrl,
+      ...candidateUrls.where((u) => u != baseUrl),
+    ];
+
+    dynamic lastError;
+    for (final base in urlsToTry) {
+      try {
+        final uri = Uri.parse('$base$path');
+        http.Response res;
+        if (method == 'POST') {
+          res = await http.post(uri, headers: effectiveHeaders, body: body).timeout(timeout);
+        } else if (method == 'GET') {
+          res = await http.get(uri, headers: effectiveHeaders).timeout(timeout);
+        } else if (method == 'PUT') {
+          res = await http.put(uri, headers: effectiveHeaders, body: body).timeout(timeout);
+        } else {
+          res = await http.post(uri, headers: effectiveHeaders, body: body).timeout(timeout);
+        }
+        if (baseUrl != base) {
+          baseUrl = base;
+          debugPrint("ApiService auto-failover switched active baseUrl to: $baseUrl");
+        }
+        return res;
+      } catch (e) {
+        lastError = e;
+        debugPrint("ApiService probe failed on $base$path: $e. Trying fallback endpoint...");
+      }
+    }
+    throw lastError ?? Exception("All server candidate endpoints unreachable");
+  }
 
   static String? _authToken;
   static Map<String, dynamic>? _currentUser;
@@ -56,8 +101,7 @@ class ApiService {
   static Future<Map<String, dynamic>> pingServer() async {
     final stopwatch = Stopwatch()..start();
     try {
-      final uri = Uri.parse('$baseUrl/health');
-      final res = await http.get(uri).timeout(const Duration(seconds: 3));
+      final res = await requestWithFailover('/health', method: 'GET', timeout: const Duration(seconds: 5));
       stopwatch.stop();
       if (res.statusCode == 200) {
         final data = jsonDecode(res.body);
@@ -66,6 +110,7 @@ class ApiService {
           'latencyMs': stopwatch.elapsedMilliseconds,
           'service': data['service'] ?? 'Grexotix School Management Platform',
           'version': data['version'] ?? '2.0.0',
+          'connectedUrl': baseUrl,
         };
       }
       return {'ok': false, 'error': 'Server responded with status ${res.statusCode}'};
@@ -80,11 +125,12 @@ class ApiService {
   static Future<Map<String, dynamic>> sendRegistrationPhoneOtp(String phone) async {
     final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/registration/send-phone-otp'),
-        headers: _headers(),
+      final response = await requestWithFailover(
+        '/auth/registration/send-phone-otp',
+        method: 'POST',
         body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone}),
-      ).timeout(const Duration(seconds: 15));
+        timeout: const Duration(seconds: 15),
+      );
 
       final data = jsonDecode(response.body);
       return data;
@@ -97,11 +143,12 @@ class ApiService {
   static Future<Map<String, dynamic>> verifyRegistrationPhoneOtp(String phone, String otp) async {
     final cleanPhone = phone.replaceAll(RegExp(r'[^0-9]'), '');
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/registration/verify-phone-otp'),
-        headers: _headers(),
+      final response = await requestWithFailover(
+        '/auth/registration/verify-phone-otp',
+        method: 'POST',
         body: jsonEncode({'phone': cleanPhone, 'mobile': cleanPhone, 'otp': otp.trim()}),
-      ).timeout(const Duration(seconds: 12));
+        timeout: const Duration(seconds: 12),
+      );
 
       final data = jsonDecode(response.body);
       return data;
@@ -113,11 +160,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> sendRegistrationEmailOtp(String email, {String? adminName}) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/registration/send-email-otp'),
-        headers: _headers(),
+      final response = await requestWithFailover(
+        '/auth/registration/send-email-otp',
+        method: 'POST',
         body: jsonEncode({'email': email.trim(), if (adminName != null) 'adminName': adminName.trim()}),
-      ).timeout(const Duration(seconds: 15));
+        timeout: const Duration(seconds: 15),
+      );
 
       final data = jsonDecode(response.body);
       return data;
@@ -129,11 +177,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> verifyRegistrationEmailOtp(String email, String code) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/registration/verify-email-otp'),
-        headers: _headers(),
+      final response = await requestWithFailover(
+        '/auth/registration/verify-email-otp',
+        method: 'POST',
         body: jsonEncode({'email': email.trim(), 'code': code.trim()}),
-      ).timeout(const Duration(seconds: 12));
+        timeout: const Duration(seconds: 12),
+      );
 
       final data = jsonDecode(response.body);
       return data;
@@ -145,11 +194,12 @@ class ApiService {
 
   static Future<Map<String, dynamic>> registerSchool(Map<String, dynamic> schoolData) async {
     try {
-      final response = await http.post(
-        Uri.parse('$baseUrl/auth/register-school'),
-        headers: _headers(),
+      final response = await requestWithFailover(
+        '/auth/register-school',
+        method: 'POST',
         body: jsonEncode(schoolData),
-      ).timeout(const Duration(seconds: 20));
+        timeout: const Duration(seconds: 20),
+      );
 
       final data = jsonDecode(response.body);
       if (response.statusCode == 200 || response.statusCode == 201) {
