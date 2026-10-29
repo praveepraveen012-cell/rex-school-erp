@@ -731,9 +731,7 @@
         document.getElementById('phone-otp-box').style.display = 'block';
         const feedback = document.getElementById('phone-otp-feedback');
         feedback.innerHTML = `OTP dispatched to +91 ${cleanMobile}. (Expires in 5 mins)`;
-        if (res.devOtpHint && window.location.hostname === 'localhost') {
-          feedback.innerHTML += ` &bull; <strong>Test OTP: ${res.devOtpHint}</strong>`;
-        }
+        
         btn.innerHTML = 'Sent ✓';
         this.startCooldown(btn, '📱 Send OTP');
       } catch (err) {
@@ -791,9 +789,7 @@
         document.getElementById('email-otp-box').style.display = 'block';
         const feedback = document.getElementById('email-otp-feedback');
         feedback.innerHTML = `Verification code sent to ${email}. (Expires in 10 mins)`;
-        if (res.devCodeHint && window.location.hostname === 'localhost') {
-          feedback.innerHTML += ` &bull; <strong>Test Code: ${res.devCodeHint}</strong>`;
-        }
+        
         btn.innerHTML = 'Sent ✓';
         this.startCooldown(btn, '✉️ Send Code');
       } catch (err) {

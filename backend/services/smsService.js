@@ -80,6 +80,9 @@ const smsService = {
         message: message,
         format: 'json'
       };
+      if (config.mdtRoute) {
+        postParams.route = config.mdtRoute;
+      }
       if (config.mdtTemplateId) {
         postParams.templateid = config.mdtTemplateId;
       }
@@ -186,7 +189,9 @@ const smsService = {
    */
   async sendOtpSms(mobile, otp) {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
-    const message = `Your Rex School ERP verification code is ${otp}. Valid for ${config.otpExpiryMinutes} minutes. Do NOT share this code with anyone.`;
+    const message = config.mdtOtpTemplate
+      ? config.mdtOtpTemplate.replace(/{#var#}|{#numeric#}|{otp}|%OTP%/gi, otp)
+      : `Your Grexotix verification code is ${otp}. Valid for ${config.otpExpiryMinutes} minutes. Do NOT share this code with anyone.`;
     return this.sendDirectSms({
       recipient: cleanMobile,
       message,

@@ -429,8 +429,7 @@ router.post(['/teacher/send-otp', '/teacher/request-otp'], otpLimiter, async (re
   return res.json({
     success: true,
     message: `OTP sent successfully to +91 ${cleanMobile}.`,
-    expiresAt: otpData.expiresAt,
-    ...((otpData.devOtp || otpData.isDev) ? { devOtp: otpData.devOtp || otpData.otp } : {})
+    expiresAt: otpData.expiresAt
   });
 });
 
@@ -577,8 +576,7 @@ router.post('/teacher/login-credentials', authLimiter, async (req, res) => {
     message: `Password verified. A 6-digit verification code has been dispatched to your registered mobile ending in ${user.teacher_mobile.slice(-4)}.`,
     mobileMasked: masked,
     mobile: user.teacher_mobile,
-    expiresAt: otpRes.expiresAt,
-    ...(otpRes.isDev ? { devOtp: otpRes.otp } : {})
+    expiresAt: otpRes.expiresAt
   });
 });
 
@@ -641,8 +639,7 @@ router.post(['/parent/send-otp', '/parent/request-otp'], otpLimiter, async (req,
   return res.json({
     success: true,
     message: 'If this mobile number is registered with an enrolled student, a 6-digit verification code has been dispatched.',
-    expiresAt: otpRes.expiresAt,
-    ...((otpRes.devOtp || otpRes.isDev) ? { devOtp: otpRes.devOtp || otpRes.otp } : {})
+    expiresAt: otpRes.expiresAt
   });
 });
 
@@ -1010,7 +1007,6 @@ router.post('/registration/send-phone-otp', otpLimiter, async (req, res) => {
   return res.json({
     success: true,
     message: result.message || 'Verification OTP dispatched via My Dreams Technology SMS gateway.',
-    ...(result.devOtpHint ? { devOtpHint: result.devOtpHint } : {}),
     expiresAt: result.expiresAt
   });
 });
@@ -1067,8 +1063,6 @@ router.post('/registration/send-email-otp', otpLimiter, async (req, res) => {
   return res.json({
     success: true,
     message: 'Verification code sent to official email address.',
-    devCodeHint: result.devCode,
-    devOtpHint: result.devCode,
     expiresAt: result.expiresAt
   });
 });

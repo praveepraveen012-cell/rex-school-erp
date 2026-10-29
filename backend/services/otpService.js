@@ -98,9 +98,8 @@ const otpService = {
       success: true,
       message: 'OTP sent successfully to registered mobile via My Dreams Technology.',
       expiresAt,
-      // Include devOtpHint ONLY in explicit test mode for automated test suites
-      isDev: config.isDev,
-      ...((isMock || config.isDev) ? { devOtp: otp, devOtpHint: otp, otp } : {})
+      // Never expose OTP hints to clients
+      ...(isMock ? { devOtp: otp } : {})
     };
   },
 
