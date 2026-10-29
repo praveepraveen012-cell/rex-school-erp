@@ -8,7 +8,7 @@ const config = {
   dbFile: path.resolve(process.cwd(), process.env.DATABASE_FILE || './database.sqlite'),
   jwtSecret: process.env.JWT_SECRET || 'fallback_development_secret_do_not_use_in_prod_1234567890',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
-  otpExpiryMinutes: parseInt(process.env.OTP_EXPIRY_MINUTES, 10) || 5,
+  otpExpiryMinutes: parseInt(process.env.OTP_EXPIRY_MINUTES, 10) || 30,
   maxOtpAttempts: parseInt(process.env.MAX_OTP_ATTEMPTS, 10) || 3,
   smsEnabled: process.env.SMS_ENABLED !== 'false',
   smsProvider: process.env.SMS_PROVIDER || 'mdt',

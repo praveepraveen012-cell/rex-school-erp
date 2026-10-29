@@ -186,12 +186,25 @@ const smsService = {
 
   /**
    * Automated OTP SMS via My Dreams Technology (MDT) Gateway
+   * Adheres strictly to the official DLT-approved template registered under MDTDMO:
+   * "Dear {#var#}, Your OTP for login to {#var#}. Valid for 30 minutes. Please do not share this OTP. Regards, My Dreams Technology Team"
    */
-  async sendOtpSms(mobile, otp) {
+  async sendOtpSms(mobile, otp, appName = 'Grexotix') {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
-    const message = config.mdtOtpTemplate
-      ? config.mdtOtpTemplate.replace(/{#var#}|{#numeric#}|{otp}|%OTP%/gi, otp)
-      : `Your Grexotix verification code is ${otp}. Valid for ${config.otpExpiryMinutes} minutes. Do NOT share this code with anyone.`;
+    let message;
+    if (config.mdtOtpTemplate && config.mdtOtpTemplate.trim().length > 25 && (config.mdtOtpTemplate.includes('{#var#}') || config.mdtOtpTemplate.includes('{otp}'))) {
+      let count = 0;
+      message = config.mdtOtpTemplate
+        .replace(/\{#var#\}/g, () => {
+          count++;
+          return count === 1 ? otp : appName;
+        })
+        .replace(/\{otp\}|%OTP%|\{#numeric#\}/gi, otp)
+        .replace(/\{appName\}|\{app\}/gi, appName);
+    } else {
+      // Official DLT template for MDTDMO approved by TRAI / My Dreams Technology
+      message = `Dear ${otp}, Your OTP for login to ${appName}. Valid for 30 minutes. Please do not share this OTP. Regards, My Dreams Technology Team`;
+    }
     return this.sendDirectSms({
       recipient: cleanMobile,
       message,

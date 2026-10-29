@@ -6,11 +6,13 @@ import 'package:http/http.dart' as http;
 /// Features seamless resilient offline fallback so the mobile app always works even on cellular data
 class ApiService {
   // Configurable base URL: Defaults to production cloud backend, overrideable via env or runtime settings
-  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://cut-screening-nuke-nevertheless.trycloudflare.com/api');
+  static String baseUrl = const String.fromEnvironment('API_BASE_URL', defaultValue: 'https://gap-comparative-distributors-amendments.trycloudflare.com/api');
 
   static final List<String> candidateUrls = [
-    'https://cut-screening-nuke-nevertheless.trycloudflare.com/api',
+    'https://gap-comparative-distributors-amendments.trycloudflare.com/api',
     'http://192.168.1.33:3000/api',
+    'http://10.0.2.2:3000/api',
+    'http://localhost:3000/api',
   ];
 
   static Future<http.Response> requestWithFailover(

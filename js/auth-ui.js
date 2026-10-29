@@ -730,7 +730,7 @@
         const res = await window.RexApi.sendRegistrationPhoneOtp(cleanMobile);
         document.getElementById('phone-otp-box').style.display = 'block';
         const feedback = document.getElementById('phone-otp-feedback');
-        feedback.innerHTML = `OTP dispatched to +91 ${cleanMobile}. (Expires in 5 mins)`;
+        feedback.innerHTML = `OTP dispatched to +91 ${cleanMobile}. (Expires in 30 mins)`;
         
         btn.innerHTML = 'Sent ✓';
         this.startCooldown(btn, '📱 Send OTP');

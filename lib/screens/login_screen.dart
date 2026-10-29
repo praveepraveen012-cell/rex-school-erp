@@ -786,7 +786,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                     label: const Text("Cloudflare (Online/4G)", style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                     onPressed: () {
                       setDialogState(() {
-                        serverCtrl.text = "https://cut-screening-nuke-nevertheless.trycloudflare.com/api";
+                        serverCtrl.text = "https://gap-comparative-distributors-amendments.trycloudflare.com/api";
                       });
                     },
                   ),
