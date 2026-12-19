@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform
+ * Grexio School Management
  * Automated Regression & Security Test Suite for Role-Based Dashboards & Access Permissions
  * Covers all 19 test cases specified in the Master Prompt Matrix.
  */

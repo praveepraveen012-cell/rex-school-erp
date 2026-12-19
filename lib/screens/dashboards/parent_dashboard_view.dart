@@ -13,6 +13,7 @@ import '../notice_board_screen.dart';
 import '../ai_assistant_screen.dart';
 import '../campus_operations_screen.dart';
 import '../student_id_card_screen.dart';
+import '../live_events_screen.dart';
 
 class ParentDashboardView extends StatefulWidget {
   const ParentDashboardView({super.key});
@@ -856,6 +857,7 @@ class _ParentDashboardViewState extends State<ParentDashboardView> {
                 _buildShortcutTile(icon: Icons.badge_outlined, label: "ID Card", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const StudentIdCardScreen()))),
                 _buildShortcutTile(icon: Icons.campaign_outlined, label: "Circulars", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticeBoardScreen()))),
                 _buildShortcutTile(icon: Icons.alt_route_outlined, label: "Bus Route", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BusTrackerScreen()))),
+                _buildShortcutTile(icon: Icons.live_tv_outlined, label: "Live Events", onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LiveEventsScreen()))),
               ],
             ),
             const SizedBox(height: 20),

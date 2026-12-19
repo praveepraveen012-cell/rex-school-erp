@@ -168,12 +168,10 @@ class _SchoolStrengthScreenState extends State<SchoolStrengthScreen> with Single
                   child: DropdownButton<String>(
                     value: _selectedGradeFilter,
                     style: GoogleFonts.poppins(fontSize: 12, color: const Color(0xFF0D7377), fontWeight: FontWeight.w600),
-                    items: const [
-                      DropdownMenuItem(value: 'all', child: Text('All Classes')),
-                      DropdownMenuItem(value: '10', child: Text('Class 10')),
-                      DropdownMenuItem(value: '9', child: Text('Class 9')),
-                      DropdownMenuItem(value: '11', child: Text('Class 11')),
-                      DropdownMenuItem(value: '12', child: Text('Class 12')),
+                    items: [
+                      const DropdownMenuItem(value: 'all', child: Text('All Classes')),
+                      for (int g = 1; g <= 12; g++)
+                        DropdownMenuItem(value: '$g', child: Text('Class $g')),
                     ],
                     onChanged: (v) => setState(() => _selectedGradeFilter = v ?? 'all'),
                   ),
@@ -582,6 +580,36 @@ class _SchoolStrengthScreenState extends State<SchoolStrengthScreen> with Single
                               child: TextFormField(
                                 controller: dobCtrl,
                                 decoration: const InputDecoration(labelText: 'DOB (YYYY-MM-DD)', isDense: true),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: DropdownButtonFormField<int>(
+                                value: selectedClassId,
+                                decoration: const InputDecoration(labelText: 'Grade / Class *', isDense: true),
+                                items: [
+                                  for (int g = 1; g <= 12; g++)
+                                    DropdownMenuItem(value: g, child: Text('Grade $g')),
+                                ],
+                                onChanged: (v) => setDialogState(() => selectedClassId = v ?? 1),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: DropdownButtonFormField<int>(
+                                value: selectedSectionId,
+                                decoration: const InputDecoration(labelText: 'Section *', isDense: true),
+                                items: const [
+                                  DropdownMenuItem(value: 1, child: Text('Section A')),
+                                  DropdownMenuItem(value: 2, child: Text('Section B')),
+                                  DropdownMenuItem(value: 3, child: Text('Section C')),
+                                  DropdownMenuItem(value: 4, child: Text('Section D')),
+                                ],
+                                onChanged: (v) => setDialogState(() => selectedSectionId = v ?? 1),
                               ),
                             ),
                           ],

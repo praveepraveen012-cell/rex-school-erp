@@ -1,8 +1,8 @@
-# Grexotix School Management — Complete End-to-End Test and Audit Report
+# Grexio School Management — Complete End-to-End Test and Audit Report
 
 **Report Date:** October 22, 2026  
 **Auditor:** Senior QA Engineer, Application Security Specialist, and Full-Stack Architect  
-**Project:** Grexotix School Management Platform (Rex Senior Secondary School ERP)  
+**Project:** Grexio School Management (Grexio School Management)  
 **Target Environments:** Web Application, Flutter Android Mobile App, Express REST API, SQLite Database  
 **Database Backup Created:** `database.sqlite.backup-audit-20261022-114341`
 
@@ -227,5 +227,5 @@ This forces the web application to communicate exclusively with the live backend
 
 ---
 
-**Report Prepared By:** Grexotix School Management QA & Security Team  
+**Report Prepared By:** Grexio School Management QA & Security Team  
 **Artifact File:** `GREXOTIX_COMPLETE_TEST_REPORT.md`

@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform — Teachers & Staff Module
+ * Grexio School Management — Teachers & Staff Module
  * WebApp Faculty Directory, Account Provisioning, Role Scoping & Assignment Manager
  */
 
@@ -13,6 +13,7 @@ const TeachersModule = {
 
   init() {
     if (this.isInitialized) return;
+    
     this.isInitialized = true;
     console.log("TeachersModule initialized.");
   },
@@ -30,6 +31,9 @@ const TeachersModule = {
           </p>
         </div>
         <div style="display:flex; gap:0.75rem;">
+          <button type="button" class="btn btn-outline" onclick="TeachersModule.openImportModal()" style="display:inline-flex; align-items:center; gap:0.5rem; border:1.5px solid var(--primary); color:var(--primary); font-weight:700; border-radius:8px; padding:0.6rem 1.2rem; margin-right: 0.5rem;">
+            <span>📥 Bulk Import (CSV / Excel)</span>
+          </button>
           <button type="button" class="btn btn-primary" onclick="TeachersModule.openAddTeacherModal()" style="display:inline-flex; align-items:center; gap:0.5rem; background:var(--primary); color:#fff; font-weight:700; border-radius:8px; padding:0.6rem 1.2rem;">
             <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             <span>Add New Teacher</span>
@@ -120,51 +124,7 @@ const TeachersModule = {
   },
 
   getDefaultDemoTeachers() {
-    return [
-      {
-        id: 1,
-        name: "Mrs. Anitha Kumar",
-        username: "anitha.math",
-        employee_id: "EMP-001042",
-        email: "anitha.kumar@rex.edu",
-        mobile: "9876500004",
-        department: "Mathematics",
-        qualification: "M.Sc., B.Ed.",
-        status: "active",
-        assignments: [
-          { class_name: "Grade 10", section_name: "Section A", subject_name: "Mathematics" },
-          { class_name: "Grade 9", section_name: "Section B", subject_name: "Mathematics" }
-        ]
-      },
-      {
-        id: 2,
-        name: "Mr. Ramesh Sundaram",
-        username: "ramesh.sci",
-        employee_id: "EMP-001043",
-        email: "ramesh.sundaram@rex.edu",
-        mobile: "9876500005",
-        department: "Science",
-        qualification: "M.Sc. Physics",
-        status: "active",
-        assignments: [
-          { class_name: "Grade 10", section_name: "Section A", subject_name: "Physical Science" }
-        ]
-      },
-      {
-        id: 3,
-        name: "Ms. Sarah Jenkins",
-        username: "sarah.eng",
-        employee_id: "EMP-001044",
-        email: "sarah.jenkins@rex.edu",
-        mobile: "9876500006",
-        department: "English",
-        qualification: "M.A. English Lit",
-        status: "active",
-        assignments: [
-          { class_name: "Grade 8", section_name: "Section A", subject_name: "English Literature" }
-        ]
-      }
-    ];
+    return [];
   },
 
   handleSearch(val) {
@@ -227,6 +187,20 @@ const TeachersModule = {
   renderTable() {
     const container = document.getElementById('teachers-table-wrapper');
     if (!container) return;
+
+    if (this.teachers.length === 0) {
+      container.innerHTML = `
+        <div style="padding:3.5rem 1.5rem; text-align:center; color:var(--text-secondary); background:#ffffff;">
+          <div style="font-size:3rem; margin-bottom:0.75rem;">👥</div>
+          <h3 style="font-size:1.15rem; font-weight:700; color:var(--text-primary); margin-bottom:0.5rem;">No Faculty Records Yet</h3>
+          <p style="font-size:0.88rem; max-width:440px; margin:0 auto 1.5rem auto; color:var(--text-secondary);">Your institution faculty directory is clean. Add your teachers or bulk import them using Excel / CSV to get started.</p>
+          <button type="button" class="btn btn-primary" onclick="TeachersModule.openAddTeacherModal()" style="display:inline-flex; align-items:center; gap:0.5rem; background:var(--primary); color:#fff; font-weight:700; border-radius:8px; padding:0.6rem 1.25rem;">
+            + Add New Teacher
+          </button>
+        </div>
+      `;
+      return;
+    }
 
     if (this.filteredTeachers.length === 0) {
       container.innerHTML = `
@@ -342,7 +316,7 @@ const TeachersModule = {
   async openAddTeacherModal() {
     if (window.RexApi) {
       try {
-        const limitRes = await window.RexApi.getTeacherLimit();
+        const limitRes = window.RexApi.getTeacherTrialLimit();
         if (limitRes && limitRes.isLimitReached) {
           window.RexApi.showToast(`The free trial permits a maximum of ${limitRes.maxLimit} teachers (${limitRes.currentCount}/${limitRes.maxLimit} teachers added). Please upgrade your subscription to add more teachers.`, 'warning');
           if (window.AuthUI) window.AuthUI.showSubscriptionModal();
@@ -351,18 +325,22 @@ const TeachersModule = {
       } catch (_) {}
     }
 
-    const container = document.getElementById('teacher-modal-container');
-    if (!container) return;
+    let modal = document.getElementById('add-teacher-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'add-teacher-modal';
+      document.body.appendChild(modal);
+    }
+    modal.className = 'modal-overlay open';
+    modal.style.cssText = 'display:flex !important; position:fixed !important; top:0 !important; left:0 !important; right:0 !important; bottom:0 !important; width:100vw !important; height:100vh !important; background:rgba(15,23,42,0.75) !important; z-index:999999 !important; align-items:center !important; justify-content:center !important; padding:1rem !important; backdrop-filter:blur(4px) !important;';
+    modal.innerHTML = `
+      <div style="max-width:620px; width:100%; max-height:90vh; overflow-y:auto; padding:2rem; border-radius:16px; background:#ffffff !important; color:#0f172a !important; border:1px solid #e2e8f0; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35) !important; position:relative; z-index:1000000; opacity:1 !important;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+          <h2 style="font-size:1.3rem; font-weight:800; color:#0f172a; margin:0;">Add New Teacher / Faculty</h2>
+          <button type="button" onclick="TeachersModule.closeModal('add-teacher-modal')" style="background:none; border:none; font-size:1.6rem; cursor:pointer; color:#64748b; line-height:1;">&times;</button>
+        </div>
 
-    container.innerHTML = `
-      <div class="modal-overlay" id="add-teacher-modal" style="display:flex; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
-        <div class="modal-content card" style="max-width:600px; width:100%; max-height:90vh; overflow-y:auto; padding:1.75rem; border-radius:14px; background:var(--card-bg); box-shadow:0 20px 40px rgba(0,0,0,0.25);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem;">
-            <h2 style="font-size:1.3rem; font-weight:800; color:var(--text-primary); margin:0;">Add New Teacher / Staff</h2>
-            <button type="button" onclick="TeachersModule.closeModal('add-teacher-modal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-secondary);">&times;</button>
-          </div>
-
-          <form id="create-teacher-form" onsubmit="TeachersModule.handleCreateTeacher(event)">
+        <form id="create-teacher-form" onsubmit="TeachersModule.handleCreateTeacher(event)">
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
               <div style="grid-column:span 2;">
                 <label style="display:block; font-size:0.8rem; font-weight:700; color:var(--text-primary); margin-bottom:0.35rem;">Full Name *</label>
@@ -482,39 +460,52 @@ const TeachersModule = {
   },
 
   openResetPasswordModal(teacherId, teacherName, currentUsername) {
-    const container = document.getElementById('teacher-modal-container');
-    if (!container) return;
+    let modal = document.getElementById('reset-pass-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'reset-pass-modal';
+      document.body.appendChild(modal);
+    }
+    modal.className = 'modal-overlay open';
+    modal.style.cssText = 'display:flex !important; position:fixed !important; top:0 !important; left:0 !important; right:0 !important; bottom:0 !important; width:100vw !important; height:100vh !important; background:rgba(15,23,42,0.75) !important; z-index:999999 !important; align-items:center !important; justify-content:center !important; padding:1rem !important; backdrop-filter:blur(4px) !important;';
+    modal.innerHTML = `
+      <div style="max-width:460px; width:100%; padding:2rem; border-radius:16px; background:#ffffff !important; color:#0f172a !important; border:1px solid #e2e8f0; box-shadow:0 25px 50px -12px rgba(0,0,0,0.35) !important; position:relative; z-index:1000000; opacity:1 !important;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #e2e8f0; padding-bottom:0.75rem;">
+          <h3 style="font-size:1.15rem; font-weight:800; color:#0f172a; margin:0;">🔑 Faculty Account Credentials</h3>
+          <button type="button" onclick="TeachersModule.closeModal('reset-pass-modal')" style="background:none; border:none; font-size:1.6rem; cursor:pointer; color:#64748b; line-height:1;">&times;</button>
+        </div>
 
-    container.innerHTML = `
-      <div class="modal-overlay" id="reset-pass-modal" style="display:flex; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
-        <div class="modal-content card" style="max-width:440px; width:100%; padding:1.75rem; border-radius:14px; background:var(--card-bg); box-shadow:0 20px 40px rgba(0,0,0,0.25);">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem;">
-            <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0;">Reset Teacher Password</h3>
-            <button type="button" onclick="TeachersModule.closeModal('reset-pass-modal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-secondary);">&times;</button>
+        <p style="color:#475569; font-size:0.85rem; margin-bottom:1rem; line-height:1.5;">
+          Login username and password management for <strong>${teacherName}</strong>.
+        </p>
+
+        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:8px; padding:0.85rem; margin-bottom:1rem; font-size:0.85rem;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.4rem;">
+            <span style="color:#64748b;">Assigned Username:</span>
+            <strong style="color:#1D2F80; font-family:monospace; font-size:0.95rem;">${currentUsername}</strong>
           </div>
-
-          <p style="color:var(--text-secondary); font-size:0.85rem; margin-bottom:1rem;">
-            Generate a new secure temporary password for <strong>${teacherName}</strong> (Username: <code>${currentUsername}</code>).
-          </p>
-
-          <div style="margin-bottom:1.25rem;">
-            <label style="display:block; font-size:0.8rem; font-weight:700; color:var(--text-primary); margin-bottom:0.35rem;">New Password (Optional override)</label>
-            <input type="text" id="reset-new-password" placeholder="Leave empty for auto-generated password" style="width:100%; padding:0.6rem 0.8rem; border:1px solid var(--border-color); border-radius:6px; font-size:0.9rem; background:var(--input-bg); color:var(--text-primary);">
-          </div>
-
-          <div id="reset-result-box" style="display:none; padding:1rem; background:rgba(8,127,91,0.08); border:1px solid var(--success); border-radius:8px; margin-bottom:1rem; font-size:0.85rem;">
-            <div style="color:var(--success); font-weight:700; margin-bottom:0.25rem;">Password Updated!</div>
-            <div>Username: <code id="reset-res-user" style="font-weight:700;"></code></div>
-            <div>Temporary Password: <code id="reset-res-pass" style="font-weight:700; color:var(--primary);"></code></div>
-          </div>
-
-          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
-            <button type="button" class="btn btn-secondary" onclick="TeachersModule.closeModal('reset-pass-modal')">Close</button>
-            <button type="button" id="submit-reset-pass-btn" class="btn btn-primary" onclick="TeachersModule.submitResetPassword(${teacherId})" style="background:var(--primary); color:#fff; font-weight:700;">Reset Password</button>
+          <div style="display:flex; justify-content:space-between;">
+            <span style="color:#64748b;">Portal Access:</span>
+            <span style="color:#059669; font-weight:700;">● Active</span>
           </div>
         </div>
-      </div>
-    `;
+
+        <div style="margin-bottom:1.25rem;">
+          <label style="display:block; font-size:0.8rem; font-weight:700; color:#1e293b; margin-bottom:0.35rem;">Set New Password (Optional)</label>
+          <input type="text" id="reset-new-password" placeholder="Leave blank to auto-generate password" style="width:100%; padding:0.65rem 0.8rem; border:1.5px solid #cbd5e1; border-radius:6px; font-size:0.9rem; background:#ffffff; color:#0f172a;">
+        </div>
+
+        <div id="reset-result-box" style="display:none; padding:1rem; background:#ecfdf5; border:1px solid #a7f3d0; border-radius:8px; margin-bottom:1rem; font-size:0.85rem;">
+          <div style="color:#065f46; font-weight:700; margin-bottom:0.25rem;">✓ Password Updated Successfully!</div>
+          <div>Username: <code id="reset-res-user" style="font-weight:700; color:#1e3a8a;"></code></div>
+          <div>New Password: <code id="reset-res-pass" style="font-weight:700; color:#059669;"></code></div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+          <button type="button" class="btn btn-secondary" onclick="TeachersModule.closeModal('reset-pass-modal')" style="padding:0.6rem 1.1rem;">Close</button>
+          <button type="button" id="submit-reset-pass-btn" class="btn btn-primary" onclick="TeachersModule.submitResetPassword(${teacherId})" style="background:#1D2F80; color:#fff; font-weight:700; padding:0.6rem 1.25rem;">Save / Reset Password</button>
+        </div>
+      </div>`;
   },
 
   async submitResetPassword(teacherId) {
@@ -556,7 +547,7 @@ const TeachersModule = {
 
     container.innerHTML = `
       <div class="modal-overlay" id="assign-class-modal" style="display:flex; position:fixed; inset:0; background:rgba(0,0,0,0.6); z-index:9999; align-items:center; justify-content:center; padding:1rem;">
-        <div class="modal-content card" style="max-width:480px; width:100%; padding:1.75rem; border-radius:14px; background:var(--card-bg); box-shadow:0 20px 40px rgba(0,0,0,0.25);">
+        <div class="modal-content card" style="max-width:480px; width:100%; padding:1.75rem; border-radius:14px; background:#ffffff; color:#1e293b; border:1px solid #e2e8f0; box-shadow:0 20px 40px rgba(0,0,0,0.25);">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border-color); padding-bottom:0.75rem;">
             <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-primary); margin:0;">Assign Class & Subject</h3>
             <button type="button" onclick="TeachersModule.closeModal('assign-class-modal')" style="background:none; border:none; font-size:1.5rem; cursor:pointer; color:var(--text-secondary);">&times;</button>
@@ -660,6 +651,248 @@ const TeachersModule = {
     } catch (err) {
       t.status = t.status === 'active' ? 'disabled' : 'active';
       this.applyFilters();
+    }
+  },
+
+  
+  // --------------------------------------------------------------------------
+  // BULK TEACHER IMPORT (CSV & EXCEL .XLSX)
+  // --------------------------------------------------------------------------
+  openImportModal() {
+    let modal = document.getElementById('teacher-import-modal');
+    if (!modal) {
+      this.injectImportModalDOM();
+      modal = document.getElementById('teacher-import-modal');
+    }
+    if (modal) {
+      this.resetImportModal();
+      modal.classList.add('open');
+    }
+  },
+
+  closeImportModal() {
+    const modal = document.getElementById('teacher-import-modal');
+    if (modal) modal.classList.remove('open');
+  },
+
+  resetImportModal() {
+    this.pendingTeacherImport = null;
+    const fileInput = document.getElementById('tch-import-file-input');
+    if (fileInput) fileInput.value = '';
+    const previewEl = document.getElementById('tch-import-preview-section');
+    if (previewEl) previewEl.style.display = 'none';
+    const errorEl = document.getElementById('tch-import-error-banner');
+    if (errorEl) errorEl.style.display = 'none';
+    const confirmBtn = document.getElementById('tch-import-btn-confirm');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = 'Confirm & Import Valid Records';
+    }
+  },
+
+  injectImportModalDOM() {
+    const modal = document.createElement('div');
+    modal.id = 'teacher-import-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-dialog modal-xl" style="max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2);">
+        <div class="modal-header" style="background: linear-gradient(135deg, #059669, #047857); color: #fff; padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div style="font-size: 1.5rem;">📥</div>
+            <div>
+              <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800;">Bulk Teacher & Faculty Import</h3>
+              <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; opacity: 0.9;">Secure staff onboarding with employee IDs and hashed credential generation</p>
+            </div>
+          </div>
+          <button type="button" onclick="TeachersModule.closeImportModal()" style="background: none; border: none; font-size: 1.5rem; color: #fff; cursor: pointer;">&times;</button>
+        </div>
+
+        <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+          <div id="tch-import-error-banner" style="display: none; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1.25rem;">
+            <div>
+              <strong style="font-size: 0.85rem; color: #1e293b;">Download Staff Template</strong>
+              <div style="font-size: 0.75rem; color: #64748b;">Includes columns for Employee ID, Full Name, Email, Mobile, Department, and Qualification.</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <a href="/api/teachers/import/template?format=csv" download="teachers_template.csv" class="btn btn-sm btn-outline" style="border: 1px solid #cbd5e1; font-weight: 600; text-decoration: none; padding: 0.4rem 0.75rem;">
+                📄 CSV Template
+              </a>
+              <a href="/api/teachers/import/template?format=xlsx" download="teachers_template.xlsx" class="btn btn-sm btn-outline" style="border: 1px solid #cbd5e1; font-weight: 600; text-decoration: none; padding: 0.4rem 0.75rem;">
+                📊 Excel (.xlsx) Template
+              </a>
+            </div>
+          </div>
+
+          <div id="tch-import-dropzone" style="border: 2px dashed #94a3b8; border-radius: 12px; padding: 2rem; text-align: center; background: #fafafa; cursor: pointer;" onclick="document.getElementById('tch-import-file-input').click()">
+            <input type="file" id="tch-import-file-input" accept=".csv, .xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv" style="display: none;" onchange="TeachersModule.handleFileSelect(event)">
+            <div style="font-size: 2.2rem; color: #64748b; margin-bottom: 0.5rem;">📁</div>
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">Click to select or drag and drop your faculty spreadsheet</div>
+            <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.25rem;">Supports CSV, XLSX up to 5 MB • Formula injection protected</div>
+          </div>
+
+          <div id="tch-import-preview-section" style="display: none; margin-top: 1.25rem;">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
+              <div style="background: #f1f5f9; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 700;">TOTAL ROWS</div>
+                <div id="tch-preview-total" style="font-size: 1.3rem; font-weight: 800; color: #0f172a;">0</div>
+              </div>
+              <div style="background: #ecfdf5; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #047857; font-weight: 700;">VALID ROWS</div>
+                <div id="tch-preview-valid" style="font-size: 1.3rem; font-weight: 800; color: #059669;">0</div>
+              </div>
+              <div style="background: #fef2f2; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #b91c1c; font-weight: 700;">INVALID ROWS</div>
+                <div id="tch-preview-invalid" style="font-size: 1.3rem; font-weight: 800; color: #dc2626;">0</div>
+              </div>
+              <div style="background: #fffbeb; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #b45309; font-weight: 700;">DUPLICATES</div>
+                <div id="tch-preview-dupes" style="font-size: 1.3rem; font-weight: 800; color: #d97706;">0</div>
+              </div>
+            </div>
+
+            <div style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+                <thead style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0;">
+                  <tr>
+                    <th style="padding: 6px 10px; text-align: left;">Row</th>
+                    <th style="padding: 6px 10px; text-align: left;">Emp ID</th>
+                    <th style="padding: 6px 10px; text-align: left;">Name</th>
+                    <th style="padding: 6px 10px; text-align: left;">Email</th>
+                    <th style="padding: 6px 10px; text-align: left;">Mobile</th>
+                    <th style="padding: 6px 10px; text-align: left;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="tch-preview-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 1rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+          <button type="button" class="btn btn-secondary" onclick="TeachersModule.closeImportModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="tch-import-btn-confirm" disabled onclick="TeachersModule.handleConfirmImport()">
+            Confirm & Import Valid Records
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  },
+
+  async handleFileSelect(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    const errorEl = document.getElementById('tch-import-error-banner');
+    if (errorEl) errorEl.style.display = 'none';
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const base64Data = evt.target.result;
+        const token = window.RexApi ? window.RexApi.getToken() : null;
+
+        const res = await fetch('/api/teachers/import/preview', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ fileData: base64Data, fileName: file.name })
+        });
+
+        const previewData = await res.json();
+        if (!previewData.success) {
+          if (errorEl) {
+            errorEl.textContent = previewData.error || 'Failed to inspect teacher file.';
+            errorEl.style.display = 'block';
+          }
+          return;
+        }
+
+        this.pendingTeacherImport = previewData;
+
+        document.getElementById('tch-preview-total').textContent = previewData.summary.totalRows;
+        document.getElementById('tch-preview-valid').textContent = previewData.summary.validRows;
+        document.getElementById('tch-preview-invalid').textContent = previewData.summary.invalidRows;
+        document.getElementById('tch-preview-dupes').textContent = previewData.summary.inDbDuplicates;
+
+        const tbody = document.getElementById('tch-preview-tbody');
+        tbody.innerHTML = previewData.preview.map(row => `
+          <tr style="border-bottom: 1px solid #f1f5f9; background: ${row.isValid ? '#fff' : '#fff5f5'};">
+            <td style="padding: 6px 10px;">#${row.rowNumber}</td>
+            <td style="padding: 6px 10px; font-weight: 600;">${row.employeeId || '--'}</td>
+            <td style="padding: 6px 10px;">${row.name}</td>
+            <td style="padding: 6px 10px;">${row.email || '--'}</td>
+            <td style="padding: 6px 10px;">${row.mobile || '--'}</td>
+            <td style="padding: 6px 10px;">
+              ${row.isValid
+                ? '<span style="color:#059669; font-weight:700;">✓ Valid</span>'
+                : `<span style="color:#dc2626; font-weight:600;" title="${row.errors.join(', ')}">⚠ ${row.errors[0] || 'Invalid'}</span>`}
+            </td>
+          </tr>
+        `).join('');
+
+        document.getElementById('tch-import-preview-section').style.display = 'block';
+        const confirmBtn = document.getElementById('tch-import-btn-confirm');
+        if (confirmBtn) {
+          confirmBtn.disabled = previewData.summary.validRows === 0;
+          confirmBtn.innerHTML = `Confirm & Import ${previewData.summary.validRows} Faculty`;
+        }
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = 'Error parsing spreadsheet: ' + err.message;
+          errorEl.style.display = 'block';
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  },
+
+  async handleConfirmImport() {
+    if (!this.pendingTeacherImport || !this.pendingTeacherImport.validRecords) return;
+    const confirmBtn = document.getElementById('tch-import-btn-confirm');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = 'Importing...';
+    }
+
+    try {
+      const token = window.RexApi ? window.RexApi.getToken() : null;
+      const res = await fetch('/api/teachers/import/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ records: this.pendingTeacherImport.validRecords })
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        if (window.App && App.showToast) {
+          App.showToast(`Successfully imported ${result.importedCount} faculty members! Accounts active.`, 'success');
+        }
+        this.closeImportModal();
+        if (typeof this.loadTeachers === 'function') await this.loadTeachers();
+        else if (typeof this.render === 'function') this.render();
+      } else {
+        const errorEl = document.getElementById('tch-import-error-banner');
+        if (errorEl) {
+          errorEl.textContent = result.error || 'Import failed.';
+          errorEl.style.display = 'block';
+        }
+      }
+    } catch (err) {
+      const errorEl = document.getElementById('tch-import-error-banner');
+      if (errorEl) {
+        errorEl.textContent = 'Import error: ' + err.message;
+        errorEl.style.display = 'block';
+      }
+    } finally {
+      if (confirmBtn) confirmBtn.disabled = false;
     }
   },
 

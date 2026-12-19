@@ -165,7 +165,7 @@ class HomeScreen extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Christus Rex Senior Secondary School',
+                          'Christus Grexio School Management',
                           style: GoogleFonts.poppins(
                             color: Colors.white70,
                             fontSize: 11,

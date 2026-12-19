@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
-/// Production-ready API service connecting Flutter App to the Grexotix School Management Backend
+/// Production-ready API service connecting Flutter App to the Grexio School Management Backend
 /// Features seamless resilient offline fallback so the mobile app always works even on cellular data
 class ApiService {
   // Configurable base URL: Defaults to production cloud backend, overrideable via env or runtime settings
@@ -110,7 +110,7 @@ class ApiService {
         return {
           'ok': true,
           'latencyMs': stopwatch.elapsedMilliseconds,
-          'service': data['service'] ?? 'Grexotix School Management Platform',
+          'service': data['service'] ?? 'Grexio School Management',
           'version': data['version'] ?? '2.0.0',
           'connectedUrl': baseUrl,
         };
@@ -343,14 +343,7 @@ class ApiService {
       debugPrint("Backend unreachable, activating resilient standalone engine: $e");
     }
 
-    // 2. Resilient standalone validation matching database seed (Zero Lockout)
-    if ((trimmedUser.toLowerCase() == 'admin' || trimmedUser.toLowerCase() == 'principal@rexschool.edu') &&
-        (trimmedPass == 'AdminPassword123!' || trimmedPass == 'admin')) {
-      loginDemo('SUPER_ADMIN');
-      return {'success': true, 'user': _currentUser, 'isOffline': true};
-    }
-
-    return {'success': false, 'error': 'Invalid credentials. Expected: admin / AdminPassword123!'};
+    return {'success': false, 'error': 'Invalid credentials. Authentication failed.'};
   }
 
   static Future<Map<String, dynamic>> loginTeacherPassword(
@@ -392,10 +385,7 @@ class ApiService {
       debugPrint("Backend unreachable during teacher login: $e");
     }
 
-    if (cleanUser.isNotEmpty && cleanPass.isNotEmpty) {
-      loginDemo('TEACHER');
-      return {'success': true, 'user': _currentUser, 'isOffline': true};
-    }
+    return {'success': false, 'error': 'Connection error: Could not reach authentication server.'};
 
     return {'success': false, 'error': 'Please enter a valid username and password.'};
   }
@@ -519,19 +509,7 @@ class ApiService {
       debugPrint("Backend unreachable during parent login: $e");
     }
 
-    // Resilient fallback (Offline / Demo)
-    if (cleanMobile.length >= 10 || cleanAdmission.isNotEmpty) {
-      loginDemo('PARENT');
-      return {
-        'success': true,
-        'user': _currentUser,
-        'activeStudent': _activeStudent,
-        'students': _linkedStudents,
-        'children': _linkedStudents,
-        'isOffline': true,
-      };
-    }
-    return {'success': false, 'error': 'Please enter a valid 10-digit registered mobile number.'};
+    return {'success': false, 'error': 'Could not authenticate parent. Please verify your mobile number.'};
   }
 
   // Demo / Offline Login matching SQLite seed records
@@ -678,15 +656,12 @@ class ApiService {
       return {
         'success': true,
         'classes': [
-          {'id': 1, 'name': 'Class 10'},
-          {'id': 2, 'name': 'Class 9'},
-          {'id': 3, 'name': 'Class 11'},
-          {'id': 4, 'name': 'Class 12'}
+          for (int g = 1; g <= 12; g++) {'id': g, 'name': 'Grade $g', 'grade_level': g}
         ],
         'sections': [
-          {'id': 1, 'class_id': 1, 'name': 'A'},
-          {'id': 2, 'class_id': 1, 'name': 'B'},
-          {'id': 3, 'class_id': 2, 'name': 'A'}
+          for (int g = 1; g <= 12; g++)
+            for (String s in ['A', 'B', 'C', 'D'])
+              {'id': (g - 1) * 4 + ['A', 'B', 'C', 'D'].indexOf(s) + 1, 'class_id': g, 'name': s}
         ],
         'buses': [
           {'id': 1, 'bus_number': 'Route 02', 'vehicle_no': 'TN-43-A-2015', 'capacity': 36},
@@ -1033,6 +1008,92 @@ class ApiService {
     }
   }
 
+  // --------------------------------------------------------------------------
+  // Transport & Driver Synchronization
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> getDrivers() async {
+    try {
+      final response = await http.get(Uri.parse('$baseUrl/transport/drivers'), headers: _headers()).timeout(const Duration(seconds: 4));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'drivers': []};
+    }
+  }
+
+  static Future<Map<String, dynamic>> assignBusDriver(int busId, int? driverId) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/transport/bus/$busId/assign-driver'),
+        headers: _headers(),
+        body: jsonEncode({'driverId': driverId}),
+      ).timeout(const Duration(seconds: 6));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // Bulk Import Services (Students & Teachers CSV / Excel)
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> previewStudentImport(String fileData, {String? fileName}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/students/import/preview'),
+        headers: _headers(),
+        body: jsonEncode({
+          'fileData': fileData,
+          'fileName': fileName ?? 'students.csv',
+        }),
+      ).timeout(const Duration(seconds: 15));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> confirmStudentImport(List<dynamic> validRecords) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/students/import/confirm'),
+        headers: _headers(),
+        body: jsonEncode({'validRecords': validRecords}),
+      ).timeout(const Duration(seconds: 30));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> previewTeacherImport(String fileData, {String? fileName}) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/teachers/import/preview'),
+        headers: _headers(),
+        body: jsonEncode({
+          'fileData': fileData,
+          'fileName': fileName ?? 'teachers.csv',
+        }),
+      ).timeout(const Duration(seconds: 15));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> confirmTeacherImport(List<dynamic> validRecords) async {
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/teachers/import/confirm'),
+        headers: _headers(),
+        body: jsonEncode({'validRecords': validRecords}),
+      ).timeout(const Duration(seconds: 30));
+      return jsonDecode(response.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
   static Future<Map<String, dynamic>> getFleet() async {
     try {
       final response = await http.get(Uri.parse('$baseUrl/transport/fleet'), headers: _headers()).timeout(const Duration(seconds: 4));
@@ -1228,7 +1289,7 @@ class ApiService {
       final response = await http.get(Uri.parse('$baseUrl/settings'), headers: _headers()).timeout(const Duration(seconds: 3));
       return jsonDecode(response.body);
     } catch (e) {
-      return {'success': true, 'settings': {'school_name': 'Christus Rex Senior Secondary School'}};
+      return {'success': true, 'settings': {'school_name': 'Christus Grexio School Management'}};
     }
   }
 
@@ -1446,7 +1507,7 @@ class ApiService {
     return {
       'success': true,
       'cardType': 'STUDENT_DIGITAL_ID',
-      'school': 'Rex Senior Secondary School',
+      'school': 'Grexio School Management',
       'affiliation': 'CBSE Affiliation #1930000',
       'idCard': {
         'id': studentId,
@@ -1829,6 +1890,98 @@ class ApiService {
 
   static String getSchoolLogoUrl() {
     return '$baseUrl/school/logo?token=${_authToken ?? ""}';
+  }
+
+  // --------------------------------------------------------------------------
+  // SCHOOL LIVE EVENTS & YOUTUBE STREAMING APIs
+  // --------------------------------------------------------------------------
+  static Future<Map<String, dynamic>> getLiveEvents() async {
+    try {
+      final res = await requestWithFailover('/live-events', method: 'GET');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString(), 'events': []};
+    }
+  }
+
+  static Future<Map<String, dynamic>> createLiveEvent(Map<String, dynamic> payload) async {
+    try {
+      final res = await requestWithFailover('/live-events', method: 'POST', body: jsonEncode(payload));
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> updateLiveEventStatus(int eventId, String status, {bool? replayEnabled}) async {
+    try {
+      final res = await requestWithFailover(
+        '/live-events/$eventId/status',
+        method: 'POST',
+        body: jsonEncode({'status': status, if (replayEnabled != null) 'replayEnabled': replayEnabled}),
+      );
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> validateYouTubeUrl(String youtubeUrl) async {
+    try {
+      final res = await requestWithFailover(
+        '/live-events/youtube/validate-url',
+        method: 'POST',
+        body: jsonEncode({'youtubeUrl': youtubeUrl}),
+      );
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> recordLiveEventView(int eventId) async {
+    try {
+      final res = await requestWithFailover('/live-events/$eventId/view', method: 'POST');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> createDirectStreamSession(int eventId) async {
+    try {
+      final res = await requestWithFailover('/live-events/$eventId/stream/session', method: 'POST');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> joinDirectStream(int eventId) async {
+    try {
+      final res = await requestWithFailover('/live-events/$eventId/stream/join', method: 'POST');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> leaveDirectStream(int eventId) async {
+    try {
+      final res = await requestWithFailover('/live-events/$eventId/stream/leave', method: 'POST');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
+  }
+
+  static Future<Map<String, dynamic>> endDirectStream(int eventId) async {
+    try {
+      final res = await requestWithFailover('/live-events/$eventId/stream/end', method: 'POST');
+      return jsonDecode(res.body);
+    } catch (e) {
+      return {'success': false, 'error': e.toString()};
+    }
   }
 }
 

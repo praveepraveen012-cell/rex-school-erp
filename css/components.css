@@ -364,7 +364,7 @@
 }
 
 .modal-overlay.open {
-  display: flex;
+  display: flex !important;
 }
 
 .modal-dialog {
@@ -378,6 +378,12 @@
   flex-direction: column;
   box-shadow: var(--shadow-xl);
   animation: modalScaleUp 0.25s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.modal-content {
+  background: #ffffff !important;
+  background-color: #ffffff !important;
+  color: var(--text-primary) !important;
 }
 
 .modal-dialog.modal-lg {

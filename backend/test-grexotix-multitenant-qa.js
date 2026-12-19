@@ -16,9 +16,9 @@ async function runMultitenantQATests() {
     const infoRes = await fetch(`${BASE}/platform/info`);
     const infoData = await infoRes.json();
     assert.strictEqual(infoRes.status, 200, 'Info endpoint should return 200');
-    assert.strictEqual(infoData.platform, 'Grexotix School Management Platform');
+    assert.strictEqual(infoData.platform, 'Grexio School Management');
     assert.strictEqual(infoData.tagline, 'Empowering Schools with Smart Management');
-    assert.strictEqual(infoData.brand, 'Product of Grexotix');
+    assert.strictEqual(infoData.brand, 'Product of Grexio');
     assert.strictEqual(infoData.logoUrl, 'assets/grexotix_logo.png');
     assert.strictEqual(infoData.contact.email, 'support@grexotix.com');
     console.log('  ✓ Test 1 Passed: Official Grexotix platform metadata verified.\n');
@@ -285,7 +285,7 @@ async function runMultitenantQATests() {
     assert.strictEqual(analyticsRes.status, 200);
     assert.ok(analyticsData.analytics.totalSchools >= 2, 'Should report at least 2 schools');
     assert.strictEqual(analyticsData.analytics.platformStatus, 'Operational');
-    assert.strictEqual(analyticsData.analytics.brand, 'Product of Grexotix');
+    assert.strictEqual(analyticsData.analytics.brand, 'Product of Grexio');
     console.log(`  ✓ Test 12 Passed: Analytics metrics accurate (Total Schools: ${analyticsData.analytics.totalSchools}, Platform: Operational).\n`);
 
     console.log('========================================================================');

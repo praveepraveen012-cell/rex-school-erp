@@ -1,7 +1,7 @@
 {
-  "name": "Grexotix School Management Platform",
-  "short_name": "Grexotix School",
-  "description": "Grexotix School Management Platform — Empowering Schools with Smart Management. Product of Grexotix.",
+  "name": "Grexio School Management",
+  "short_name": "Grexio School Management",
+  "description": "Grexio School Management — Empowering Schools with Smart Management. Product of Grexio.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#ffffff",

@@ -1,10 +1,10 @@
 /**
- * Grexotix School Management Platform - Platform Operations & SaaS Controller
+ * Grexio School Management - Platform Operations & SaaS Controller
  * Handles Multi-School Registration Wizard, Registration Status Tracker,
  * Platform Admin Console (Approvals, Rejections, Tenant Management), and
  * New School Workspace Guided Onboarding.
  *
- * Product of Grexotix — Empowering Schools with Smart Management
+ * Product of Grexio — Empowering Schools with Smart Management
  */
 
 (function (window) {
@@ -12,7 +12,7 @@
     currentRegStep: 1,
     regFormData: {},
     currentStatusRef: '',
-    platformAdminTab: 'registrations', // 'registrations' | 'schools'
+    platformAdminTab: 'schools', // 'schools' | 'registrations'
     adminFilterStatus: 'ALL',
     adminSearchQuery: '',
 
@@ -77,7 +77,7 @@
               <div style="margin-left: 0.75rem;">
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #1e1b4b;">Register Your School</h3>
                 <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b; font-weight: 600;">
-                  Grexotix School Management Platform • Product of Grexotix
+                  Grexio School Management • Product of Grexio
                 </p>
               </div>
             </div>
@@ -358,7 +358,7 @@
               <label style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.78rem; color: #334155; cursor: pointer;">
                 <input type="checkbox" id="reg-auth-confirm" required checked style="margin-top: 0.2rem;">
                 <span>
-                  I confirm that I am an authorized representative of <strong>${this.regFormData.schoolName}</strong> and authorized to register this institution on the Grexotix School Management Platform.
+                  I confirm that I am an authorized representative of <strong>${this.regFormData.schoolName}</strong> and authorized to register this institution on the Grexio School Management.
                 </span>
               </label>
             </div>
@@ -571,7 +571,7 @@
               </div>
               <div style="margin-left: 0.75rem;">
                 <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a;">Track Registration Status</h3>
-                <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b;">Grexotix School Management Platform</p>
+                <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b;">Grexio School Management</p>
               </div>
             </div>
             <button type="button" class="rex-modal-close" onclick="document.getElementById('grexotix-status-modal').style.display='none'">&times;</button>
@@ -701,12 +701,18 @@
                 <div>
                   <h2 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a;">Platform Administrator Console</h2>
                   <p style="margin: 0.15rem 0 0 0; font-size: 0.78rem; color: #64748b; font-weight: 600;">
-                    Grexotix Multi-Tenant Operations & School Onboarding • Product of Grexotix
+                    Grexotix Multi-Tenant Operations & School Onboarding • Product of Grexio
                   </p>
                 </div>
               </div>
             </div>
             <div style="display: flex; gap: 0.5rem;">
+              <button class="btn btn-sm btn-outline" onclick="HomeModule.returnToHome()">
+                <i class="fas fa-home"></i> Home Portal
+              </button>
+              <button class="btn btn-sm btn-secondary" onclick="window.AuthUI.showLoginModal('admin')">
+                <i class="fas fa-school"></i> School Portal
+              </button>
               <button class="btn btn-sm btn-outline" onclick="PlatformModule.renderPlatformAdminView()">
                 <i class="fas fa-sync-alt"></i> Refresh Data
               </button>
@@ -739,11 +745,14 @@
 
           <!-- Platform Navigation Tabs -->
           <div style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-subtle); margin-bottom: 1.25rem;">
+            <button type="button" class="btn btn-sm ${this.platformAdminTab === 'schools' ? 'btn-primary' : 'btn-outline'}" onclick="PlatformModule.switchPlatformTab('schools')" style="${this.platformAdminTab === 'schools' ? 'background:#7c3aed; border-color:#7c3aed;' : ''}">
+              <i class="fas fa-school"></i> Active Schools Directory
+            </button>
             <button type="button" class="btn btn-sm ${this.platformAdminTab === 'registrations' ? 'btn-primary' : 'btn-outline'}" onclick="PlatformModule.switchPlatformTab('registrations')" style="${this.platformAdminTab === 'registrations' ? 'background:#7c3aed; border-color:#7c3aed;' : ''}">
               <i class="fas fa-file-signature"></i> School Registrations Queue
             </button>
-            <button type="button" class="btn btn-sm ${this.platformAdminTab === 'schools' ? 'btn-primary' : 'btn-outline'}" onclick="PlatformModule.switchPlatformTab('schools')" style="${this.platformAdminTab === 'schools' ? 'background:#7c3aed; border-color:#7c3aed;' : ''}">
-              <i class="fas fa-school"></i> Active Schools Directory
+            <button type="button" class="btn btn-sm ${this.platformAdminTab === 'live-events' ? 'btn-primary' : 'btn-outline'}" onclick="PlatformModule.switchPlatformTab('live-events')" style="${this.platformAdminTab === 'live-events' ? 'background:#dc2626; border-color:#dc2626;' : ''}">
+              📺 Live Events Monitor
             </button>
           </div>
 
@@ -757,16 +766,88 @@
       `;
 
       this.loadPlatformAnalytics();
-      if (this.platformAdminTab === 'registrations') {
-        this.loadRegistrationsTable();
-      } else {
+      if (this.platformAdminTab === 'schools') {
         this.loadSchoolsTable();
+      } else if (this.platformAdminTab === 'live-events') {
+        this.loadLiveEventsOverview();
+      } else {
+        this.loadRegistrationsTable();
       }
     },
 
     switchPlatformTab(tab) {
       this.platformAdminTab = tab;
       this.renderPlatformAdminView();
+    },
+
+    async loadLiveEventsOverview() {
+      const body = document.getElementById('platform-admin-tab-body');
+      if (!body) return;
+      try {
+        const res = await window.RexApi.getPlatformLiveEventsOverview();
+        const s = res.summary || {};
+        const bySchool = res.bySchool || [];
+        const errors = res.integrationErrors || [];
+        body.innerHTML = `
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1rem;margin-bottom:1.25rem;">
+            <div class="card" style="padding:1rem;border-left:4px solid #7c3aed;">
+              <div style="font-size:0.74rem;color:#64748b;font-weight:700;">SCHOOLS USING LIVE EVENTS</div>
+              <div style="font-size:1.5rem;font-weight:800;color:#7c3aed;">${s.schoolsUsingLiveEvents || 0}</div>
+            </div>
+            <div class="card" style="padding:1rem;border-left:4px solid #dc2626;">
+              <div style="font-size:0.74rem;color:#64748b;font-weight:700;">CURRENTLY LIVE</div>
+              <div style="font-size:1.5rem;font-weight:800;color:#dc2626;">${s.live_count || 0}</div>
+            </div>
+            <div class="card" style="padding:1rem;border-left:4px solid #2563eb;">
+              <div style="font-size:0.74rem;color:#64748b;font-weight:700;">SCHEDULED EVENTS</div>
+              <div style="font-size:1.5rem;font-weight:800;color:#2563eb;">${s.scheduled_count || 0}</div>
+            </div>
+            <div class="card" style="padding:1rem;border-left:4px solid #059669;">
+              <div style="font-size:0.74rem;color:#64748b;font-weight:700;">TOTAL EVENTS</div>
+              <div style="font-size:1.5rem;font-weight:800;color:#059669;">${s.total_events || 0}</div>
+            </div>
+          </div>
+
+          <h4 style="margin:0 0 0.6rem 0;">Event Counts &amp; YouTube Status by School</h4>
+          <div class="card" style="overflow-x:auto;margin-bottom:1.25rem;">
+            <table class="data-table" style="width:100%;">
+              <thead><tr><th>School</th><th>Code</th><th>Total</th><th>Scheduled</th><th>Live</th><th>Completed</th><th>YouTube Connection</th></tr></thead>
+              <tbody>
+                ${bySchool.length ? bySchool.map(r => `
+                  <tr>
+                    <td><strong>${r.school_name}</strong></td>
+                    <td><code>${r.school_code || r.school_id}</code></td>
+                    <td>${r.total_events || 0}</td>
+                    <td>${r.scheduled_count || 0}</td>
+                    <td>${r.live_count || 0}</td>
+                    <td>${r.completed_count || 0}</td>
+                    <td>${r.youtube_connection_status || 'manual_url'} ${r.youtube_channel_title ? '(' + r.youtube_channel_title + ')' : ''}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="7" style="text-align:center;color:#64748b;padding:1.2rem;">No schools have created Live Events yet.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+
+          <h4 style="margin:0 0 0.6rem 0;">Recent Integration Errors</h4>
+          <div class="card" style="overflow-x:auto;">
+            <table class="data-table" style="width:100%;">
+              <thead><tr><th>School</th><th>Source</th><th>Error Details</th><th>Time</th></tr></thead>
+              <tbody>
+                ${errors.length ? errors.map(e => `
+                  <tr>
+                    <td>${e.school_name}</td>
+                    <td><code>${e.source}</code></td>
+                    <td style="color:#b91c1c;">${e.error_message}</td>
+                    <td>${e.updated_at || ''}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="4" style="text-align:center;color:#059669;padding:1rem;">No YouTube integration errors logged.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        `;
+      } catch (err) {
+        body.innerHTML = `<div class="card" style="padding:1.25rem;color:#b91c1c;">Failed to load Live Events monitor: ${err.message}</div>`;
+      }
     },
 
     async loadPlatformAnalytics() {
@@ -1006,6 +1087,13 @@
               <span style="font-size: 0.75rem; color: #64748b;">Independent Isolated Workspaces</span>
             </div>
 
+            ${schools.length === 0 ? `
+              <div style="text-align: center; padding: 3rem 1rem; color: #64748b;">
+                <i class="fas fa-school" style="font-size: 2.5rem; opacity: 0.4; margin-bottom: 0.75rem; display: block;"></i>
+                <h4 style="margin: 0; color: #0f172a;">No Active Schools Found</h4>
+                <p style="font-size: 0.78rem; margin: 0.35rem 0 0 0;">Schools will appear here automatically once registered.</p>
+              </div>
+            ` : `
             <div class="table-responsive">
               <table class="data-table" style="width: 100%; font-size: 0.8rem;">
                 <thead>
@@ -1056,6 +1144,7 @@
                 </tbody>
               </table>
             </div>
+            `}
           </div>
         `;
       } catch (err) {
@@ -1162,6 +1251,7 @@
     }
   };
 
+  PlatformModule.render = PlatformModule.renderPlatformAdminView;
   window.PlatformModule = PlatformModule;
 
   // Auto-init on DOM content loaded

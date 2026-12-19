@@ -17,6 +17,8 @@ function getGpsProviderStatus() {
     provider: provider || 'NOT_CONFIGURED',
     isConfigured,
     status: isConfigured ? 'CONNECTED' : 'NOT_CONFIGURED',
+
+
     mode: isConfigured ? 'LIVE_GPS' : 'DEMO',
     message: isConfigured
       ? `Connected to ${provider} GPS telematics service`
@@ -48,6 +50,81 @@ router.get('/maps-config', (req, res) => {
 
 // Require authentication for all subsequent endpoints
 router.use(authenticate);
+// ----------------------------------------------------------------------------
+// Module 1: Bus & Driver Assignment Synchronization Helper
+// ----------------------------------------------------------------------------
+function assignDriverToBus(busId, newDriverId, userId, userRole, schoolId) {
+  const bus = db.get('SELECT * FROM buses WHERE id = ?', [busId]);
+  if (!bus) throw new Error('Bus not found.');
+
+  if (bus.school_id && schoolId && bus.school_id !== schoolId && userRole !== 'PLATFORM_ADMIN') {
+    throw new Error('Access denied: Bus belongs to another school tenant.');
+  }
+
+  const currentDriver = db.get('SELECT * FROM drivers WHERE id = ? OR assigned_bus_id = ?', [bus.driver_id, busId]);
+
+  let newDriver = null;
+  if (newDriverId) {
+    newDriver = db.get('SELECT * FROM drivers WHERE id = ?', [newDriverId]);
+    if (!newDriver) throw new Error('New driver record not found.');
+    if (newDriver.school_id && schoolId && newDriver.school_id !== schoolId && userRole !== 'PLATFORM_ADMIN') {
+      throw new Error('Access denied: Driver belongs to another school tenant.');
+    }
+  }
+
+  const oldDriverId = currentDriver ? currentDriver.id : null;
+  const isChanging = oldDriverId !== (newDriver ? newDriver.id : null);
+
+  if (isChanging) {
+    if (oldDriverId) {
+      db.run('UPDATE drivers SET assigned_bus_id = NULL WHERE id = ?', [oldDriverId]);
+      db.run(
+        'UPDATE driver_assignment_history SET unassigned_at = datetime(\'now\') WHERE bus_id = ? AND driver_id = ? AND unassigned_at IS NULL',
+        [busId, oldDriverId]
+      );
+    }
+
+    if (newDriver) {
+      db.run('UPDATE buses SET driver_id = NULL WHERE driver_id = ?', [newDriver.id]);
+      db.run('UPDATE drivers SET assigned_bus_id = ? WHERE id = ?', [busId, newDriver.id]);
+      db.run('UPDATE buses SET driver_id = ? WHERE id = ?', [newDriver.id, busId]);
+
+      db.run(
+        'INSERT INTO driver_assignment_history (bus_id, driver_id, assigned_by, assigned_at, school_id) VALUES (?, ?, ?, datetime(\'now\'), ?)',
+        [busId, newDriver.id, userId || 1, schoolId || bus.school_id || 1]
+      );
+    } else {
+      db.run('UPDATE buses SET driver_id = NULL WHERE id = ?', [busId]);
+    }
+
+    // Immediately reset GPS tracking state to prevent attributing old driver location
+    db.run(
+      'UPDATE bus_tracking_state SET latitude = NULL, longitude = NULL, is_active = 0, driver_id = ?, status_text = \'Driver reassigned. Awaiting GPS coordinates.\', last_updated = datetime(\'now\') WHERE bus_id = ?',
+      [newDriver ? newDriver.id : null, busId]
+    );
+
+    if (demoGpsSimulator && typeof demoGpsSimulator.stop === 'function') {
+      try { demoGpsSimulator.stop(busId); } catch (_) { }
+    }
+
+    auditService.log(
+      userId,
+      userRole,
+      'DRIVER_REASSIGNMENT',
+      'transport',
+      busId.toString(),
+      `Reassigned bus ${bus.bus_number} from driver ${currentDriver ? currentDriver.name : 'None'} to ${newDriver ? newDriver.name : 'None'}`
+    );
+  }
+
+  return {
+    busId,
+    busNumber: bus.bus_number,
+    previousDriver: currentDriver ? { id: currentDriver.id, name: currentDriver.name } : null,
+    currentDriver: newDriver ? { id: newDriver.id, name: newDriver.name, mobile: newDriver.mobile } : null
+  };
+}
+
 
 // ----------------------------------------------------------------------------
 // GET /api/transport/gps-status - GPS integration telemetry status
@@ -110,7 +187,7 @@ router.get('/my-bus', (req, res) => {
        JOIN buses b ON sta.bus_id = b.id
        JOIN bus_routes br ON sta.route_id = br.id
        LEFT JOIN bus_stops bs ON sta.pickup_stop_id = bs.id
-       LEFT JOIN drivers d ON b.id = d.assigned_bus_id
+       LEFT JOIN drivers d ON (b.driver_id = d.id OR (b.driver_id IS NULL AND b.id = d.assigned_bus_id))
        WHERE sta.student_id = ?`,
       [child.id]
     );
@@ -145,6 +222,25 @@ router.get('/my-bus', (req, res) => {
     const isDemoActive = trackingState && trackingState.is_active === 1;
     const trackingMode = isDemoActive ? 'DEMO' : (gpsStatus.isConfigured ? 'LIVE_GPS' : 'DEMO');
 
+    let isStale = false;
+    let minutesSinceUpdate = null;
+    if (trackingState && trackingState.last_updated) {
+      const updatedMs = new Date(trackingState.last_updated).getTime();
+      if (!isNaN(updatedMs)) {
+        minutesSinceUpdate = Math.round((Date.now() - updatedMs) / (1000 * 60));
+        if (minutesSinceUpdate > 15) {
+          isStale = true;
+        }
+      }
+    }
+
+    let liveStatusText = isDemoActive
+      ? trackingState.status_text
+      : (gpsStatus.isConfigured ? assignment.live_status : 'Stationary (DEMO TRACKING Ready)');
+    if (isStale && !isDemoActive && trackingMode === 'LIVE_GPS') {
+      liveStatusText = `GPS Stale (> 15m ago)`;
+    }
+
     return res.json({
       success: true,
       student: {
@@ -167,21 +263,23 @@ router.get('/my-bus', (req, res) => {
         startPoint: assignment.start_point,
         endPoint: assignment.end_point,
         driverName: assignment.driver_name || 'Assigned Driver',
-        driverMobile: assignment.driver_mobile || '9443210045',
-        driverLicense: assignment.license_no || 'TN43-2015',
+
+        driverMobile: assignment.driver_mobile || null,
+        driverLicense: assignment.license_no || null,
         trackingMode: trackingMode,
         trackingModeLabel: trackingMode === 'DEMO' ? 'Demo Tracking' : 'Live GPS',
         isDemoActive: isDemoActive,
         isGpsConnected: gpsStatus.isConfigured,
+        isStale: isStale,
+        isLocationStale: isStale,
+        minutesSinceUpdate: minutesSinceUpdate,
         speedMultiplier: trackingState ? trackingState.speed_multiplier : 1,
         progressPercent: trackingState ? trackingState.progress_percent : 0.0,
         currentLatitude: trackingState && trackingState.latitude ? trackingState.latitude : (stops.length > 0 ? stops[0].latitude : 11.3530),
         currentLongitude: trackingState && trackingState.longitude ? trackingState.longitude : (stops.length > 0 ? stops[0].longitude : 76.7959),
         currentStop: trackingState ? trackingState.current_stop_name : (stops.length > 0 ? stops[0].stop_name : 'Depot'),
         nextStop: trackingState ? trackingState.next_stop_name : (stops.length > 1 ? stops[1].stop_name : 'Destination'),
-        status: isDemoActive
-          ? trackingState.status_text
-          : (gpsStatus.isConfigured ? assignment.live_status : 'Stationary (DEMO TRACKING Ready)'),
+        status: liveStatusText,
         etaMinutes: trackingState && trackingState.eta_minutes ? trackingState.eta_minutes : assignment.eta_minutes,
         pickupStop: assignment.pickup_stop_name || 'Designated Gate',
         pickupStopCoordinates: {
@@ -192,28 +290,43 @@ router.get('/my-bus', (req, res) => {
         dropTime: assignment.drop_time || '03:45 PM',
         lastUpdated: (trackingState && trackingState.last_updated) || new Date().toISOString(),
         routeStops: stops,
-        message: isDemoActive
-          ? 'DEMO TRACKING: Live continuous simulation is moving along configured route stops.'
-          : (gpsStatus.isConfigured
+        message: isStale
+          ? 'Warning: Last GPS signal was received more than 15 minutes ago. Location coordinates may be stale.'
+          : (isDemoActive
+            ? 'DEMO TRACKING: Live continuous simulation is moving along configured route stops.'
+            : (gpsStatus.isConfigured
               ? 'Connected to live GPS satellite telematics.'
-              : 'DEMO TRACKING is stationary. When Super Admin starts tracking, you will see the bus move live.')
+              : 'DEMO TRACKING is stationary. When Super Admin starts tracking, you will see the bus move live.'))
       }
     });
   }
 
   // Admin view
   if (role === 'SUPER_ADMIN' || role === 'SCHOOL_ADMIN' || role === 'PLATFORM_ADMIN') {
-    const buses = db.query(
+    const rawBuses = db.query(
       `SELECT b.*, d.id as driver_id, d.name as driver_name, d.mobile as driver_mobile, d.license_no,
               br.id as route_id, br.route_code, br.name as route_name, br.start_point, br.end_point, br.live_status, br.eta_minutes,
               (SELECT COUNT(*) FROM student_transport_assignments sta WHERE sta.bus_id = b.id) as assigned_students,
               bts.tracking_mode, bts.is_active as is_demo_active, bts.progress_percent, bts.latitude, bts.longitude,
               bts.current_stop_name, bts.next_stop_name, bts.speed_multiplier, bts.status_text, bts.last_updated
        FROM buses b
-       LEFT JOIN drivers d ON b.id = d.assigned_bus_id
+       LEFT JOIN drivers d ON (b.driver_id = d.id OR (b.driver_id IS NULL AND b.id = d.assigned_bus_id))
        LEFT JOIN bus_routes br ON b.id = br.assigned_bus_id
        LEFT JOIN bus_tracking_state bts ON b.id = bts.bus_id`
     );
+
+    const buses = rawBuses.map(b => {
+      let isStale = false;
+      let minutesSinceUpdate = null;
+      if (b.last_updated) {
+        const ms = new Date(b.last_updated).getTime();
+        if (!isNaN(ms)) {
+          minutesSinceUpdate = Math.round((Date.now() - ms) / (1000 * 60));
+          if (minutesSinceUpdate > 15) isStale = true;
+        }
+      }
+      return { ...b, isStale, isLocationStale: isStale, minutesSinceUpdate };
+    });
 
     return res.json({
       success: true,
@@ -244,17 +357,30 @@ router.get('/fleet', (req, res) => {
     return res.status(403).json({ success: false, error: 'Administrative permission required.' });
   }
 
-  const buses = db.query(
+  const rawBuses = db.query(
     `SELECT b.*, d.id as driver_id, d.name as driver_name, d.mobile as driver_mobile, d.license_no,
             br.id as route_id, br.route_code, br.name as route_name, br.start_point, br.end_point, br.live_status, br.eta_minutes,
             (SELECT COUNT(*) FROM student_transport_assignments sta WHERE sta.bus_id = b.id) as assigned_students,
             bts.tracking_mode, bts.is_active as is_demo_active, bts.progress_percent, bts.latitude, bts.longitude,
             bts.current_stop_name, bts.next_stop_name, bts.speed_multiplier, bts.status_text, bts.last_updated
      FROM buses b
-     LEFT JOIN drivers d ON b.id = d.assigned_bus_id
+     LEFT JOIN drivers d ON (b.driver_id = d.id OR (b.driver_id IS NULL AND b.id = d.assigned_bus_id))
      LEFT JOIN bus_routes br ON b.id = br.assigned_bus_id
      LEFT JOIN bus_tracking_state bts ON b.id = bts.bus_id`
   );
+
+  const buses = rawBuses.map(b => {
+    let isStale = false;
+    let minutesSinceUpdate = null;
+    if (b.last_updated) {
+      const ms = new Date(b.last_updated).getTime();
+      if (!isNaN(ms)) {
+        minutesSinceUpdate = Math.round((Date.now() - ms) / (1000 * 60));
+        if (minutesSinceUpdate > 15) isStale = true;
+      }
+    }
+    return { ...b, isStale, isLocationStale: isStale, minutesSinceUpdate };
+  });
 
   const totalBuses = buses.length;
   const activeBuses = buses.filter(b => b.status === 'ACTIVE').length;
@@ -265,7 +391,8 @@ router.get('/fleet', (req, res) => {
   res.json({
     success: true,
     summary: {
-      totalBuses,
+
+
       activeBuses,
       inactiveBuses,
       maintenanceBuses,
@@ -300,7 +427,7 @@ router.get('/bus/:id', (req, res) => {
     }
   }
 
-  const driver = db.get(`SELECT * FROM drivers WHERE assigned_bus_id = ?`, [busId]);
+  const driver = db.get(`SELECT * FROM drivers WHERE id = ? OR assigned_bus_id = ?`, [bus.driver_id, busId]);
   const route = db.get(`SELECT * FROM bus_routes WHERE assigned_bus_id = ? OR id = 1`, [busId]);
   const stops = route
     ? db.query(`SELECT * FROM bus_stops WHERE route_id = ? ORDER BY stop_order ASC`, [route.id])
@@ -323,7 +450,19 @@ router.get('/bus/:id', (req, res) => {
 
   const assignedStudents = db.query(assignedStudentsSql, studentQueryParams);
 
-  const trackingState = demoGpsSimulator.getState(busId) || db.get(`SELECT * FROM bus_tracking_state WHERE bus_id = ?`, [busId]);
+  let trackingState = demoGpsSimulator.getState(busId) || db.get(`SELECT * FROM bus_tracking_state WHERE bus_id = ?`, [busId]);
+  if (trackingState && trackingState.last_updated) {
+    const ms = new Date(trackingState.last_updated).getTime();
+    if (!isNaN(ms)) {
+      const diffMins = Math.round((Date.now() - ms) / (1000 * 60));
+      trackingState = {
+        ...trackingState,
+        isStale: diffMins > 15,
+        isLocationStale: diffMins > 15,
+        minutesSinceUpdate: diffMins
+      };
+    }
+  }
 
   return res.json({
     success: true,
@@ -450,7 +589,11 @@ router.put('/bus/:id', (req, res) => {
     if (driverId !== undefined) {
       db.run(`UPDATE drivers SET assigned_bus_id = NULL WHERE assigned_bus_id = ?`, [busId]);
       if (driverId) {
-        db.run(`UPDATE drivers SET assigned_bus_id = ? WHERE id = ?`, [busId, driverId]);
+        try {
+          assignDriverToBus(busId, driverId, req.user.id, req.user.role, req.schoolId || (req.user && req.user.school_id) || 1);
+        } catch (_) {
+          db.run('UPDATE drivers SET assigned_bus_id = ? WHERE id = ?', [busId, driverId]);
+        }
       }
     }
 
@@ -782,6 +925,90 @@ router.delete('/routes/stops/:stopId', (req, res) => {
 // ----------------------------------------------------------------------------
 // ASSIGNMENT MANAGEMENT (Driver, Route, Students)
 // ----------------------------------------------------------------------------
+
+// POST /api/transport/bus/:id/assign-driver - Reassign driver with automatic synchronization
+router.post('/bus/:id/assign-driver', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required to reassign bus driver.' });
+  }
+  const busId = parseInt(req.params.id, 10);
+  const { driverId } = req.body;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  try {
+    const result = assignDriverToBus(busId, driverId ? parseInt(driverId, 10) : null, req.user.id, req.user.role, schoolId);
+    return res.json({ success: true, message: driverId ? 'Driver reassigned successfully.' : 'Driver unassigned.', ...result });
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+// POST /api/transport/bus/:id/location - GPS tracking update from assigned driver
+
+// GET /api/transport/bus/:id/assignment-history - Historical driver assignments
+router.get('/bus/:id/assignment-history', (req, res) => {
+  const busId = parseInt(req.params.id, 10);
+  const bus = db.get('SELECT * FROM buses WHERE id = ?', [busId]);
+  if (!bus) {
+    return res.status(404).json({ success: false, error: 'Bus not found.' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  if (bus.school_id && schoolId && bus.school_id !== schoolId && req.user.role !== 'PLATFORM_ADMIN') {
+    return res.status(403).json({ success: false, error: 'Access denied: Bus belongs to another school tenant.' });
+  }
+
+  const history = db.query(
+    'SELECT dah.*, d.name as driver_name, d.mobile as driver_mobile, d.license_no, u.username as assigned_by_user FROM driver_assignment_history dah JOIN drivers d ON dah.driver_id = d.id LEFT JOIN users u ON dah.assigned_by = u.id WHERE dah.bus_id = ? ORDER BY dah.assigned_at DESC',
+    [busId]
+  );
+
+  return res.json({ success: true, busId, busNumber: bus.bus_number, history });
+});
+
+router.post('/bus/:id/location', (req, res) => {
+  const busId = parseInt(req.params.id, 10);
+  const bus = db.get('SELECT * FROM buses WHERE id = ?', [busId]);
+  if (!bus) {
+    return res.status(404).json({ success: false, error: 'Bus not found.' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  if (bus.school_id && schoolId && bus.school_id !== schoolId && req.user.role !== 'PLATFORM_ADMIN') {
+    return res.status(403).json({ success: false, error: 'Access denied: Bus belongs to another school tenant.' });
+  }
+
+  // Validate driver assignment
+  const callerDriverId = req.user.driver_id || (req.driver && req.driver.id) || req.body.driverId;
+  if (req.user.role === 'DRIVER' || callerDriverId) {
+    const assignedDriverId = bus.driver_id;
+    if (callerDriverId && assignedDriverId && parseInt(callerDriverId, 10) !== parseInt(assignedDriverId, 10)) {
+      return res.status(403).json({ success: false, error: 'Unauthorized: Driver is not currently assigned to this bus.' });
+    }
+  } else if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Insufficient permissions to update bus location.' });
+  }
+
+  const { latitude, longitude, speed, currentStop, nextStop } = req.body;
+  const lat = parseFloat(latitude);
+  const lng = parseFloat(longitude);
+  if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return res.status(400).json({ success: false, error: 'Invalid latitude or longitude coordinates.' });
+  }
+
+  const now = new Date().toISOString();
+  const existing = db.get('SELECT * FROM bus_tracking_state WHERE bus_id = ?', [busId]);
+  if (existing) {
+    db.run(
+      'UPDATE bus_tracking_state SET latitude = ?, longitude = ?, speed_multiplier = ?, current_stop_name = COALESCE(?, current_stop_name), next_stop_name = COALESCE(?, next_stop_name), is_active = 1, status_text = \'Live In Transit\', last_updated = ? WHERE bus_id = ?',
+      [lat, lng, speed || 1, currentStop || null, nextStop || null, now, busId]
+    );
+  } else {
+    db.run(
+      'INSERT INTO bus_tracking_state (bus_id, route_id, driver_id, tracking_mode, is_active, progress_percent, latitude, longitude, speed_multiplier, current_stop_name, next_stop_name, status_text, last_updated) VALUES (?, ?, ?, \'LIVE_GPS\', 1, 0.0, ?, ?, ?, ?, ?, \'Live In Transit\', ?)',
+      [busId, bus.route_id || 1, bus.driver_id || null, lat, lng, speed || 1, currentStop || 'Depot', nextStop || 'Campus', now]
+    );
+  }
+
+  return res.json({ success: true, message: 'GPS location updated successfully.', busId, latitude: lat, longitude: lng, lastUpdated: now });
+});
 router.post('/assign', (req, res) => {
   if (req.user.role !== 'SUPER_ADMIN') {
     return res.status(403).json({ success: false, error: 'Only Super Admin can assign transport.' });

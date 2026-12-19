@@ -15,7 +15,7 @@ const config = {
   // My Dreams Technology (MDT) SMS Gateway Configuration (Sole Active SMS Provider)
   mdtApiKey: process.env.MDT_API_KEY || '',
   mdtSenderId: process.env.MDT_SENDER_ID || 'MDTDMO',
-  mdtTestMobile: process.env.MDT_TEST_MOBILE || '6383645039',
+
   mdtSmsEndpoint: process.env.MDT_SMS_ENDPOINT || 'http://app.mydreamstechnology.in/vb/apikey.php',
   mdtTemplateId: process.env.MDT_TEMPLATE_ID || '',
   mdtRoute: process.env.MDT_ROUTE || 'otp',
@@ -26,6 +26,11 @@ const config = {
   autoSendMinute: parseInt(process.env.AUTO_SEND_MINUTE, 10) || 0,
   trialTeacherLimit: parseInt(process.env.TRIAL_TEACHER_LIMIT, 10) || 5,
   trialStudentLimit: parseInt(process.env.TRIAL_STUDENT_LIMIT, 10) || 20,
+  // My Dreams Technology WhatsApp Gateway Configuration
+  mdtWhatsAppEndpoint: process.env.MDT_WHATSAPP_ENDPOINT || 'https://web.mydreamstechnology.in/api/v1/ext/send-template',
+  mdtWhatsAppLicense: process.env.MDT_WHATSAPP_LICENSE || '',
+  mdtWhatsAppApiKey: process.env.MDT_WHATSAPP_API_KEY || '',
+  mdtWhatsAppAbsentTemplate: process.env.MDT_WHATSAPP_ABSENT_TEMPLATE || 'student_absent_notification',
   whatsappAccessToken: process.env.WHATSAPP_ACCESS_TOKEN || '',
   whatsappPhoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
   whatsappBusinessAccountId: process.env.WHATSAPP_BUSINESS_ACCOUNT_ID || '',

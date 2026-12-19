@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform - Automated Email Service
+ * Grexio School Management - Automated Email Service
  * Handles transactional and lifecycle emails:
  *  - Registration confirmation with unique School ID
  *  - 7-Day Free Trial activation & countdown notifications (3 days, 1 day, expired)
@@ -16,7 +16,7 @@ class EmailService {
   constructor() {
     this.provider = process.env.EMAIL_PROVIDER || 'SIMULATED'; // 'SMTP', 'SENDGRID', 'SIMULATED'
     this.fromEmail = process.env.EMAIL_FROM || 'no-reply@grexotix.com';
-    this.fromName = 'Grexotix School Management Platform';
+    this.fromName = 'Grexio School Management';
   }
 
   /**
@@ -115,7 +115,7 @@ class EmailService {
       weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
     });
 
-    const text = `Welcome to Grexotix School Management Platform!\n\n` +
+    const text = `Welcome to Grexio School Management!\n\n` +
       `Dear ${adminName},\n\n` +
       `Your school "${schoolName}" has been successfully registered.\n\n` +
       `Your Unique Permanent School ID: ${schoolId}\n` +
@@ -126,7 +126,7 @@ class EmailService {
     const html = `
       <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
         <div style="text-align: center; margin-bottom: 24px;">
-          <h2 style="color: #1e3a8a; margin: 0;">Grexotix School Management</h2>
+          <h2 style="color: #1e3a8a; margin: 0;">Grexio School Management</h2>
           <p style="color: #64748b; font-size: 14px;">Next-Generation Multi-School SaaS Platform</p>
         </div>
         <p>Dear <strong>${adminName}</strong>,</p>
@@ -142,7 +142,7 @@ class EmailService {
         </div>
         <p style="font-size: 14px; color: #475569;">To sign in, use your School ID or registered email address and the password you created during setup.</p>
         <hr style="border: none; border-top: 1px solid #e2e8f0; margin: 24px 0;">
-        <p style="font-size: 12px; color: #94a3b8; text-align: center;">&copy; ${new Date().getFullYear()} Grexotix Technologies. All rights reserved.</p>
+        <p style="font-size: 12px; color: #94a3b8; text-align: center;">&copy; ${new Date().getFullYear()} Grexio Technologies. All rights reserved.</p>
       </div>
     `;
 
@@ -254,7 +254,7 @@ class EmailService {
     });
 
     const text = `Dear ${adminName},\n\n` +
-      `Thank you for subscribing to the Grexotix School Management Platform!\n\n` +
+      `Thank you for subscribing to the Grexio School Management!\n\n` +
       `Payment Details:\n` +
       `- Institution: ${schoolName} (ID: ${schoolId})\n` +
       `- Plan: ${planName}\n` +
@@ -278,7 +278,7 @@ class EmailService {
   // 6. Password Reset Token
   // ============================================================================
   async sendPasswordReset({ recipientEmail, recipientName, resetToken, schoolId }) {
-    const subject = `Password Reset Request — Grexotix School Management`;
+    const subject = `Password Reset Request — Grexio School Management`;
     const text = `Hello ${recipientName || 'User'},\n\n` +
       `We received a request to reset your password for School ID "${schoolId || 'Grexotix'}".\n\n` +
       `Your verification reset code is: ${resetToken}\n` +
@@ -358,9 +358,9 @@ class EmailService {
     );
 
     // 6. Dispatch email notification
-    const subject = `Your Grexotix School Verification Code: ${code}`;
+    const subject = `Your Grexio School Management Verification Code: ${code}`;
     const text = `Dear ${adminName || 'Administrator'},\n\n` +
-      `Thank you for starting your Grexotix School Management 7-Day Free Trial!\n\n` +
+      `Thank you for starting your Grexio School Management 7-Day Free Trial!\n\n` +
       `Your Email Verification Code is: ${code}\n\n` +
       `This code is valid for 10 minutes. Enter this code on the registration form to verify your official school email.\n\n` +
       `Best regards,\nGrexotix Platform Security`;

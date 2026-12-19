@@ -121,6 +121,7 @@ router.get('/', (req, res) => {
 // Helper for Super Admin Fee Overview / Cashier Ledger
 function getSuperAdminFeeLedger(req, res) {
   const { search, student, parent, classId, sectionId, status } = req.query;
+  const schoolId = req.schoolId || (req.user && req.user.school_id);
 
   let studentsQuery = `
     SELECT s.id, s.first_name, s.last_name, s.admission_no, s.class_id, s.section_id,
@@ -151,13 +152,16 @@ function getSuperAdminFeeLedger(req, res) {
     studentsQuery += ` AND (p.name LIKE ? OR p.mobile LIKE ?)`;
     params.push(`%${parent}%`, `%${parent}%`);
   }
+  if (schoolId && req.user.role !== 'PLATFORM_ADMIN') {
+    studentsQuery += ' AND s.school_id = ?';
+    params.push(schoolId);
+  }
   studentsQuery += ` ORDER BY s.admission_no ASC`;
-
   const allStudents = db.query(studentsQuery, params);
 
   // Map class fee structures
   const classFeesMap = {};
-  const classStructures = db.query(`SELECT class_id, SUM(total_amount) as total FROM fee_structures GROUP BY class_id`);
+  const classStructures = db.query(`SELECT class_id, SUM(total_amount) as total FROM fee_structures WHERE school_id = ? OR school_id IS NULL OR ? IS NULL GROUP BY class_id`, [schoolId, schoolId]);
   classStructures.forEach(cs => {
     classFeesMap[cs.class_id] = cs.total;
   });

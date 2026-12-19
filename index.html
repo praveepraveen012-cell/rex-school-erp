@@ -3,19 +3,22 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Grexotix School Management Platform</title>
-  <meta name="description" content="Grexotix School Management Platform — Empowering Schools with Smart Management. Professional multi-school SaaS platform for independent school administration, smart attendance, digital homework diaries, fee collections with split payments, and campus transit. Product of Grexotix.">
+  <title>Grexio School Management</title>
+  <meta name="description" content="Grexio School Management — Empowering Schools with Smart Management. Professional multi-school SaaS platform for independent school administration, smart attendance, digital homework diaries, fee collections with split payments, and campus transit. Product of Grexio.">
   <link rel="icon" type="image/png" href="favicon.png">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   
-  <!-- Stylesheets -->
-  <link rel="stylesheet" href="css/design-system.css?v=2.6.1">
-  <link rel="stylesheet" href="css/layout.css?v=2.6.1">
-  <link rel="stylesheet" href="css/components.css?v=2.6.1">
-  <link rel="stylesheet" href="css/modules.css?v=2.6.1">
-  <link rel="stylesheet" href="css/print.css?v=2.6.1">
+  <!-- Fonts & Stylesheets -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/design-system.css?v=3.6.0">
+  <link rel="stylesheet" href="css/layout.css?v=3.6.0">
+  <link rel="stylesheet" href="css/components.css?v=3.6.0">
+  <link rel="stylesheet" href="css/modules.css?v=3.6.0">
+  <link rel="stylesheet" href="css/print.css?v=3.6.0">
   <!-- PWA & Mobile Meta Tags -->
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#7c3aed">
@@ -24,8 +27,8 @@
   <link rel="apple-touch-icon" href="assets/grexotix_logo.png">
   
   <!-- Additional Home WebApp & Native Mobile Stylesheets -->
-  <link rel="stylesheet" href="css/home-webapp.css?v=2.6.1">
-  <link rel="stylesheet" href="css/mobile-app.css?v=2.6.1">
+  <link rel="stylesheet" href="css/home-webapp.css?v=3.6.0">
+  <link rel="stylesheet" href="css/mobile-app.css?v=3.6.0">
 
   <!-- Production Subpath & Asset URL Normalizer for GitHub Pages -->
   <script>
@@ -46,9 +49,9 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js?v=2.6.1')
+        navigator.serviceWorker.register('sw.js?v=3.5.0')
           .then(reg => {
-            console.log('Grexotix School Management Service Worker Registered:', reg.scope);
+            console.log('Grexio School Management Service Worker Registered:', reg.scope);
             reg.update();
           })
           .catch(err => console.log('SW registration note:', err));
@@ -68,1117 +71,489 @@
     </button>
   </div>
 
+  <!-- Mobile App View Simulator Overlay -->
+  <div id="mobile-device-simulator" class="mobile-device-simulator-overlay" style="display:none;" role="dialog" aria-label="Grexio Mobile App View"></div>
+
   <!-- ==============================================
-       HOME WEBAPP EXPERIENCE (NeverSkip Inspired)
+       HOME WEBAPP EXPERIENCE (Grexio School Management)
        ============================================== -->
-  <div id="home-view" style="display: block;">
-    <!-- Top Announcement Strip -->
-    <div class="top-announcement-bar" style="background: linear-gradient(90deg, #5b21b6, #7c3aed, #2563eb);">
-      <div class="announcement-text">
-        <span class="announcement-badge" style="background: #22c55e; color: #000;">MULTI-SCHOOL SAAS</span>
-        <span>✨ Grexotix School Management Platform • Empowering Schools with Smart Management • Product of Grexotix</span>
-      </div>
-      <div style="display: flex; align-items: center; gap: 1rem;">
-        <span style="font-size: 0.75rem; opacity: 0.95;">📞 Support: +91 80 4000 1234</span>
-        <button type="button" class="btn btn-sm btn-secondary" onclick="if(window.PlatformModule) window.PlatformModule.openStatusModal()" style="padding: 0.2rem 0.6rem; font-size: 0.7rem; background: rgba(255,255,255,0.22); border: none; color: #fff; font-weight: 700;">🔍 Track Registration</button>
+  <div id="home-view" class="grexio-landing" style="display: block;">
+    <!-- Top Utility Strip -->
+    <div class="gx-topbar">
+      <div class="gx-container gx-topbar-inner">
+        <div class="gx-topbar-note">
+          <span class="gx-pill-live">GREXIO SCHOOL MANAGEMENT</span>
+          <span>Unified Multi-School SaaS Platform &bull; Web &amp; Android</span>
+        </div>
+        <div class="gx-topbar-links">
+          <button type="button" class="gx-topbar-btn" onclick="if(window.PlatformModule) window.PlatformModule.openStatusModal()">Track Registration</button>
+          <button type="button" class="gx-topbar-btn" onclick="window.AuthUI.showPlatformLoginModal()">App Admin Console</button>
+        </div>
       </div>
     </div>
 
-    <!-- Main Primary Header -->
-    <header class="home-navbar">
-      <div class="home-nav-container">
-        <!-- Brand Group: Original Logo + Title + Tagline -->
-        <a href="#" class="home-nav-brand" onclick="window.scrollTo({top:0, behavior:'smooth'}); return false;">
-          <div class="grexotix-logo-container" style="background:#ffffff; padding:4px 8px; border-radius:6px; box-shadow:0 1px 3px rgba(0,0,0,0.08); display:inline-flex; align-items:center;">
-            <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:38px; width:auto; max-width:160px; object-fit:contain;" onerror="if(!this.dataset.retried){this.dataset.retried='1';this.src=(window.location.pathname.includes('rex-school-erp')?'/rex-school-erp/':'./')+'assets/grexotix_logo.png';}">
-          </div>
-          <div class="home-brand-text">
-            <div class="home-brand-title">Grexotix School Platform</div>
-            <div class="home-brand-tagline">Empowering Schools with Smart Management &bull; Product of Grexotix</div>
+    <!-- Sticky Website Header -->
+    <header class="gx-header" id="gx-main-header">
+      <div class="gx-container gx-header-inner">
+        <a href="#hero-section" class="gx-brand" onclick="HomeModule.scrollToSection('hero-section'); return false;">
+          <img src="assets/grexotix_logo.png" alt="Grexio School Management" class="gx-brand-logo" onerror="this.src='assets/logo.png'">
+          <div class="gx-brand-copy">
+            <span class="gx-brand-name">Grexio School Management</span>
+            <span class="gx-brand-sub">Product of Grexio</span>
           </div>
         </a>
 
-        <!-- Primary Header Actions (Compact horizontal row on desktop) -->
-        <div class="home-nav-actions">
-          <button type="button" class="icon-action-btn theme-toggle-btn" title="Toggle Light/Dark Theme">
-            <span class="theme-icon">🌙</span>
+        <nav class="gx-nav" id="gx-primary-nav" aria-label="Primary Navigation">
+          <a href="#hero-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('hero-section'); return false;">Home</a>
+          <a href="#features-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('features-section'); return false;">Features</a>
+          <a href="#preview-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('preview-section'); PreviewShowcase.setDevice('web'); return false;">Web App</a>
+          <a href="#preview-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('preview-section'); PreviewShowcase.setDevice('mobile'); return false;">Mobile App</a>
+          <a href="#about-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('about-section'); return false;">About</a>
+          <a href="#contact-section" class="gx-nav-link" onclick="HomeModule.scrollToSection('contact-section'); return false;">Contact</a>
+        </nav>
+
+        <div class="gx-header-actions">
+          <button type="button" id="home-nav-signin-btn" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('admin')">Login</button>
+          <button type="button" class="gx-btn gx-btn-outline" onclick="window.AuthUI.showLoginModal('register')">Register School</button>
+          <button type="button" class="gx-mobile-toggle" id="gx-mobile-menu-btn" onclick="HomeModule.toggleMobileMenu()" aria-label="Toggle Menu">
+            <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
           </button>
-          <button type="button" class="btn btn-outline home-btn-track" onclick="if(window.PlatformModule) window.PlatformModule.openStatusModal()">
-            🔍 Track Status
-          </button>
-          <button type="button" class="btn btn-primary home-btn-trial" onclick="window.AuthUI.showLoginModal('register')" style="background: linear-gradient(135deg, #FF9800, #E65100); border-color: #E65100; color: #fff; font-weight: 800; font-size: 0.82rem; white-space: nowrap; box-shadow: 0 2px 8px rgba(255, 152, 0, 0.4); display: inline-flex; align-items: center; gap: 6px;">
-            <span>🎁</span> Start Your 7-Day Free Trial
-          </button>
-          <button type="button" id="home-nav-signin-btn" class="btn btn-secondary home-btn-login" onclick="window.AuthUI.showLoginModal('admin')" style="font-weight: 700; font-size: 0.82rem; white-space: nowrap;">
-            🔑 School Login
-          </button>
-          <!-- Mobile Hamburger Toggle -->
-          <button type="button" class="home-mobile-menu-btn" id="home-mobile-toggle-btn" onclick="document.getElementById('home-secondary-nav').classList.toggle('mobile-open')" title="Toggle Navigation Menu">
-            <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Menu -->
+      <div class="gx-mobile-drawer" id="gx-mobile-drawer">
+        <a href="#hero-section" onclick="HomeModule.scrollToSection('hero-section'); HomeModule.toggleMobileMenu(false); return false;">Home</a>
+        <a href="#access-section" onclick="HomeModule.scrollToSection('access-section'); HomeModule.toggleMobileMenu(false); return false;">Role Logins</a>
+        <a href="#features-section" onclick="HomeModule.scrollToSection('features-section'); HomeModule.toggleMobileMenu(false); return false;">Features</a>
+        <a href="#preview-section" onclick="HomeModule.scrollToSection('preview-section'); PreviewShowcase.setDevice('web'); HomeModule.toggleMobileMenu(false); return false;">Web App</a>
+        <a href="#preview-section" onclick="HomeModule.scrollToSection('preview-section'); PreviewShowcase.setDevice('mobile'); HomeModule.toggleMobileMenu(false); return false;">Mobile App</a>
+        <a href="#about-section" onclick="HomeModule.scrollToSection('about-section'); HomeModule.toggleMobileMenu(false); return false;">About</a>
+        <a href="#contact-section" onclick="HomeModule.scrollToSection('contact-section'); HomeModule.toggleMobileMenu(false); return false;">Contact</a>
+        <div class="gx-mobile-drawer-actions">
+          <button type="button" class="gx-btn gx-btn-primary" onclick="HomeModule.toggleMobileMenu(false); window.AuthUI.showLoginModal('admin');">Login</button>
+          <button type="button" class="gx-btn gx-btn-outline" onclick="HomeModule.toggleMobileMenu(false); window.AuthUI.showLoginModal('register');">Register School</button>
         </div>
       </div>
     </header>
 
-    <!-- Distinct Secondary Navigation Row -->
-    <nav class="home-secondary-nav" id="home-secondary-nav">
-      <div class="home-secondary-container">
-        <div class="home-secondary-links">
-          <a href="#solutions" class="home-secondary-link"><span class="nav-icon">🎯</span> Platform Features</a>
-          <a href="#sandbox" class="home-secondary-link"><span class="nav-icon">💳</span> Live Fee Engine</a>
-          <a href="#architecture" class="home-secondary-link"><span class="nav-icon">☁️</span> Multi-School Cloud</a>
-          <a href="#onboarding" class="home-secondary-link"><span class="nav-icon">📖</span> Onboarding Guide</a>
-          <a href="#contact" class="home-secondary-link"><span class="nav-icon">📞</span> Contact Support</a>
-        </div>
-        <div class="home-secondary-badge">
-          <span class="live-pulse-dot" style="display:inline-block; width:8px; height:8px; background:#10b981; border-radius:50%; margin-right:5px; box-shadow:0 0 6px #10b981;"></span>
-          <span>Sovereign Multi-School Cloud Active</span>
-        </div>
-      </div>
-    </nav>
-
-    <!-- Hero Section -->
-    <section class="home-hero-section">
-      <div class="home-hero-grid">
-        <div>
-          <div class="hero-pill-tag" style="background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe;">
-            <span>✨</span> Next-Generation Multi-Tenant School SaaS • Product of Grexotix
-          </div>
-          <h1 class="hero-headline">
-            Empowering Schools with <span>Smart Management</span>
-          </h1>
-          <p class="hero-description">
-            A unified, multi-school digital operating platform built by Grexotix. Every registered school accesses its own isolated workspace with customized branding, smart attendance, digital homework diaries, automated fee cashiers with split payments, and live GPS bus tracking.
+    <!-- 2. HERO BANNER (Premium SaaS Product Showcase) -->
+    <section class="gx-hero gx-hero-saas" id="hero-section">
+      <div class="gx-container gx-hero-grid gx-hero-saas-grid">
+        <div class="gx-hero-content">
+          <div class="gx-eyebrow">Grexio School Management &bull; Web &amp; Android</div>
+          <h1 class="gx-hero-title">Smart School Management. <span>One Connected Platform.</span></h1>
+          <p class="gx-hero-subtitle">
+            Manage your school operations, teachers, students, attendance, fees, academics and parent communication through one powerful web and mobile platform.
           </p>
-
-          <div class="hero-actions-row" style="display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center;">
-            <button type="button" class="btn btn-primary btn-lg" onclick="window.AuthUI.showLoginModal('register')" style="font-size: 1rem; padding: 0.85rem 1.6rem; background: linear-gradient(135deg, #FF9800, #E65100); border-color: #E65100; font-weight: 800; box-shadow: 0 4px 14px rgba(230, 81, 0, 0.35); display: inline-flex; align-items: center; gap: 8px;">
-              <span>🎁</span> Start Your 7-Day Free Trial
-            </button>
-            <button type="button" class="btn btn-secondary btn-lg" onclick="window.AuthUI.showLoginModal('admin')" style="font-size: 0.95rem; padding: 0.85rem 1.3rem; font-weight: 700;">
-              🔑 Existing School Login
-            </button>
-            <button type="button" class="btn btn-secondary btn-lg" onclick="window.AuthUI.showLoginModal('teacher')" style="font-size: 0.95rem; padding: 0.85rem 1.3rem; font-weight: 700; background: #059669; color: #fff; border-color: #059669;">
-              👩‍🏫 Teacher Login
-            </button>
-            <button type="button" class="btn btn-secondary btn-lg" onclick="window.AuthUI.showLoginModal('parent')" style="font-size: 0.95rem; padding: 0.85rem 1.3rem; font-weight: 700; background: #1D2F80; color: #fff; border-color: #1D2F80;">
-              👨‍👩‍👧 Parent Login
-            </button>
+          <div class="gx-hero-actions">
+            <button type="button" class="gx-btn gx-btn-primary gx-btn-lg" onclick="HomeModule.scrollToSection('access-section')">Explore the Platform</button>
+            <button type="button" class="gx-btn gx-btn-outline gx-btn-lg" onclick="window.AuthUI.showLoginModal('admin')">Login to Your Account</button>
           </div>
-
-          <div class="hero-feature-pills">
-            <div class="hero-feature-item">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Multi-Tenant School Isolation</span>
-            </div>
-            <div class="hero-feature-item">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Smart RFID Attendance</span>
-            </div>
-            <div class="hero-feature-item">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Split-Fee Cashier (30% Rule)</span>
-            </div>
-            <div class="hero-feature-item">
-              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-              <span>Automated WhatsApp Alerts</span>
-            </div>
+          <div class="gx-hero-trust-row">
+            <span>&#10003; Multi-School Isolation</span>
+            <span>&#10003; Role-Based Dashboards</span>
+            <span>&#10003; Live Events &amp; Fee Ledger</span>
           </div>
         </div>
 
-        <!-- Hero Interactive Live Pulse Card -->
-        <div class="hero-preview-wrapper">
-          <div class="hero-interactive-card">
-            <div class="hero-card-header">
-              <div class="hero-card-title">
-                <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e; display: inline-block; box-shadow: 0 0 8px #22c55e;"></span>
-                <span>Grexotix Multi-Tenant Cloud</span>
-              </div>
-              <span class="badge" style="background: #7c3aed; color: #fff; font-size: 0.7rem;">Multi-School SaaS</span>
+        <div class="gx-hero-product-stage">
+          <div class="gx-hero-desktop-frame">
+            <div class="gx-browser-bar">
+              <div class="gx-browser-dots"><span></span><span></span><span></span></div>
+              <div class="gx-browser-url">Grexio School Management — Web Command Center</div>
             </div>
-
-            <div class="hero-card-body">
-              <div class="mini-pulse-grid">
-                <div class="mini-pulse-item">
-                  <div class="mini-pulse-label">Data Architecture</div>
-                  <div class="mini-pulse-val" style="color: #7c3aed;">100% Isolated</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Tenant Scoped DB</div>
-                </div>
-                <div class="mini-pulse-item">
-                  <div class="mini-pulse-label">Supported Roles</div>
-                  <div class="mini-pulse-val" style="color: var(--primary);">4 Levels</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Platform, Admin, Faculty, Parent</div>
-                </div>
-                <div class="mini-pulse-item">
-                  <div class="mini-pulse-label">Fee Governance</div>
-                  <div class="mini-pulse-val" style="color: #0284c7;">30% Rule</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Minimum Split Enforcement</div>
-                </div>
-                <div class="mini-pulse-item">
-                  <div class="mini-pulse-label">Digital ID Passes</div>
-                  <div class="mini-pulse-val" style="color: #16a34a;">Dynamic QR</div>
-                  <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Campus Gate Pass Ready</div>
-                </div>
-              </div>
-
-              <!-- Mini live event ticker -->
-              <div style="background: var(--bg-subtle); border-radius: var(--radius-sm); padding: 0.85rem; border: 1px solid var(--border-subtle);">
-                <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem;">Platform Operations Stream</div>
-                <div style="display: flex; flex-direction: column; gap: 0.4rem; font-size: 0.75rem;">
-                  <div style="display: flex; align-items: center; gap: 0.4rem;">
-                    <span style="color: #16a34a;">●</span>
-                    <span style="font-weight: 600;">School Onboarding:</span>
-                    <span style="color: var(--text-secondary);">Independent workspace initialized with dedicated Super Admin</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 0.4rem;">
-                    <span style="color: #0284c7;">●</span>
-                    <span style="font-weight: 600;">Fee Cashier:</span>
-                    <span style="color: var(--text-secondary);">Digitally verifiable receipt with QR generated</span>
-                  </div>
-                  <div style="display: flex; align-items: center; gap: 0.4rem;">
-                    <span style="color: #f59e0b;">●</span>
-                    <span style="font-weight: 600;">Security:</span>
-                    <span style="color: var(--text-secondary);">Strict tenant scoping verified on all API requests</span>
-                  </div>
-                </div>
-              </div>
-
-              <div style="display: flex; gap: 0.75rem;">
-                <button type="button" class="btn btn-primary" onclick="if(window.PlatformModule) window.PlatformModule.openRegistrationModal()" style="flex: 1; font-size: 0.85rem; background: #7c3aed; border-color: #7c3aed;">
-                  Register Your School &rarr;
-                </button>
-                <button type="button" class="btn btn-secondary" onclick="window.AuthUI.showLoginModal()" style="font-size: 0.85rem;">
-                  Sign In
-                </button>
-              </div>
+            <img src="assets/previews/school-admin-desktop.jpg" alt="Grexio School Management Web Dashboard" class="gx-hero-desktop-img">
+          </div>
+          <div class="gx-hero-mobile-float">
+            <div class="gx-hero-phone-bezel">
+              <div class="gx-hero-phone-notch"></div>
+              <img src="assets/previews/parent-mobile.jpg" alt="Grexio School Management Mobile App" class="gx-hero-mobile-img">
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- SaaS Core Capabilities Strip -->
-    <div class="stats-counter-strip" style="background: linear-gradient(90deg, #1e1b4b, #2e1065, #1e3a8a);">
-      <div class="stats-counter-container">
-        <div class="stat-counter-box">
-          <h3 style="color: #c084fc;">Multi-School</h3>
-          <p>Tenant Isolated Workspaces</p>
-        </div>
-        <div class="stat-counter-box">
-          <h3 style="color: #60a5fa;">30% Rule</h3>
-          <p>Enforced Split Payments</p>
-        </div>
-        <div class="stat-counter-box">
-          <h3 style="color: #4ade80;">Smart RFID</h3>
-          <p>Automated Attendance Engine</p>
-        </div>
-        <div class="stat-counter-box">
-          <h3 style="color: #facc15;">Digital Diary</h3>
-          <p>Homework 5 PM Review Lock</p>
-        </div>
-        <div class="stat-counter-box">
-          <h3 style="color: #38bdf8;">GPS Transit</h3>
-          <p>Waypoint Fleet Telemetry</p>
-        </div>
-        <div class="stat-counter-box">
-          <h3 style="color: #f472b6;">QR Passes</h3>
-          <p>Student & Staff Digital Cards</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Solutions Showcase Section -->
-    <section class="solutions-showcase-section" id="solutions">
-      <div class="section-title-centered">
-        <div class="section-pill-badge">Connected Ecosystem</div>
-        <h2 class="section-heading-lg">Engineered for Every Stakeholder in Modern Schooling</h2>
-        <p class="section-desc-sub">Grexotix School Management Platform bridges platform administrators, institutional leadership, faculty, parents, and students through seamless real-time coordination.</p>
-      </div>
-
-      <!-- Solution Nav Tabs -->
-      <div class="solutions-nav-tabs">
-        <button type="button" class="sol-tab-pill active" data-sol-tab="admin">
-          🏛️ School Administration & Finance
-        </button>
-        <button type="button" class="sol-tab-pill" data-sol-tab="academic">
-          📚 CBSE Academics & Report Cards
-        </button>
-        <button type="button" class="sol-tab-pill" data-sol-tab="parent">
-          👨‍👩‍👧‍👦 Parent Engagement & Mobile App
-        </button>
-        <button type="button" class="sol-tab-pill" data-sol-tab="safety">
-          🛡️ Campus Safety & Transport
-        </button>
-      </div>
-
-      <!-- Tab 1: Administration & Finance -->
-      <div class="solution-tab-pane active" id="sol-pane-admin">
-        <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem;">Complete Digital Command Center</h3>
-          <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
-            Eliminate paperwork and streamline complex operations. From online student admission registrations to automated fee reconciliations, Grexotix School Management Platform empowers administration with infallible audit records.
+    <!-- 3. QUICK PRODUCT INTRODUCTION & KEY BENEFITS -->
+    <section class="gx-intro-strip" id="about-section">
+      <div class="gx-container gx-intro-grid">
+        <div class="gx-intro-copy">
+          <span class="gx-kicker">About Grexio School Management</span>
+          <h2 class="gx-intro-title">One Centralized System for Daily Campus Operations</h2>
+          <p>
+            Grexio replaces fragmented registers and disconnected messaging with one authoritative database. Administrators manage admissions, fees, and timetables; teachers mark attendance and assign homework; parents follow every update across Web and Android.
           </p>
-
-          <div class="solution-feature-list">
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">💳</div>
-              <div>
-                <h4>Automated Multi-Head Fee Cashier</h4>
-                <p>Tuition, smart-class, lab, bus, and meals billing with auto-generated official receipts bearing verified school crests & cashier seals.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">👤</div>
-              <div>
-                <h4>Student 360 Information System (SIS)</h4>
-                <p>Complete academic profiles, emergency contacts, medical records, blood groups, and behavioral remarks at a glance.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">🔒</div>
-              <div>
-                <h4>Role-Based Access Control</h4>
-                <p>Separate security views and privileges for Platform Admin, School Super Admin, Grade Mentors, Cashiers, and Parents.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 2rem;">
-            <button type="button" class="btn btn-primary" onclick="HomeModule.launchERP('fees')">Explore Fee Cashier &rarr;</button>
-          </div>
         </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: var(--radius-xl); padding: 1.5rem; box-shadow: var(--shadow-lg);">
-          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-            <span>School Fee Cashier Terminal</span>
-            <span class="badge badge-present">Online Mode</span>
-          </div>
-          <div style="padding: 1rem; background: var(--bg-subtle); border-radius: var(--radius-md); margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 700; margin-bottom: 0.4rem;">
-              <span>Student: Aarav Sharma</span>
-              <span style="color: #16a34a;">Status: Cleared</span>
-            </div>
-            <div style="font-size: 0.75rem; color: var(--text-muted);">Receipt #GRX-2026-089 • Grade 10-A • Term II Fees</div>
-            <div style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary); margin-top: 0.5rem;">₹ 28,000.00</div>
-          </div>
-          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5;">
-            Includes Tuition (₹ 18,000), Science Lab (₹ 4,000), Smart Learning (₹ 2,000), Examination Fee (₹ 2,000), Sports & Library (₹ 2,000). Official signed receipt ready for instant print.
-          </div>
-          <button type="button" class="btn btn-sm btn-outline" onclick="HomeModule.launchERP('fees')" style="margin-top: 1rem; width: 100%;">View Ledger & Print Sample Receipt</button>
-        </div>
-      </div>
-
-      <!-- Tab 2: CBSE Academics -->
-      <div class="solution-tab-pane" id="sol-pane-academic">
-        <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem;">Excellence in CBSE Curriculum & Evaluation</h3>
-          <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
-            Fully configured for CBSE Continuous & Comprehensive Evaluation (CCE). Calculate scholastic grades, generate term report cards with auto-computation of percentiles and CGPA, and dynamically manage master class timetables.
-          </p>
-
-          <div class="solution-feature-list">
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">📊</div>
-              <div>
-                <h4>Official CBSE Report Cards</h4>
-                <p>Term I, Mid-Term, and Pre-Board report cards featuring theory, practicals, internal assessment, co-scholastic grading, and digital principal seal.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">⏰</div>
-              <div>
-                <h4>Intelligent Timetable & Substitution Engine</h4>
-                <p>Drag-and-drop weekly timetable matrix with 1-click substitute teacher assignment when staff take leave.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">📈</div>
-              <div>
-                <h4>Class Performance Analytics</h4>
-                <p>Subject-wise averages, topper highlights, and progress tracking across all academic sections.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 2rem;">
-            <button type="button" class="btn btn-primary" onclick="HomeModule.launchERP('exams')">Explore CBSE Exam Engine &rarr;</button>
-          </div>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: var(--radius-xl); padding: 1.5rem; box-shadow: var(--shadow-lg);">
-          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-            <span>CBSE Academic Performance</span>
-            <span class="badge badge-info">Grade 10-A</span>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-bottom: 1rem;">
-            <div style="background: var(--bg-subtle); padding: 0.75rem; border-radius: var(--radius-sm); text-align: center;">
-              <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">MATHEMATICS</div>
-              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">94 / 100</div>
-              <div style="font-size: 0.7rem; color: #16a34a; font-weight: 700;">Grade A1</div>
-            </div>
-            <div style="background: var(--bg-subtle); padding: 0.75rem; border-radius: var(--radius-sm); text-align: center;">
-              <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">SCIENCE</div>
-              <div style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">91 / 100</div>
-              <div style="font-size: 0.7rem; color: #16a34a; font-weight: 700;">Grade A1</div>
-            </div>
-          </div>
-          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5;">
-            Automatic calculation of 8-point grading scale (A1 to E), scholastic remarks, and downloadable PDF report card with school crest and official signatures.
-          </div>
-          <button type="button" class="btn btn-sm btn-outline" onclick="HomeModule.launchERP('exams')" style="margin-top: 1rem; width: 100%;">View Report Card Template</button>
-        </div>
-      </div>
-
-      <!-- Tab 3: Parent Engagement -->
-      <div class="solution-tab-pane" id="sol-pane-parent">
-        <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem;">Transparent Parent Partnership</h3>
-          <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
-            Keep parents intimately connected with their child's academic journey. Whether via the native PWA mobile app, SMS gateway, or automated WhatsApp broadcasts, notifications arrive in seconds.
-          </p>
-
-          <div class="solution-feature-list">
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">💬</div>
-              <div>
-                <h4>Official WhatsApp Broadcast Integration</h4>
-                <p>Automated dispatch of daily attendance confirmations, fee payment reminders, exam date sheets, and emergency holiday alerts.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">📱</div>
-              <div>
-                <h4>Installable Parent Mobile App (PWA)</h4>
-                <p>Zero friction: Works instantly on any smartphone with native offline caching, bottom navigation, and home screen installation.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">📢</div>
-              <div>
-                <h4>Real-Time Circulars & Advisory</h4>
-                <p>Digital notice board categorizing academic, transport, and sports advisories with push notifications.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 2rem; display: flex; gap: 1rem;">
-            <button type="button" class="btn btn-primary" onclick="HomeModule.setDeviceMode('mobile')">Preview Mobile App &rarr;</button>
-            <button type="button" class="btn btn-secondary" onclick="HomeModule.launchERP('communication')">Open WhatsApp Module</button>
-          </div>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: var(--radius-xl); padding: 1.5rem; box-shadow: var(--shadow-lg);">
-          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-            <span>Parent Mobile Experience</span>
-            <span class="badge badge-present">WhatsApp Ready</span>
-          </div>
-          <div style="padding: 1rem; background: #eef2ff; border-radius: var(--radius-md); border-left: 4px solid #2563eb; margin-bottom: 1rem;">
-            <div style="font-weight: 700; font-size: 0.82rem; color: #1e3a8a;">*GREXOTIX SMART CAMPUS GATE*</div>
-            <div style="font-size: 0.75rem; color: #1e293b; margin-top: 0.3rem; line-height: 1.4;">
-              Dear Parent, your ward <strong>Aarav Sharma</strong> (10-A) has safely arrived at campus today at 08:24 AM via Smart RFID Gate 1.
-            </div>
-          </div>
-          <div style="font-size: 0.78rem; color: var(--text-secondary); line-height: 1.5;">
-            Over 99.2% of registered school parents actively monitor attendance and settle fees through the mobile interface.
-          </div>
-          <button type="button" class="btn btn-sm btn-outline" onclick="HomeModule.setDeviceMode('mobile')" style="margin-top: 1rem; width: 100%;">Test Drive Native Mobile View</button>
-        </div>
-      </div>
-
-      <!-- Tab 4: Campus Safety & Transport -->
-      <div class="solution-tab-pane" id="sol-pane-safety">
-        <div>
-          <h3 style="font-size: 1.8rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem;">Uncompromised Student Safety & Fleet Transit</h3>
-          <p style="color: var(--text-secondary); line-height: 1.6; margin-bottom: 1.5rem;">
-            Ensuring daily student safety demands precision technology. Grexotix School Management Platform deploys RFID campus turnstiles, 500m proximity geofencing, and live GPS bus tracking for complete operational security.
-          </p>
-
-          <div class="solution-feature-list">
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">🛡️</div>
-              <div>
-                <h4>Smart RFID Gate Punch & Biometrics</h4>
-                <p>Instant attendance logging upon campus entry with immediate automated absentee alerts triggered on schedule.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">🚌</div>
-              <div>
-                <h4>Live School Fleet GPS Tracking</h4>
-                <p>Real-time vehicle telemetry across all school transit routes with estimated arrival times at designated student stops.</p>
-              </div>
-            </div>
-            <div class="sol-feature-item">
-              <div class="sol-feature-icon">🚨</div>
-              <div>
-                <h4>Instant Emergency Broadcast</h4>
-                <p>One-touch multi-channel notifications for severe weather advisories, sudden campus closures, or route detours.</p>
-              </div>
-            </div>
-          </div>
-
-          <div style="margin-top: 2rem;">
-            <button type="button" class="btn btn-primary" onclick="HomeModule.launchERP('attendance')">Open Attendance Gateway &rarr;</button>
-          </div>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-medium); border-radius: var(--radius-xl); padding: 1.5rem; box-shadow: var(--shadow-lg);">
-          <div style="font-weight: 800; font-size: 1rem; margin-bottom: 1rem; display: flex; justify-content: space-between; align-items: center;">
-            <span>Smart RFID Attendance Pulse</span>
-            <span class="badge badge-present">Gate 1 & 2 Live</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 0.65rem; margin-bottom: 1rem;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 0.5rem; background: var(--bg-subtle); border-radius: 4px;">
-              <span>Total Students Expected:</span>
-              <strong>1,280</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 0.5rem; background: var(--bg-subtle); border-radius: 4px;">
-              <span>Successfully Punched:</span>
-              <strong style="color: #16a34a;">1,234 (96.4%)</strong>
-            </div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; padding: 0.5rem; background: var(--bg-subtle); border-radius: 4px;">
-              <span>Absentee Alerts Queued:</span>
-              <strong style="color: #dc2626;">46 WhatsApp Sent</strong>
-            </div>
-          </div>
-          <button type="button" class="btn btn-sm btn-outline" onclick="HomeModule.launchERP('attendance')" style="width: 100%;">Inspect Real-Time Attendance Register</button>
+        <div class="gx-intro-pillars">
+          <div class="gx-pillar-item"><strong>12 Integrated Modules</strong><span>SIS, Attendance, Fees, Exams, Timetable &amp; Live Events</span></div>
+          <div class="gx-pillar-item"><strong>Strict Tenant Isolation</strong><span>Each registered school operates in its own isolated workspace</span></div>
+          <div class="gx-pillar-item"><strong>Web &amp; Android Sync</strong><span>Real-time role access for Admins, Teachers &amp; Parents</span></div>
         </div>
       </div>
     </section>
 
-    <!-- Interactive Live Sandbox / Playground Section -->
-    <section class="sandbox-playground-section" id="sandbox">
-      <div class="sandbox-container">
-        <div class="section-title-centered">
-          <div class="section-pill-badge">Live Interactive Playground</div>
-          <h2 class="section-heading-lg">Try Grexotix School Modules Live</h2>
-          <p class="section-desc-sub">Experience the speed, accuracy, and elegance of Grexotix School Management Platform directly in your browser.</p>
+    <!-- 4. ROLE-WISE LOGIN / ACCESS SECTION -->
+    <section class="gx-section gx-access-section" id="access-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header">
+          <div>
+            <span class="gx-kicker">Direct Portal Access</span>
+            <h2 class="gx-section-title">Everything Your School Needs. In One Place.</h2>
+          </div>
+          <p class="gx-header-aside">
+            Select your role below to sign in securely to your school workspace or platform console.
+          </p>
         </div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 2rem;">
-          
-          <!-- Sandbox 1: Instant Fee Calculator -->
-          <div class="sandbox-card">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
-              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-                <span>💳</span> Instant Fee Calculator
-              </h3>
-              <span class="badge badge-info">Interactive</span>
+        <div class="gx-access-grid">
+          <div class="gx-access-card">
+            <div class="gx-access-icon indigo">
+              <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
             </div>
+            <h3>School Admin Login</h3>
+            <p>Manage student admissions, faculty, attendance registers, fee ledgers, timetables, and school events.</p>
+            <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('admin')">Login as School Admin</button>
+          </div>
 
-            <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.5rem;">
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Select Academic Grade</label>
-                <select id="calc-grade" class="form-select">
-                  <option value="10" selected>Grade 10 (Secondary CBSE)</option>
-                  <option value="9">Grade 9 (Secondary CBSE)</option>
-                  <option value="12">Grade 12 (Sr Secondary - Science/Comm)</option>
-                  <option value="11">Grade 11 (Sr Secondary - Science/Comm)</option>
-                  <option value="6">Middle School (Grades 6 - 8)</option>
-                  <option value="1">Primary School (Grades 1 - 5)</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Payment Frequency</label>
-                <select id="calc-term" class="form-select">
-                  <option value="1" selected>Term II (Single Term)</option>
-                  <option value="annual">Full Academic Year (5% Early Discount)</option>
-                </select>
-              </div>
-
-              <div style="display: flex; gap: 1.25rem; font-size: 0.82rem; font-weight: 600;">
-                <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer;">
-                  <input type="checkbox" id="calc-transport" checked> Bus Transit
-                </label>
-                <label style="display: flex; align-items: center; gap: 0.4rem; cursor: pointer;">
-                  <input type="checkbox" id="calc-meals" checked> Campus Lunch
-                </label>
-              </div>
+          <div class="gx-access-card">
+            <div class="gx-access-icon green">
+              <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
             </div>
+            <h3>Teacher Login</h3>
+            <p>Mark daily class attendance, publish homework, view lecture schedules, and enter exam marks.</p>
+            <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('teacher')">Login as Teacher</button>
+          </div>
 
-            <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem; margin-bottom: 1rem;">
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.35rem; color: var(--text-secondary);">
-                <span>Tuition & Smart-Class:</span>
-                <strong id="calc-res-tuition" style="color: var(--text-primary);">₹ 28,000</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.35rem; color: var(--text-secondary);">
-                <span>School Bus Transport:</span>
-                <strong id="calc-res-transport" style="color: var(--text-primary);">₹ 6,500</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 0.5rem; color: var(--text-secondary);">
-                <span>Lab, Exam & Nutrition:</span>
-                <strong id="calc-res-other" style="color: var(--text-primary);">₹ 7,500</strong>
-              </div>
-              <div style="border-top: 1px solid var(--border-medium); padding-top: 0.5rem; display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 0.9rem; font-weight: 800;">Estimated Settlement:</span>
-                <span id="calc-res-total" style="font-size: 1.35rem; font-weight: 800; color: var(--primary);">₹ 42,000</span>
-              </div>
+          <div class="gx-access-card">
+            <div class="gx-access-icon amber">
+              <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             </div>
+            <h3>Parent Login</h3>
+            <p>Track your child's attendance, fee receipts, assigned homework, report cards, and live school events.</p>
+            <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('parent')">Login as Parent</button>
+          </div>
 
-            <button type="button" class="btn btn-primary btn-block" onclick="HomeModule.launchERP('fees')">
-              Open Full Cashier & Generate Receipt &rarr;
+          <div class="gx-access-card">
+            <div class="gx-access-icon slate">
+              <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+            </div>
+            <h3>App Admin Login</h3>
+            <p>Platform governance console for approving school registrations, trials, and multi-tenant operations.</p>
+            <button type="button" class="gx-btn gx-btn-outline" onclick="window.AuthUI.showPlatformLoginModal()">Open App Admin</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. IMPORTANT PRODUCT FEATURES (12 Implemented Modules) -->
+    <section class="gx-section gx-section-tint" id="features-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header">
+          <div>
+            <span class="gx-kicker">Core Capabilities</span>
+            <h2 class="gx-section-title">Built for Daily School Operations</h2>
+          </div>
+          <p class="gx-header-aside">
+            Twelve integrated modules running on one authoritative school database.
+          </p>
+        </div>
+
+        <div class="gx-feat12-grid">
+          <div class="gx-feat12-item"><span class="gx-feat12-num">01</span><h3>Student Management</h3><p>Centralized SIS with exact class/section placement, guardian linking, 360° profiles, and CSV import.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">02</span><h3>Teacher Management</h3><p>Faculty directory, secure credential management, and class/section/subject assignments.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">03</span><h3>Smart Attendance</h3><p>Daily class roll call supporting Present, Absent, Late, and Excused with parent visibility.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">04</span><h3>Fee Management</h3><p>Term fee structures, student ledgers, partial/full payments, and official fee receipts.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">05</span><h3>Timetable Management</h3><p>Weekly class and section period schedules with teacher allocation and substitutions.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">06</span><h3>Homework Management</h3><p>Subject homework publishing per class and section with scheduled parent dispatch.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">07</span><h3>Exams and Results</h3><p>Exam term setup, subject marks entry, grade calculation, and student report cards.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">08</span><h3>Parent Communication</h3><p>Direct school circulars, WhatsApp/SMS alerts, and leave request workflows.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">09</span><h3>Events and Live Events</h3><p>School event scheduling with YouTube Live embedding and direct WebRTC camera streaming.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">10</span><h3>School Reports</h3><p>Enrollment summaries, attendance analytics, fee collection status, and event viewer logs.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">11</span><h3>Bus Tracking</h3><p>School bus routes, driver assignments, pickup stops, and campus transit monitoring.</p></div>
+          <div class="gx-feat12-item"><span class="gx-feat12-num">12</span><h3>Notifications</h3><p>Role-targeted announcements, absence alerts, fee reminders, and event updates.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. WEB APP AND MOBILE APP DASHBOARD PREVIEWS (Near the Top) -->
+    <section class="gx-section gx-preview-section" id="preview-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header gx-preview-header">
+          <div>
+            <span class="gx-kicker">Product Dashboard Previews</span>
+            <h2 class="gx-section-title">Explore the Grexio Experience</h2>
+          </div>
+          <p class="gx-header-aside">
+            Switch between School Admin, Teacher, and Parent roles to inspect the actual Web App and Mobile App interfaces.
+          </p>
+        </div>
+
+        <div class="gx-preview-controls">
+          <div class="gx-role-tabs" role="tablist" aria-label="Select Dashboard Role">
+            <button type="button" class="gx-role-tab active" data-preview-role="admin" role="tab" aria-selected="true" onclick="PreviewShowcase.setRole('admin')">
+              <span class="gx-role-dot gx-role-dot-admin"></span>
+              School Admin
+            </button>
+            <button type="button" class="gx-role-tab" data-preview-role="teacher" role="tab" aria-selected="false" onclick="PreviewShowcase.setRole('teacher')">
+              <span class="gx-role-dot gx-role-dot-teacher"></span>
+              Teacher
+            </button>
+            <button type="button" class="gx-role-tab" data-preview-role="parent" role="tab" aria-selected="false" onclick="PreviewShowcase.setRole('parent')">
+              <span class="gx-role-dot gx-role-dot-parent"></span>
+              Parent
             </button>
           </div>
 
-          <!-- Sandbox 2: WhatsApp Live Composer -->
-          <div class="sandbox-card">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
-              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-                <span>💬</span> WhatsApp Broadcast Live
-              </h3>
-              <span class="badge badge-present">WhatsApp API</span>
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 0.85rem; margin-bottom: 1.25rem;">
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Student Ward Name</label>
-                <input type="text" id="wa-sim-student" class="form-control" value="Aarav Sharma" placeholder="Student name...">
-              </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Broadcast Template</label>
-                <select id="wa-sim-type" class="form-select">
-                  <option value="attendance" selected>Morning RFID Punch Attendance</option>
-                  <option value="fee">Tuition Fee Paid & Receipt Generated</option>
-                  <option value="transport">Bus Transit Departure & Live GPS</option>
-                  <option value="exam">Pre-Board Examination Schedule</option>
-                </select>
-              </div>
-
-              <div>
-                <label class="form-label" style="font-size: 0.78rem;">Bus Route / Transit Stop</label>
-                <input type="text" id="wa-sim-bus" class="form-control" value="Route #4 (Central Campus)">
-              </div>
-            </div>
-
-            <!-- WhatsApp Message Bubble Preview -->
-            <div style="background: #e2f7cb; border-radius: var(--radius-md); padding: 1rem; border: 1px solid #b2df8a; margin-bottom: 1rem; position: relative;">
-              <div style="font-size: 0.7rem; color: #075e54; font-weight: 800; margin-bottom: 0.35rem; display: flex; justify-content: space-between;">
-                <span>GREXOTIX SMART CAMPUS</span>
-                <span>08:25 AM ✓✓</span>
-              </div>
-              <div id="wa-sim-preview" style="font-size: 0.78rem; color: #111; line-height: 1.45;">
-                <!-- Dynamically populated by home.js -->
-              </div>
-            </div>
-
-            <button type="button" class="btn btn-secondary btn-block" onclick="HomeModule.launchERP('communication')">
-              Open WhatsApp Gateway & Notices &rarr;
+          <div class="gx-device-tabs" role="group" aria-label="Select Device View">
+            <button type="button" class="gx-device-tab active" data-preview-device="web" onclick="PreviewShowcase.setDevice('web')">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+              Web App
+            </button>
+            <button type="button" class="gx-device-tab" data-preview-device="mobile" onclick="PreviewShowcase.setDevice('mobile')">
+              <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+              Mobile App
             </button>
           </div>
+        </div>
 
-          <!-- Sandbox 3: CBSE Grade & CGPA Simulator -->
-          <div class="sandbox-card">
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem;">
-              <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-primary); display: flex; align-items: center; gap: 0.5rem;">
-                <span>📊</span> CBSE Grade & CGPA
-              </h3>
-              <span class="badge badge-info">CCE Grading</span>
-            </div>
+        <div id="gx-preview-stage" class="gx-preview-stage"></div>
 
-            <div style="display: flex; flex-direction: column; gap: 1rem; margin-bottom: 1.25rem;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem;">
-                  <span>Mathematics (Theory + Practicals)</span>
-                  <span id="grade-val-math" style="color: var(--primary);">92 / 100</span>
-                </div>
-                <input type="range" id="grade-sim-math" min="30" max="100" value="92" style="width: 100%;">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem;">
-                  <span>Science (Physics, Chem, Bio)</span>
-                  <span id="grade-val-science" style="color: var(--primary);">88 / 100</span>
-                </div>
-                <input type="range" id="grade-sim-science" min="30" max="100" value="88" style="width: 100%;">
-              </div>
-
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.25rem;">
-                  <span>English Communicative</span>
-                  <span id="grade-val-english" style="color: var(--primary);">95 / 100</span>
-                </div>
-                <input type="range" id="grade-sim-english" min="30" max="100" value="95" style="width: 100%;">
-              </div>
-            </div>
-
-            <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); padding: 1rem; display: flex; align-items: center; justify-content: space-around; margin-bottom: 1rem; text-align: center;">
-              <div>
-                <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">AVERAGE</div>
-                <div id="grade-sim-avg" style="font-size: 1.4rem; font-weight: 800; color: var(--text-primary);">92%</div>
-              </div>
-              <div style="border-left: 1px solid var(--border-subtle); padding-left: 1rem;">
-                <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">CBSE GRADE</div>
-                <div id="grade-sim-badge" class="badge badge-present" style="font-size: 0.85rem; font-weight: 800; margin-top: 0.2rem;">Grade A1</div>
-              </div>
-              <div style="border-left: 1px solid var(--border-subtle); padding-left: 1rem;">
-                <div style="font-size: 0.7rem; color: var(--text-muted); font-weight: 700;">SCORE</div>
-                <div id="grade-sim-gpa" style="font-size: 1.1rem; font-weight: 800; color: var(--primary); margin-top: 0.2rem;">CGPA: 10.0</div>
-              </div>
-            </div>
-
-            <button type="button" class="btn btn-primary btn-block" onclick="HomeModule.launchERP('exams')">
-              Generate Official CBSE Report Card &rarr;
-            </button>
+        <div class="gx-preview-disclaimer">
+          <span>Read-only product preview showing the Grexio School Management Web and Mobile dashboards.</span>
+          <div class="gx-preview-cta-inline">
+            <button type="button" class="gx-btn gx-btn-outline" onclick="window.AuthUI.showLoginModal('admin')">Sign In</button>
+            <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('register')">Register Your School</button>
           </div>
-
         </div>
       </div>
     </section>
 
-    <!-- Multi-School Architecture & Tenant Isolation Section -->
-    <section class="solutions-showcase-section" id="architecture" style="padding-top: 2rem;">
-      <div class="section-title-centered">
-        <div class="section-pill-badge">Multi-Tenant Architecture</div>
-        <h2 class="section-heading-lg">Engineered for Multi-School Scale & Complete Data Isolation</h2>
-        <p class="section-desc-sub">Grexotix School Management Platform is architected from the ground up to support multiple independent educational institutions on a secure, unified SaaS foundation.</p>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.75rem;">
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.75rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-50); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1.25rem;">
-            🏛️
+    <!-- 7. HOW GREXIO WORKS -->
+    <section class="gx-section" id="how-it-works-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header">
+          <div>
+            <span class="gx-kicker">Onboarding Process</span>
+            <h2 class="gx-section-title">Go Digital in Four Steps</h2>
           </div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text-primary);">Independent School Workspaces</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-            Each onboarded school operates in its own isolated environment with dedicated academic years, custom classes, custom fee schedules, and independent institutional branding.
-          </p>
         </div>
 
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.75rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-50); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1.25rem;">
-            🔒
+        <div class="gx-timeline">
+          <div class="gx-timeline-step">
+            <div class="gx-timeline-dot">01</div>
+            <h3>Register your school.</h3>
+            <p>Create your isolated school workspace and start your 7-day free trial.</p>
           </div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text-primary);">Server-Side Tenant Isolation</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-            Zero data leakage. Every API request and query is bound to the authenticated school identity. One school's administrators, teachers, or parents can never view another school's records.
-          </p>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.75rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-50); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1.25rem;">
-            👥
+          <div class="gx-timeline-step">
+            <div class="gx-timeline-dot">02</div>
+            <h3>Set up school information.</h3>
+            <p>Configure your school profile, logo, standards, sections, and fee structures.</p>
           </div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text-primary);">Strict Role Governance</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-            Clear operational boundaries between Grexotix Platform Admins (school review & activation), School Super Admins (institutional control), Teaching Faculty, and Parents.
-          </p>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.75rem;">
-          <div style="width: 48px; height: 48px; border-radius: 12px; background: var(--primary-50); color: var(--primary); display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 1.25rem;">
-            📱
+          <div class="gx-timeline-step">
+            <div class="gx-timeline-dot">03</div>
+            <h3>Add teachers and students.</h3>
+            <p>Enroll students manually or via CSV/Excel import and assign faculty classes.</p>
           </div>
-          <h3 style="font-size: 1.15rem; font-weight: 800; margin-bottom: 0.5rem; color: var(--text-primary);">Cross-Platform Ecosystem</h3>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.6;">
-            Consistent, responsive experience across responsive Desktop WebApp, native Android APK, and iOS with synchronized real-time RFID and GPS tracking.
-          </p>
+          <div class="gx-timeline-step">
+            <div class="gx-timeline-dot">04</div>
+            <h3>Start managing your school.</h3>
+            <p>Run attendance, fees, homework, and live events across Web and Android.</p>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- Guided School Onboarding Section -->
-    <section class="solutions-showcase-section" id="onboarding" style="padding-top: 1rem;">
-      <div class="section-title-centered">
-        <div class="section-pill-badge">Seamless Onboarding</div>
-        <h2 class="section-heading-lg">Four Simple Steps to Modernize Your School</h2>
-        <p class="section-desc-sub">Empowering educational institutions of any scale to transition from paper registers to enterprise cloud management in minutes.</p>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; margin-bottom: 2.5rem;">
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; border-top: 4px solid var(--primary);">
-          <div style="font-size: 0.8rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">STEP 1</div>
-          <h4 style="font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">Register Your School</h4>
-          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
-            Submit official school details, contact numbers, campus size, and authorized representative credentials via our self-service form.
+    <!-- 8. BENEFITS FOR ADMINISTRATORS, TEACHERS & PARENTS -->
+    <section class="gx-section gx-section-tint" id="solutions-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header">
+          <div>
+            <span class="gx-kicker">Who Uses Grexio</span>
+            <h2 class="gx-section-title">Tailored Benefits for Every Role</h2>
+          </div>
+          <p class="gx-header-aside">
+            Strict role-based permissions ensure every user sees only the tools and records meant for them.
           </p>
         </div>
 
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; border-top: 4px solid #7928ca;">
-          <div style="font-size: 0.8rem; font-weight: 800; color: #7928ca; margin-bottom: 0.5rem;">STEP 2</div>
-          <h4 style="font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">Fast Platform Review</h4>
-          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
-            Authorized Grexotix Platform Administrators inspect registration requests and verify legitimate school institutional credentials.
-          </p>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; border-top: 4px solid #16a34a;">
-          <div style="font-size: 0.8rem; font-weight: 800; color: #16a34a; margin-bottom: 0.5rem;">STEP 3</div>
-          <h4 style="font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">Workspace Provisioning</h4>
-          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
-            Upon approval, an isolated workspace is instantly provisioned. The school representative receives immediate activation credentials.
-          </p>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; border-top: 4px solid #f59e0b;">
-          <div style="font-size: 0.8rem; font-weight: 800; color: #f59e0b; margin-bottom: 0.5rem;">STEP 4</div>
-          <h4 style="font-weight: 800; font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-primary);">Data Import & Go Live</h4>
-          <p style="font-size: 0.82rem; color: var(--text-secondary); line-height: 1.5;">
-            Configure academic year, create classes, enroll students, set up fee heads, and connect parents through web and mobile apps.
-          </p>
-        </div>
-      </div>
-
-      <div style="text-align: center; display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
-        <button type="button" class="btn btn-primary" onclick="PlatformModule.openRegistrationModal()" style="padding: 0.85rem 1.75rem; font-size: 1rem;">
-          🚀 Register Your School Now
-        </button>
-        <button type="button" class="btn btn-outline" onclick="PlatformModule.openStatusModal()" style="padding: 0.85rem 1.75rem; font-size: 1rem;">
-          🔍 Check Registration Status
-        </button>
-      </div>
-    </section>
-
-    <!-- Contact & Company Support Section -->
-    <section class="solutions-showcase-section" id="contact" style="padding-top: 1rem; padding-bottom: 3rem;">
-      <div class="section-title-centered">
-        <div class="section-pill-badge">Grexotix Support</div>
-        <h2 class="section-heading-lg">Enterprise Support & Advisory</h2>
-        <p class="section-desc-sub">Our dedicated deployment and engineering specialists assist educational institutions throughout registration and active management.</p>
-      </div>
-
-      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem;">
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center;">
-          <div style="font-size: 2rem; margin-bottom: 0.75rem;">✉️</div>
-          <h4 style="font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">Email Support</h4>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Official help desk & onboarding inquiries</p>
-          <a href="mailto:support@grexotix.com" style="color: var(--primary); font-weight: 700; text-decoration: none;">support@grexotix.com</a>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center;">
-          <div style="font-size: 2rem; margin-bottom: 0.75rem;">📞</div>
-          <h4 style="font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">Platform Helpline</h4>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Monday – Saturday, 8:00 AM – 7:00 PM IST</p>
-          <span style="color: var(--primary); font-weight: 700;">+91 80 4000 1234</span>
-        </div>
-
-        <div style="background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-lg); padding: 1.5rem; text-align: center;">
-          <div style="font-size: 2rem; margin-bottom: 0.75rem;">🏢</div>
-          <h4 style="font-weight: 800; color: var(--text-primary); margin-bottom: 0.35rem;">Technology Center</h4>
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem;">Product of Grexotix</p>
-          <span style="color: var(--text-secondary); font-size: 0.85rem;">Grexotix Technologies Pvt Ltd • Bengaluru HQ</span>
-        </div>
-      </div>
-    </section>
-
-    <!-- Home Footer -->
-    <footer class="home-footer">
-      <div class="footer-container">
-        <div class="footer-col" style="flex: 1.4;">
-          <div style="margin-bottom: 1rem;">
-            <!-- Official Grexotix Logo on Pure White Container -->
-            <div class="grexotix-logo-container" style="background: #ffffff; padding: 6px 14px; border-radius: 8px; display: inline-block; box-shadow: 0 2px 6px rgba(0,0,0,0.15);">
-              <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height: 38px; object-fit: contain;">
+        <div class="gx-roles-editorial">
+          <div class="gx-role-row">
+            <div class="gx-role-meta">
+              <span class="gx-role-index">ROLE 01</span>
+              <h3>School Administrators</h3>
             </div>
-            <div style="font-size: 1.05rem; font-weight: 800; color: #ffffff; margin-top: 0.5rem;">Grexotix School Management Platform</div>
-            <div style="font-size: 0.78rem; color: #c084fc; font-weight: 600;">Empowering Schools with Smart Management</div>
+            <p>Oversee student admissions, faculty assignments, fee ledgers, attendance registers, timetables, school branding, and live event broadcasts across your institution.</p>
           </div>
-          <p style="font-size: 0.82rem; line-height: 1.6; margin-bottom: 1rem; color: #cbd5e1;">
-            A professional multi-school SaaS platform delivering sovereign cloud workspaces for independent educational institutions. Streamline SIS, academics, smart attendance, fee cashiers, and parent engagement.
-          </p>
-          <div style="font-size: 0.78rem; color: #94a3b8;">
-            📍 Grexotix Technologies Pvt Ltd • Bengaluru & Global Deployment<br>
-            ✉️ Contact: support@grexotix.com | 📞 Helpline: +91 80 4000 1234
+          <div class="gx-role-row">
+            <div class="gx-role-meta">
+              <span class="gx-role-index">ROLE 02</span>
+              <h3>Teachers</h3>
+            </div>
+            <p>Mark daily attendance for assigned classes, publish homework, view class timetables, enter examination marks, and watch school broadcasts.</p>
           </div>
-        </div>
-
-        <div class="footer-col">
-          <h4>Platform Solutions</h4>
-          <div class="footer-links-list">
-            <a href="#" onclick="HomeModule.launchERP('dashboard'); return false;">Principal Command Center</a>
-            <a href="#" onclick="HomeModule.launchERP('students'); return false;">Student 360 Information (SIS)</a>
-            <a href="#" onclick="HomeModule.launchERP('attendance'); return false;">Smart RFID Attendance</a>
-            <a href="#" onclick="HomeModule.launchERP('fees'); return false;">Fee Cashier & Ledger</a>
-            <a href="#" onclick="HomeModule.launchERP('exams'); return false;">CBSE Report Cards & Grading</a>
-            <a href="#" onclick="HomeModule.launchERP('timetable'); return false;">Timetable Engine</a>
-            <a href="#" onclick="HomeModule.launchERP('transport'); return false;">Bus Fleet & GPS Geofence</a>
-          </div>
-        </div>
-
-        <div class="footer-col">
-          <h4>School Onboarding</h4>
-          <div class="footer-links-list">
-            <a href="#" onclick="PlatformModule.openRegistrationModal(); return false;" style="color: #c084fc; font-weight: 700;">Register Your School &rarr;</a>
-            <a href="#" onclick="PlatformModule.openStatusModal(); return false;">Track Application Status</a>
-            <a href="#onboarding">4-Step Onboarding Guide</a>
-            <a href="#architecture">Multi-Tenant Architecture</a>
-            <a href="#contact">Contact Support & Sales</a>
-          </div>
-        </div>
-
-        <div class="footer-col">
-          <h4>Access Portals</h4>
-          <div class="footer-links-list">
-            <a href="#" onclick="HomeModule.launchERP('parent-portal'); return false;">School Portal Login</a>
-            <a href="#" onclick="AuthUI.openModal('admin'); return false;">Platform Administrator Login</a>
-            <a href="#" class="pwa-install-trigger">Install PWA on Device</a>
-            <a href="#" onclick="HomeModule.setDeviceMode('mobile'); return false;">Mobile App Simulation</a>
-            <a href="#" onclick="window.scrollTo({top:0, behavior:'smooth'}); return false;">Return to Top ↑</a>
+          <div class="gx-role-row">
+            <div class="gx-role-meta">
+              <span class="gx-role-index">ROLE 03</span>
+              <h3>Parents</h3>
+            </div>
+            <p>Switch seamlessly between linked children to view attendance history, daily homework, fee balances, official circulars, bus routes, and live school events.</p>
           </div>
         </div>
       </div>
+    </section>
 
-      <div class="footer-bottom-strip">
+    <!-- 9. MOBILE APPLICATION & ANDROID ACCESS -->
+    <section class="gx-section gx-mobile-band" id="mobile-app-section">
+      <div class="gx-container gx-mobile-band-grid">
         <div>
-          © 2026 Grexotix School Management Platform. Product of Grexotix. All rights reserved.
+          <span class="gx-kicker">Android &amp; Mobile Web</span>
+          <h2 class="gx-section-title">Stay Connected Anywhere on Mobile</h2>
+          <p class="gx-lead-copy">
+            Grexio provides dedicated mobile experiences for School Admins, Teachers, and Parents — keeping attendance, homework, fee receipts, and live school events accessible from any smartphone.
+          </p>
+          <div class="gx-hero-actions" style="margin-top:1.5rem;">
+            <button type="button" class="gx-btn gx-btn-primary gx-btn-lg" onclick="HomeModule.setDeviceMode('mobile')">Open Mobile Web Preview</button>
+            <a href="/GrexotixSchoolManagement-v2.5.apk" class="gx-btn gx-btn-outline gx-btn-lg" download>Download Local Android APK</a>
+          </div>
         </div>
+        <div class="gx-mobile-band-card">
+          <h3>Mobile Capabilities</h3>
+          <ul>
+            <li>Role-isolated mobile dashboards for Admin, Teacher &amp; Parent</li>
+            <li>Instant attendance, homework, and circular notifications</li>
+            <li>Child switcher, fee summary, and digital student ID view</li>
+            <li>Live school event playback on mobile</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. FREQUENTLY ASKED QUESTIONS -->
+    <section class="gx-section gx-section-tint" id="faq-section">
+      <div class="gx-container">
+        <div class="gx-editorial-header">
+          <div>
+            <span class="gx-kicker">FAQ</span>
+            <h2 class="gx-section-title">Frequently Asked Questions</h2>
+          </div>
+        </div>
+        <div class="gx-faq-grid">
+          <div class="gx-faq-item">
+            <h3>How is each school's data kept separate?</h3>
+            <p>Every registered school receives a unique School ID and isolated tenant scope so students, teachers, fees, and events remain strictly separated.</p>
+          </div>
+          <div class="gx-faq-item">
+            <h3>Can parents access multiple children from one login?</h3>
+            <p>Yes. Parents linked to multiple students can switch between their children seamlessly while remaining isolated from other families.</p>
+          </div>
+          <div class="gx-faq-item">
+            <h3>How do Live Events work?</h3>
+            <p>School Admins can schedule events and stream via a validated YouTube Live URL or direct browser camera WebRTC broadcast to authorized audiences.</p>
+          </div>
+          <div class="gx-faq-item">
+            <h3>How do we start using Grexio?</h3>
+            <p>Click Register School to create your school workspace with a 7-day free trial, set up your classes, and add teachers and students.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. CONTACT / ENQUIRY SECTION -->
+    <section class="gx-section" id="contact-section">
+      <div class="gx-container gx-contact-grid">
+        <div class="gx-contact-info">
+          <span class="gx-kicker">Contact Us</span>
+          <h2 class="gx-section-title">Connect With Grexio School Management</h2>
+          <p class="gx-lead-copy">
+            Have questions about onboarding your institution, setting up live events, or configuring your workspace? Send us a message and our team will follow up.
+          </p>
+        </div>
+
+        <form class="gx-contact-form" id="gx-contact-form" onsubmit="HomeModule.submitContactForm(event)">
+          <h3>Send an Inquiry</h3>
+          <div class="gx-form-row">
+            <div class="form-group">
+              <label class="form-label" for="contact-name">Your Name *</label>
+              <input type="text" id="contact-name" class="form-control" placeholder="Full Name" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-email">Email Address *</label>
+              <input type="email" id="contact-email" class="form-control" placeholder="name@school.edu" required>
+            </div>
+          </div>
+          <div class="gx-form-row">
+            <div class="form-group">
+              <label class="form-label" for="contact-phone">Phone Number</label>
+              <input type="tel" id="contact-phone" class="form-control" placeholder="+91 98XXXXXXXX">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="contact-school">School Name</label>
+              <input type="text" id="contact-school" class="form-control" placeholder="Your Institution Name">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="contact-message">Message *</label>
+            <textarea id="contact-message" class="form-control" rows="4" placeholder="Tell us about your school and requirements..." required></textarea>
+          </div>
+          <div id="gx-contact-feedback" style="display:none;margin-bottom:0.85rem;padding:0.75rem;border-radius:8px;font-size:0.9rem;"></div>
+          <button type="submit" id="gx-contact-submit" class="gx-btn gx-btn-primary gx-btn-lg" style="width:100%;">Submit Inquiry</button>
+        </form>
+      </div>
+    </section>
+
+    <!-- 12. PROFESSIONAL FOOTER -->
+    <footer class="gx-footer">
+      <div class="gx-container gx-footer-grid">
+        <div class="gx-footer-brand">
+          <div style="display:flex;align-items:center;gap:0.75rem;margin-bottom:0.9rem;">
+            <img src="assets/grexotix_logo.png" alt="Grexio School Management" style="height:38px;background:#fff;padding:4px 8px;border-radius:6px;" onerror="this.src='assets/logo.png'">
+            <strong style="font-size:1.15rem;color:#fff;font-family:'Montserrat',sans-serif;">Grexio School Management</strong>
+          </div>
+          <p>
+            A unified multi-school digital platform bringing administration, teachers, parents, and students together across Web and Android.
+          </p>
+        </div>
+
         <div>
-          Powered by Grexotix Cloud Architecture • Multi-Tenant Enterprise Release
+          <h4>Quick Links</h4>
+          <ul>
+            <li><a href="#hero-section" onclick="HomeModule.scrollToSection('hero-section'); return false;">Home</a></li>
+            <li><a href="#access-section" onclick="HomeModule.scrollToSection('access-section'); return false;">Role Logins</a></li>
+            <li><a href="#preview-section" onclick="HomeModule.scrollToSection('preview-section'); return false;">Product Previews</a></li>
+            <li><a href="#contact-section" onclick="HomeModule.scrollToSection('contact-section'); return false;">Contact</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Platform Features</h4>
+          <ul>
+            <li><a href="#features-section" onclick="HomeModule.scrollToSection('features-section'); return false;">Student &amp; Teacher SIS</a></li>
+            <li><a href="#features-section" onclick="HomeModule.scrollToSection('features-section'); return false;">Attendance &amp; Fee Ledger</a></li>
+            <li><a href="#features-section" onclick="HomeModule.scrollToSection('features-section'); return false;">Timetable &amp; Homework</a></li>
+            <li><a href="#features-section" onclick="HomeModule.scrollToSection('features-section'); return false;">Exams &amp; Live Events</a></li>
+          </ul>
+        </div>
+
+        <div>
+          <h4>Access &amp; Onboarding</h4>
+          <ul>
+            <li><a href="/login" onclick="window.AuthUI.showLoginModal('admin'); return false;">School &amp; User Login</a></li>
+            <li><a href="/register" onclick="window.AuthUI.showLoginModal('register'); return false;">Register Your School</a></li>
+            <li><a href="#track" onclick="if(window.PlatformModule) window.PlatformModule.openStatusModal(); return false;">Track Registration</a></li>
+            <li><a href="/platform-admin" onclick="window.AuthUI.showPlatformLoginModal(); return false;">App Admin Console</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="gx-container gx-footer-bottom">
+        <div>&copy; 2026 Grexio School Management. Product of Grexio. All rights reserved.</div>
+        <div style="display:flex;gap:1.5rem;">
+          <a href="#privacy" onclick="HomeModule.openLegalModal('privacy'); return false;">Privacy Policy</a>
+          <a href="#terms" onclick="HomeModule.openLegalModal('terms'); return false;">Terms &amp; Conditions</a>
         </div>
       </div>
     </footer>
-  </div>
-
-  <!-- ==============================================
-       MOBILE DEVICE SIMULATOR OVERLAY (Native App)
-       ============================================== -->
-  <div class="mobile-device-simulator-overlay" id="mobile-device-simulator">
-    <div class="mobile-phone-hardware-shell">
-      <!-- Dynamic Notch Island -->
-      <div class="phone-notch-island">
-        <div class="notch-camera-lens"></div>
-      </div>
-
-      <!-- Native Mobile App Screen Container -->
-      <div class="mobile-app-shell">
-        <!-- Top Mobile App Bar -->
-        <div class="mobile-app-header">
-          <div class="mobile-header-brand">
-            <div class="grexotix-logo-container sm" style="background:#ffffff; border:1px solid #e2e8f0; padding:2px 6px; border-radius:6px; display:inline-flex;">
-              <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:26px; object-fit:contain;">
-            </div>
-            <div>
-              <div class="mobile-header-title">Grexotix School Platform</div>
-              <div class="mobile-header-sub">Empowering Schools with Smart Management</div>
-            </div>
-          </div>
-          <div class="mobile-header-actions" style="display:flex; align-items:center; gap:8px;">
-            <button type="button" class="btn btn-sm btn-primary" onclick="window.AuthUI.showLoginModal()" style="font-size:0.75rem; padding:0.25rem 0.65rem; background:linear-gradient(135deg, #7c3aed, #5b21b6); border:none; font-weight:700; border-radius:6px; color:#fff;">
-              🔑 Login
-            </button>
-            <button type="button" class="icon-action-btn" title="Close Mobile Preview" onclick="HomeModule.closeMobileSimulator()" style="width: 32px; height: 32px; border-radius: 50%;">
-              ✕
-            </button>
-          </div>
-        </div>
-
-        <!-- Scrollable Screen Content -->
-        <div class="mobile-app-scroll">
-          <!-- Install PWA Notification Card -->
-          <div class="mobile-pwa-install-card">
-            <div class="pwa-text">
-              <h5>Rex SSS Mobile App</h5>
-              <p>Install on home screen for instant alerts</p>
-            </div>
-            <button type="button" class="btn btn-sm btn-light pwa-install-trigger" style="font-size: 0.72rem; padding: 0.35rem 0.65rem; background: #fff; color: #1e3a8a; border: none; font-weight: 800;">
-              Install
-            </button>
-          </div>
-
-          <!-- Student Digital ID Card Preview -->
-          <div style="background: linear-gradient(135deg, #1e3a8a, #0284c7); color: #fff; border-radius: var(--radius-md); padding: 1rem; box-shadow: var(--shadow-md);">
-            <div style="display: flex; justify-content: space-between; align-items: flex-start;">
-              <div>
-                <span style="font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.85;">Student ID Card</span>
-                <div style="font-size: 1.1rem; font-weight: 800; margin-top: 0.15rem;">Aarav Sharma</div>
-                <div style="font-size: 0.75rem; opacity: 0.9;">Roll #10A-01 • Class 10-A</div>
-              </div>
-              <span class="badge badge-present" style="background: #22c55e; color: #000; font-size: 0.65rem; font-weight: 800;">Active 2026</span>
-            </div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.85rem; padding-top: 0.75rem; border-top: 1px solid rgba(255,255,255,0.2); font-size: 0.72rem;">
-              <span>CBSE Affiliation: #1930000</span>
-              <span>Christus Rex, Ooty</span>
-            </div>
-          </div>
-
-          <!-- Quick Services Grid (8 Icons) -->
-          <div>
-            <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.65rem; letter-spacing: 0.04em;">
-              Quick Services
-            </div>
-            <div class="mobile-services-grid">
-              <div class="mobile-service-item" onclick="HomeModule.openMobileSheet('attendance')">
-                <div class="service-icon-circle" style="color: #16a34a;">📅</div>
-                <span class="service-label">Attendance</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.openMobileSheet('fees')">
-                <div class="service-icon-circle" style="color: #2563eb;">💳</div>
-                <span class="service-label">Fees Pay</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.launchERP('exams')">
-                <div class="service-icon-circle" style="color: #7c3aed;">📜</div>
-                <span class="service-label">Report Card</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.launchERP('timetable')">
-                <div class="service-icon-circle" style="color: #ea580c;">⏰</div>
-                <span class="service-label">Timetable</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.openMobileSheet('bus')">
-                <div class="service-icon-circle" style="color: #0284c7;">🚌</div>
-                <span class="service-label">Bus GPS</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.openMobileSheet('notices')">
-                <div class="service-icon-circle" style="color: #25d366;">💬</div>
-                <span class="service-label">WhatsApp</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.openMobileSheet('homework')">
-                <div class="service-icon-circle" style="color: #ec4899;">📝</div>
-                <span class="service-label">Homework</span>
-              </div>
-              <div class="mobile-service-item" onclick="HomeModule.launchERP('dashboard')">
-                <div class="service-icon-circle" style="color: #1e3a8a;">🏛️</div>
-                <span class="service-label">Full ERP</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Horizontal Card Slider (Daily Highlights) -->
-          <div>
-            <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.5rem; letter-spacing: 0.04em;">
-              Today's Live Updates
-            </div>
-            <div class="mobile-slider-wrapper">
-              <div class="mobile-slide-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                  <span style="font-size: 0.68rem; font-weight: 700; color: var(--primary);">SCHEDULED NOW</span>
-                  <span class="badge badge-present" style="font-size: 0.65rem;">Period 2</span>
-                </div>
-                <div style="font-weight: 800; font-size: 0.88rem;">Science & Physics Lab</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Mrs. Sunita Rao • Science Hall 1</div>
-              </div>
-
-              <div class="mobile-slide-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                  <span style="font-size: 0.68rem; font-weight: 700; color: #16a34a;">FEE CLEARED</span>
-                  <span class="badge badge-present" style="font-size: 0.65rem;">Paid</span>
-                </div>
-                <div style="font-weight: 800; font-size: 0.88rem;">Term II Tuition Settled</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Receipt #REX-2026-089 verified</div>
-              </div>
-
-              <div class="mobile-slide-card">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
-                  <span style="font-size: 0.68rem; font-weight: 700; color: #f59e0b;">CIRCULAR</span>
-                  <span class="badge badge-warning" style="font-size: 0.65rem;">New</span>
-                </div>
-                <div style="font-weight: 800; font-size: 0.88rem;">CBSE Pre-Board Schedule</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.2rem;">Class 10 datesheet published</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Recent Notices Stream -->
-          <div>
-            <div style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.65rem; letter-spacing: 0.04em;">
-              School Announcements
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 0.65rem;">
-              <div style="padding: 0.75rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); border-left: 3px solid var(--primary);">
-                <div style="font-weight: 700; font-size: 0.82rem;">Annual Sports Meet 2026</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.15rem;">Athletic trials begin this Friday on the upper fields.</div>
-              </div>
-              <div style="padding: 0.75rem; background: var(--bg-surface); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); border-left: 3px solid #16a34a;">
-                <div style="font-weight: 700; font-size: 0.82rem;">Admissions Open 2026-27</div>
-                <div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 0.15rem;">Prospectus now available for LKG to Grade 11.</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Floating WhatsApp FAB -->
-        <div class="mobile-fab-whatsapp" title="WhatsApp Enquiry" onclick="HomeModule.openMobileSheet('notices')">
-          <svg width="26" height="26" fill="currentColor" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.771-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.634.07-1.73-.383-1.228-.507-2.025-1.745-2.087-1.826-.062-.08-1.042-1.385-1.042-2.64 0-1.256.657-1.874.89-2.124.233-.25.508-.313.678-.313.17 0 .34.002.489.01.157.008.368-.06.576.438.214.512.73 1.782.794 1.912.064.13.107.283.021.453-.086.17-.129.276-.255.424-.127.148-.266.331-.38.444-.127.126-.26.262-.112.516.148.255.659 1.087 1.411 1.758.968.863 1.784 1.13 2.038 1.257.255.127.404.106.553-.064.15-.17.638-.743.808-.998.17-.255.34-.212.573-.127.234.085 1.487.701 1.742.828.255.128.425.191.488.297.064.106.064.617-.08 1.022z"/></svg>
-        </div>
-
-        <!-- Native Bottom Navigation Bar -->
-        <nav class="mobile-bottom-nav">
-          <button type="button" class="mobile-nav-tab active" data-tab="home">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-            <span>Home</span>
-          </button>
-          <button type="button" class="mobile-nav-tab" data-tab="attendance">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
-            <span>Attendance</span>
-          </button>
-          <button type="button" class="mobile-nav-tab" data-tab="fees">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
-            <span>Fees</span>
-          </button>
-          <button type="button" class="mobile-nav-tab" data-tab="notices">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-            <span>Notices</span>
-          </button>
-          <button type="button" class="mobile-nav-tab" data-tab="erp" style="color: var(--primary);">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-            <span>Open ERP</span>
-          </button>
-        </nav>
-
-        <!-- Pull-Up Bottom Sheet Modal -->
-        <div class="bottom-sheet-overlay" id="mobile-bottom-sheet">
-          <div class="bottom-sheet-modal">
-            <div class="bottom-sheet-drag-handle" onclick="HomeModule.closeMobileSheet()"></div>
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-              <h4 id="mobile-sheet-title" style="font-size: 1.1rem; font-weight: 800; margin: 0;">Details</h4>
-              <button type="button" class="btn btn-sm btn-secondary" onclick="HomeModule.closeMobileSheet()">✕</button>
-            </div>
-            <div id="mobile-sheet-content">
-              <!-- Dynamically populated -->
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Campus Tour Booking Modal -->
-  <div class="modal-overlay" id="home-tour-modal">
-    <div class="modal-dialog">
-      <div class="modal-header">
-        <h3 class="modal-title">Schedule a Campus Visit • Rex SSS</h3>
-        <button type="button" class="modal-close-btn" onclick="HomeModule.closeTourModal()">&times;</button>
-      </div>
-      <form id="home-tour-form">
-        <div class="modal-body">
-          <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 1.25rem;">
-            Experience the scenic campus of Rex Senior Secondary School at Christus Rex, Ootacamund. Meet our faculty mentors and tour our smart laboratories.
-          </p>
-
-          <div class="form-group">
-            <label class="form-label">Parent / Guardian Name *</label>
-            <input type="text" id="tour-parent-name" class="form-control" placeholder="e.g. Dr. Rajesh Sharma" required>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">WhatsApp Contact *</label>
-              <input type="tel" id="tour-phone" class="form-control" placeholder="+91 98100 12345" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Grade Applying For</label>
-              <select id="tour-grade" class="form-select">
-                <option value="Class 10" selected>Grade 10 (CBSE)</option>
-                <option value="Class 11 Science">Grade 11 (Science Stream)</option>
-                <option value="Class 11 Commerce">Grade 11 (Commerce Stream)</option>
-                <option value="Middle School">Middle School (Grades 6-8)</option>
-                <option value="Primary School">Primary School (Grades 1-5)</option>
-                <option value="LKG / UKG">Kindergarten (LKG/UKG)</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Preferred Date of Visit</label>
-            <input type="date" id="tour-date" class="form-control" value="2026-09-28">
-          </div>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" onclick="HomeModule.closeTourModal()">Cancel</button>
-          <button type="submit" class="btn btn-primary">Confirm Visit & Receive Confirmation</button>
-        </div>
-      </form>
-    </div>
   </div>
 
   <div class="app-container" style="display: none;">
@@ -1203,18 +578,14 @@
             <img src="assets/app_icon_512.png" alt="School Icon" style="width: 28px; height: 28px; object-fit: contain;">
           </div>
           <div class="school-card-details">
-            <div class="school-card-title" id="sidebar-school-name">Grexotix Cloud Workspace</div>
+            <div class="school-card-title" id="sidebar-school-name">Grexio Cloud Workspace</div>
             <div class="school-card-status">
               <span class="status-dot-pulse"></span>
               <span id="sidebar-school-badge">Tenant Active</span>
             </div>
           </div>
         </div>
-        <div style="margin-top: 0.75rem; display: flex; justify-content: space-between; align-items: center;">
-          <button class="btn btn-sm btn-secondary" id="reset-demo-btn" style="width: 100%; font-size: 0.72rem; padding: 0.35rem 0.5rem;" title="Reset demo modifications to baseline">
-            🔄 Reset Demo Data
-          </button>
-        </div>
+        <!-- Demo reset hidden in production tenant mode -->
       </div>
     </aside>
 
@@ -1238,6 +609,9 @@
           <!-- Academic Year Tag -->
           <button class="btn btn-sm btn-secondary" onclick="HomeModule.returnToHome()" style="font-size: 0.78rem; font-weight: 700; display: flex; align-items: center; gap: 0.35rem;" title="Return to Public Landing Page">
             🏠 Public Portal
+          </button>
+          <button class="btn btn-sm btn-outline" id="topbar-app-admin-btn" onclick="App.openPlatformConsole()" style="display: none; font-size: 0.78rem; font-weight: 700; align-items: center; gap: 0.35rem; background: #faf5ff; border: 1.5px solid #a855f7; color: #7e22ce;" title="Grexotix Platform & App Admin Console">
+            🛡️ App Admin
           </button>
           <div class="academic-badge">
             <span>📅 AY 2026-27</span>
@@ -1324,7 +698,7 @@
               </div>
               <div class="metric-info">
                 <div class="metric-title">Total Enrolled</div>
-                <div class="metric-value" id="stat-total-students">12</div>
+                <div class="metric-value" id="stat-total-students">0</div>
                 <div class="metric-trend trend-up">↑ 100% Active Scholars</div>
               </div>
             </div>
@@ -1481,11 +855,14 @@
             <div class="page-title-group">
               <h1 class="page-title">
                 <span>Student Information System</span>
-                <span class="badge badge-neutral" id="students-count-badge">12 Students</span>
+                <span class="badge badge-neutral" id="students-count-badge">0 Students</span>
               </h1>
               <p class="page-subtitle">Centralized scholar registry, guardian records, health notes, and 360° academic profiles.</p>
             </div>
             <div class="header-actions">
+              <button class="btn btn-outline" style="border: 1.5px solid var(--primary); color: var(--primary); font-weight: 700; margin-right: 0.5rem;" onclick="StudentsModule.openImportModal()">
+                📥 Bulk Import (CSV / Excel)
+              </button>
               <button class="btn btn-primary" onclick="StudentsModule.openEnrollModal()">
                 + Enroll New Student
               </button>
@@ -1501,10 +878,18 @@
 
               <select id="student-grade-filter" class="form-select" style="width: 140px;">
                 <option value="all">All Grades</option>
-                <option value="10">Grade 10</option>
-                <option value="9">Grade 9</option>
-                <option value="11">Grade 11</option>
-                <option value="12">Grade 12</option>
+                <option value="Grade 1">Grade 1</option>
+                <option value="Grade 2">Grade 2</option>
+                <option value="Grade 3">Grade 3</option>
+                <option value="Grade 4">Grade 4</option>
+                <option value="Grade 5">Grade 5</option>
+                <option value="Grade 6">Grade 6</option>
+                <option value="Grade 7">Grade 7</option>
+                <option value="Grade 8">Grade 8</option>
+                <option value="Grade 9">Grade 9</option>
+                <option value="Grade 10">Grade 10</option>
+                <option value="Grade 11">Grade 11</option>
+                <option value="Grade 12">Grade 12</option>
               </select>
 
               <select id="student-fee-filter" class="form-select" style="width: 150px;">
@@ -1557,9 +942,55 @@
             <div style="display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;">
               <div style="display: flex; align-items: center; gap: 0.5rem;">
                 <label class="form-label" style="margin: 0; font-weight: 700;">Class:</label>
-                <select id="att-class-select" class="form-select" style="width: 140px;">
+                <select id="att-class-select" class="form-select" style="min-width: 150px;">
+                  <option value="1-A">Grade 1-A</option>
+                  <option value="1-B">Grade 1-B</option>
+                  <option value="1-C">Grade 1-C</option>
+                  <option value="1-D">Grade 1-D</option>
+                  <option value="2-A">Grade 2-A</option>
+                  <option value="2-B">Grade 2-B</option>
+                  <option value="2-C">Grade 2-C</option>
+                  <option value="2-D">Grade 2-D</option>
+                  <option value="3-A">Grade 3-A</option>
+                  <option value="3-B">Grade 3-B</option>
+                  <option value="3-C">Grade 3-C</option>
+                  <option value="3-D">Grade 3-D</option>
+                  <option value="4-A">Grade 4-A</option>
+                  <option value="4-B">Grade 4-B</option>
+                  <option value="4-C">Grade 4-C</option>
+                  <option value="4-D">Grade 4-D</option>
+                  <option value="5-A">Grade 5-A</option>
+                  <option value="5-B">Grade 5-B</option>
+                  <option value="5-C">Grade 5-C</option>
+                  <option value="5-D">Grade 5-D</option>
+                  <option value="6-A">Grade 6-A</option>
+                  <option value="6-B">Grade 6-B</option>
+                  <option value="6-C">Grade 6-C</option>
+                  <option value="6-D">Grade 6-D</option>
+                  <option value="7-A">Grade 7-A</option>
+                  <option value="7-B">Grade 7-B</option>
+                  <option value="7-C">Grade 7-C</option>
+                  <option value="7-D">Grade 7-D</option>
+                  <option value="8-A">Grade 8-A</option>
+                  <option value="8-B">Grade 8-B</option>
+                  <option value="8-C">Grade 8-C</option>
+                  <option value="8-D">Grade 8-D</option>
+                  <option value="9-A">Grade 9-A</option>
+                  <option value="9-B">Grade 9-B</option>
+                  <option value="9-C">Grade 9-C</option>
+                  <option value="9-D">Grade 9-D</option>
                   <option value="10-A">Grade 10-A</option>
                   <option value="10-B">Grade 10-B</option>
+                  <option value="10-C">Grade 10-C</option>
+                  <option value="10-D">Grade 10-D</option>
+                  <option value="11-A">Grade 11-A</option>
+                  <option value="11-B">Grade 11-B</option>
+                  <option value="11-C">Grade 11-C</option>
+                  <option value="11-D">Grade 11-D</option>
+                  <option value="12-A">Grade 12-A</option>
+                  <option value="12-B">Grade 12-B</option>
+                  <option value="12-C">Grade 12-C</option>
+                  <option value="12-D">Grade 12-D</option>
                 </select>
               </div>
 
@@ -1612,25 +1043,25 @@
           <div class="fee-metric-row">
             <div class="card" style="padding: 1.25rem;">
               <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Total Annual Dues</div>
-              <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); margin: 0.2rem 0;" id="fee-total-billed">₹6,48,000</div>
-              <span style="font-size: 0.75rem; color: var(--text-secondary);">12 Registered Scholars</span>
+              <div style="font-size: 1.5rem; font-weight: 800; color: var(--text-primary); margin: 0.2rem 0;" id="fee-total-billed">₹0</div>
+              <span style="font-size: 0.75rem; color: var(--text-secondary);">0 Registered Scholars</span>
             </div>
 
             <div class="card" style="padding: 1.25rem;">
               <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Total Collected</div>
-              <div style="font-size: 1.5rem; font-weight: 800; color: var(--success); margin: 0.2rem 0;" id="fee-total-collected">₹5,73,000</div>
-              <span style="font-size: 0.75rem; color: var(--success); font-weight: 600;">88.4% Collection Rate</span>
+              <div style="font-size: 1.5rem; font-weight: 800; color: var(--success); margin: 0.2rem 0;" id="fee-total-collected">₹0</div>
+              <span style="font-size: 0.75rem; color: var(--success); font-weight: 600;">0.0% Collection Rate</span>
             </div>
 
             <div class="card" style="padding: 1.25rem;">
               <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Outstanding Balance</div>
-              <div style="font-size: 1.5rem; font-weight: 800; color: #dc2626; margin: 0.2rem 0;" id="fee-total-outstanding">₹75,000</div>
-              <span style="font-size: 0.75rem; color: #dc2626; font-weight: 600;">Pending Q2 Clearance</span>
+              <div style="font-size: 1.5rem; font-weight: 800; color: #dc2626; margin: 0.2rem 0;" id="fee-total-outstanding">₹0</div>
+              <span style="font-size: 0.75rem; color: #dc2626; font-weight: 600;">Clean Ledger</span>
             </div>
 
             <div class="card" style="padding: 1.25rem;">
               <div style="font-size: 0.75rem; color: var(--text-muted); font-weight: 700; text-transform: uppercase;">Pending Accounts</div>
-              <div style="font-size: 1.5rem; font-weight: 800; color: var(--warning); margin: 0.2rem 0;" id="fee-overdue-count">3 Accounts</div>
+              <div style="font-size: 1.5rem; font-weight: 800; color: var(--warning); margin: 0.2rem 0;" id="fee-overdue-count">0 Accounts</div>
               <span style="font-size: 0.75rem; color: var(--text-secondary);">WhatsApp Reminders Enabled</span>
             </div>
           </div>
@@ -1730,13 +1161,65 @@
             <div class="header-actions">
               <div style="display: flex; align-items: center; gap: 0.5rem;">
                 <label class="form-label" style="margin: 0; font-weight: 700;">Select Class:</label>
-                <select id="timetable-class-select" class="form-select" style="width: 140px;">
+                <select id="timetable-class-select" class="form-select" style="min-width: 150px;">
+                  <option value="1-A">Grade 1-A</option>
+                  <option value="1-B">Grade 1-B</option>
+                  <option value="1-C">Grade 1-C</option>
+                  <option value="1-D">Grade 1-D</option>
+                  <option value="2-A">Grade 2-A</option>
+                  <option value="2-B">Grade 2-B</option>
+                  <option value="2-C">Grade 2-C</option>
+                  <option value="2-D">Grade 2-D</option>
+                  <option value="3-A">Grade 3-A</option>
+                  <option value="3-B">Grade 3-B</option>
+                  <option value="3-C">Grade 3-C</option>
+                  <option value="3-D">Grade 3-D</option>
+                  <option value="4-A">Grade 4-A</option>
+                  <option value="4-B">Grade 4-B</option>
+                  <option value="4-C">Grade 4-C</option>
+                  <option value="4-D">Grade 4-D</option>
+                  <option value="5-A">Grade 5-A</option>
+                  <option value="5-B">Grade 5-B</option>
+                  <option value="5-C">Grade 5-C</option>
+                  <option value="5-D">Grade 5-D</option>
+                  <option value="6-A">Grade 6-A</option>
+                  <option value="6-B">Grade 6-B</option>
+                  <option value="6-C">Grade 6-C</option>
+                  <option value="6-D">Grade 6-D</option>
+                  <option value="7-A">Grade 7-A</option>
+                  <option value="7-B">Grade 7-B</option>
+                  <option value="7-C">Grade 7-C</option>
+                  <option value="7-D">Grade 7-D</option>
+                  <option value="8-A">Grade 8-A</option>
+                  <option value="8-B">Grade 8-B</option>
+                  <option value="8-C">Grade 8-C</option>
+                  <option value="8-D">Grade 8-D</option>
+                  <option value="9-A">Grade 9-A</option>
+                  <option value="9-B">Grade 9-B</option>
+                  <option value="9-C">Grade 9-C</option>
+                  <option value="9-D">Grade 9-D</option>
                   <option value="10-A">Grade 10-A</option>
                   <option value="10-B">Grade 10-B</option>
+                  <option value="10-C">Grade 10-C</option>
+                  <option value="10-D">Grade 10-D</option>
+                  <option value="11-A">Grade 11-A</option>
+                  <option value="11-B">Grade 11-B</option>
+                  <option value="11-C">Grade 11-C</option>
+                  <option value="11-D">Grade 11-D</option>
+                  <option value="12-A">Grade 12-A</option>
+                  <option value="12-B">Grade 12-B</option>
+                  <option value="12-C">Grade 12-C</option>
+                  <option value="12-D">Grade 12-D</option>
                 </select>
+                <button type="button" class="btn btn-primary" onclick="TimetableModule.openAddSlotModal()" style="display: flex; align-items: center; gap: 0.4rem; font-weight: 700; font-size: 0.85rem; padding: 0.55rem 1rem; border-radius: 8px;">
+                  <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                  <span>Add Period</span>
+                </button>
               </div>
             </div>
           </div>
+
+          <div id="timetable-modal-container"></div>
 
           <!-- Timetable Wrapper -->
           <div class="timetable-grid-wrapper" id="timetable-grid-content">
@@ -1771,38 +1254,86 @@
               </div>
             </div>
 
-            <!-- Right: WhatsApp Broadcast Simulator -->
+            <!-- Right: WhatsApp Broadcast & Rich Media Center -->
             <div>
-              <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem;">
-                📱 WhatsApp Broadcast Simulator
+              <h3 style="font-size: 1.1rem; font-weight: 800; color: var(--text-primary); margin-bottom: 1rem; display: flex; align-items: center; justify-content: space-between;">
+                <span>📱 WhatsApp Official Dispatch Hub</span>
+                <span class="badge" style="background: #128c7e; color: #fff; font-size: 0.72rem;">MDT Gateway Active</span>
               </h3>
 
               <div class="card" style="margin-bottom: 1.25rem; padding: 1.25rem;">
-                <div class="form-group">
-                  <label class="form-label" style="font-weight: 700;">Select WhatsApp Template:</label>
-                  <select id="wa-template-select" class="form-select">
-                    <option value="tpl-absent">Daily Absentee Alert</option>
-                    <option value="tpl-fee">Quarterly Fee Reminder</option>
-                    <option value="tpl-exam">Exam Report Card Published</option>
-                    <option value="tpl-bus">School Bus Delay Advisory</option>
-                  </select>
-                  <span id="wa-template-desc" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.25rem;">
-                    Category: Attendance • Automated Variable Injection Active
-                  </span>
+                <!-- Media Type Tabs -->
+                <label class="form-label" style="font-weight: 700; font-size: 0.8rem; margin-bottom: 6px; display: block;">Message Broadcast Format:</label>
+                <div class="wa-type-tabs">
+                  <button type="button" class="wa-type-btn active" id="wa-btn-type-text" onclick="CommunicationModule.setMediaType('text')">
+                    📝 Text / Template
+                  </button>
+                  <button type="button" class="wa-type-btn" id="wa-btn-type-image" onclick="CommunicationModule.setMediaType('image')">
+                    🖼️ Image
+                  </button>
+                  <button type="button" class="wa-type-btn" id="wa-btn-type-document" onclick="CommunicationModule.setMediaType('document')">
+                    📄 PDF Document
+                  </button>
+                  <button type="button" class="wa-type-btn" id="wa-btn-type-audio" onclick="CommunicationModule.setMediaType('audio')">
+                    🎙️ Voice Note
+                  </button>
                 </div>
 
-                <div class="form-group">
-                  <label class="form-label" style="font-weight: 700;">Recipient Audience:</label>
-                  <select id="wa-recipient-select" class="form-select">
-                    <option value="All Parents">All Enrolled Student Parents</option>
-                    <option value="Grade 10-A">Grade 10-A Parents Only</option>
-                    <option value="Fee Due Accounts">Parents with Outstanding Dues</option>
-                  </select>
+                <!-- Mode 1: Text / Template Controls -->
+                <div id="wa-control-text-mode" style="display: block;">
+                  <div class="form-group" style="margin-bottom: 0.75rem;">
+                    <label class="form-label" style="font-weight: 700;">Select WhatsApp Template:</label>
+                    <select id="wa-template-select" class="form-select">
+                      <option value="tpl-absent">Daily Absentee Alert (student_absent_notification)</option>
+                      <option value="tpl-fee">Quarterly Fee Reminder (school_fee_reminder)</option>
+                      <option value="tpl-exam">Exam Report Card Published (exam_results_announcement)</option>
+                      <option value="tpl-bus">School Bus Delay Advisory (fleet_delay_notification)</option>
+                    </select>
+                    <span id="wa-template-desc" style="font-size: 0.74rem; color: var(--text-muted); margin-top: 0.25rem; display: block;">
+                      DLT/Meta Verified Template • Automated Variable Merge Active
+                    </span>
+                  </div>
                 </div>
 
-                <button class="btn btn-success" style="width: 100%;" onclick="CommunicationModule.dispatchWhatsAppBroadcast()">
-                  🚀 Dispatch WhatsApp Broadcast
+                <!-- Mode 2: Rich Media Controls (Image / PDF / Voice Note) -->
+                <div id="wa-control-media-mode" style="display: none; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; margin-bottom: 12px;">
+                  <div class="form-group" style="margin-bottom: 8px;">
+                    <label class="form-label" id="wa-media-file-label" style="font-weight: 700; font-size: 0.82rem;">Select File to Attach:</label>
+                    <input type="file" id="wa-media-file-input" class="form-control" style="font-size: 0.8rem; padding: 6px;">
+                  </div>
+
+                  <!-- Quick Preset Samples -->
+                  <div style="margin-bottom: 8px;">
+                    <span style="font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase;">Quick Preset Attachments:</span>
+                    <div id="wa-preset-buttons-wrap" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;">
+                      <!-- Injected dynamically based on mediaType -->
+                    </div>
+                  </div>
+
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" id="wa-media-caption-label" style="font-weight: 700; font-size: 0.82rem;">Caption / Announcement Message:</label>
+                    <textarea id="wa-media-caption-input" class="form-control" rows="2" placeholder="Accompanying institutional circular message..." style="font-size: 0.84rem;"></textarea>
+                  </div>
+                </div>
+
+                <!-- Recipient Target -->
+                <div class="form-group" style="margin-bottom: 0.75rem;">
+                  <label class="form-label" style="font-weight: 700;">Recipient Audience / Number:</label>
+                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+                    <select id="wa-recipient-select" class="form-select">
+                      <option value="All Parents">All Enrolled Student Parents</option>
+                      <option value="Grade 10-A">Grade 10-A Parents Only</option>
+                      <option value="Fee Due Accounts">Parents with Outstanding Dues</option>
+                      <option value="CUSTOM_PHONE">Direct Mobile Number &rarr;</option>
+                    </select>
+                    <input type="tel" id="wa-custom-phone" class="form-control" placeholder="10-digit, e.g. 9080994702" maxlength="10" value="9080994702" style="font-family: monospace; font-weight: 600;">
+                  </div>
+                </div>
+
+                <button class="btn btn-success" id="btn-dispatch-wa" style="width: 100%; font-weight: 800; font-size: 0.95rem; padding: 0.75rem; background: #128c7e; border-color: #0d6e62; display: flex; align-items: center; justify-content: center; gap: 8px;" onclick="CommunicationModule.dispatchWhatsAppBroadcast()">
+                  <span>🚀</span> Dispatch WhatsApp Broadcast
                 </button>
+                <div id="wa-dispatch-feedback" style="display: none; margin-top: 8px; font-size: 0.75rem; padding: 8px; border-radius: 6px; text-align: center; font-weight: 700;"></div>
               </div>
 
               <!-- Realistic Phone Mockup -->
@@ -1812,7 +1343,7 @@
                     <img src="assets/logo.png" alt="Rex Logo" style="width: 36px; height: 36px; border-radius: 50%; background: #fff; padding: 2px; object-fit: contain;">
                     <div class="wa-header-info">
                       <h5>Rex SSS Ooty <span class="wa-verified-badge">✓</span></h5>
-                      <p>Rex Senior Secondary School • Official</p>
+                      <p>Grexio School Management • Official</p>
                     </div>
                   </div>
                   <div class="wa-chat-body" id="wa-sim-chat">
@@ -1835,6 +1366,13 @@
         <section id="transport-view" class="page-view">
           <div id="transport-view-content">
             <!-- Injected by transport.js TransportModule.renderAdminFleet() -->
+          </div>
+        </section>
+
+        <!-- 9B. SCHOOL LIVE EVENTS & YOUTUBE STREAMING VIEW -->
+        <section id="live-events-view" class="page-view">
+          <div id="live-events-view-content">
+            <!-- Injected by live-events.js LiveEventsModule.render() -->
           </div>
         </section>
 
@@ -2013,7 +1551,7 @@
         <button type="button" class="btn btn-sm reg-tab-btn active" data-tab="tab-basic" onclick="StudentsModule.switchRegTab('tab-basic')">
           1. Basic Info
         </button>
-        <button type="button" class="btn btn-sm reg-tab-btn" data-tab="tab-parent" onclick="StudentsModule.switchRegTab('tab-parent')">
+        <button type="button" class="btn btn-sm reg-tab-btn" data-tab="stu-tab-parent" onclick="StudentsModule.switchRegTab('stu-tab-parent')">
           2. Parent / Guardian
         </button>
         <button type="button" class="btn btn-sm reg-tab-btn" data-tab="tab-social" onclick="StudentsModule.switchRegTab('tab-social')">
@@ -2068,14 +1606,30 @@
               </div>
               <div class="form-group" style="flex: 1;">
                 <label class="form-label">Class / Grade *</label>
-                <select id="new-stu-class" class="form-select" required>
+                <select id="new-stu-class" class="form-select" required onchange="StudentsModule.updateSectionDropdown(this.value)">
                   <option value="">-- Select Class --</option>
+                  <option value="1">Grade 1</option>
+                  <option value="2">Grade 2</option>
+                  <option value="3">Grade 3</option>
+                  <option value="4">Grade 4</option>
+                  <option value="5">Grade 5</option>
+                  <option value="6">Grade 6</option>
+                  <option value="7">Grade 7</option>
+                  <option value="8">Grade 8</option>
+                  <option value="9">Grade 9</option>
+                  <option value="10">Grade 10</option>
+                  <option value="11">Grade 11</option>
+                  <option value="12">Grade 12</option>
                 </select>
               </div>
               <div class="form-group" style="flex: 1;">
                 <label class="form-label">Section *</label>
                 <select id="new-stu-section" class="form-select" required>
                   <option value="">-- Select Section --</option>
+                  <option value="A">Section A</option>
+                  <option value="B">Section B</option>
+                  <option value="C">Section C</option>
+                  <option value="D">Section D</option>
                 </select>
               </div>
             </div>
@@ -2146,7 +1700,7 @@
           </div>
 
           <!-- TAB 2: PARENT / GUARDIAN DETAILS -->
-          <div class="reg-tab-pane" id="tab-parent" style="display: none;">
+          <div class="reg-tab-pane" id="stu-tab-parent" style="display: none;">
             <h4 style="font-size: 0.95rem; font-weight: 700; color: #1e3a8a; margin-bottom: 1rem; border-bottom: 2px solid #e2e8f0; padding-bottom: 0.4rem;">
               Step 2: Parent / Guardian Information
             </h4>
@@ -2316,6 +1870,18 @@
                 <label class="form-label">Class Admitted</label>
                 <select id="new-stu-class-admitted" class="form-select">
                   <option value="">-- Same as Current Class --</option>
+                  <option value="Grade 1">Grade 1</option>
+                  <option value="Grade 2">Grade 2</option>
+                  <option value="Grade 3">Grade 3</option>
+                  <option value="Grade 4">Grade 4</option>
+                  <option value="Grade 5">Grade 5</option>
+                  <option value="Grade 6">Grade 6</option>
+                  <option value="Grade 7">Grade 7</option>
+                  <option value="Grade 8">Grade 8</option>
+                  <option value="Grade 9">Grade 9</option>
+                  <option value="Grade 10">Grade 10</option>
+                  <option value="Grade 11">Grade 11</option>
+                  <option value="Grade 12">Grade 12</option>
                 </select>
               </div>
               <div class="form-group" style="flex: 1;">
@@ -2712,21 +2278,52 @@
   <!-- Toast Alerts Container -->
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- Scripts with Cache Busting v2.6.0 -->
-  <script src="js/api.js?v=2.6.1"></script>
-  <script src="js/auth-ui.js?v=2.6.2"></script>
-  <script src="js/data.js?v=2.6.1"></script>
-  <script src="js/dashboard.js?v=2.6.1"></script>
-  <script src="js/students.js?v=2.6.1"></script>
-  <script src="js/teachers.js?v=2.6.1"></script>
-  <script src="js/attendance.js?v=2.6.1"></script>
-  <script src="js/fees.js?v=2.6.1"></script>
-  <script src="js/exams.js?v=2.6.1"></script>
-  <script src="js/timetable.js?v=2.6.1"></script>
-  <script src="js/communication.js?v=2.6.1"></script>
-  <script src="js/transport.js?v=2.6.1"></script>
-  <script src="js/home.js?v=2.6.1"></script>
-  <script src="js/platform.js?v=2.6.1"></script>
-  <script src="js/app.js?v=2.6.1"></script>
+  <!-- Failsafe Instant Dropdown Populator: Guarantees Grades 1-12 & Sections A-D are rendered -->
+  <script>
+    (function ensureStudentDropdowns() {
+      function populate() {
+        const classSelect = document.getElementById('new-stu-class');
+        if (classSelect && classSelect.options.length <= 1) {
+          const classes = [
+            { id: 1, name: 'Grade 1' }, { id: 2, name: 'Grade 2' }, { id: 3, name: 'Grade 3' },
+            { id: 4, name: 'Grade 4' }, { id: 5, name: 'Grade 5' }, { id: 6, name: 'Grade 6' },
+            { id: 7, name: 'Grade 7' }, { id: 8, name: 'Grade 8' }, { id: 9, name: 'Grade 9' },
+            { id: 10, name: 'Grade 10' }, { id: 11, name: 'Grade 11' }, { id: 12, name: 'Grade 12' }
+          ];
+          classSelect.innerHTML = '<option value="">-- Select Class --</option>' +
+            classes.map(c => '<option value="' + c.id + '">' + c.name + '</option>').join('');
+        }
+        const secSelect = document.getElementById('new-stu-section');
+        if (secSelect && secSelect.options.length <= 1) {
+          secSelect.innerHTML = '<option value="">-- Select Section --</option>' +
+            ['A', 'B', 'C', 'D'].map(s => '<option value="' + s + '">Section ' + s + '</option>').join('');
+        }
+      }
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', populate);
+      } else {
+        populate();
+      }
+    })();
+  </script>
+
+  <!-- Scripts with Cache Busting v3.6.0 -->
+  <script src="js/api.js?v=3.6.0"></script>
+  <script src="js/auth-ui.js?v=3.6.0"></script>
+  <script src="js/data.js?v=3.6.0"></script>
+  <script src="js/dashboard.js?v=3.6.0"></script>
+  <script src="js/students.js?v=3.6.0"></script>
+  <script src="js/teachers.js?v=3.6.0"></script>
+  <script src="js/attendance.js?v=3.6.0"></script>
+  <script src="js/fees.js?v=3.6.0"></script>
+  <script src="js/exams.js?v=3.6.0"></script>
+  <script src="js/timetable.js?v=3.6.0"></script>
+  <script src="js/communication.js?v=3.6.0"></script>
+  <script src="js/transport.js?v=3.6.0"></script>
+  <script src="js/live-events.js?v=3.6.0"></script>
+  <script src="js/preview-showcase.js?v=3.6.0"></script>
+  <script src="js/home.js?v=3.6.0"></script>
+  <script src="js/platform.js?v=3.6.0"></script>
+  <script src="js/app.js?v=3.6.0"></script>
 </body>
 </html>

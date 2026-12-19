@@ -49,24 +49,30 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
 
   // Admin form
   final _adminSchoolIdCtrl = TextEditingController();
-  final _adminUserCtrl = TextEditingController(text: 'admin');
-  final _adminPassCtrl = TextEditingController(text: 'AdminPassword123!');
+  final _adminUserCtrl = TextEditingController();
+  final _adminPassCtrl = TextEditingController();
   bool _obscureAdminPass = true;
 
   // Teacher form (Username & Password default, Mobile OTP secondary)
-  final _teacherUserCtrl = TextEditingController(text: 'anitha.math');
-  final _teacherPassCtrl = TextEditingController(text: 'Teacher123!');
+  final _teacherUserCtrl = TextEditingController();
+  final _teacherPassCtrl = TextEditingController();
   final _teacherSchoolIdCtrl = TextEditingController();
   bool _obscureTeacherPass = true;
-  bool _teacherUseOtp = false;
-  final _teacherMobileCtrl = TextEditingController(text: '9876500004');
+  bool _teacherUseOtp = true;
+  final _teacherMobileCtrl = TextEditingController();
   final _teacherOtpCtrl = TextEditingController();
   bool _otpSent = false;
   String? _otpDevHint;
 
-  // Parent form
-  final _parentAdmissionCtrl = TextEditingController(text: 'REX-2024-001');
-  final _parentMobileCtrl = TextEditingController(text: '9876543210');
+  // Parent form - Real Dynamic SMS OTP Authentication
+  final _parentAdmissionCtrl = TextEditingController();
+  final _parentMobileCtrl = TextEditingController();
+  final _parentOtpCtrl = TextEditingController();
+  bool _parentOtpSent = false;
+  bool _parentOtpSending = false;
+  bool _parentOtpVerifying = false;
+  int _parentOtpCooldown = 0;
+  Timer? _parentTimer;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -100,8 +106,10 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     _teacherSchoolIdCtrl.dispose();
     _teacherMobileCtrl.dispose();
     _teacherOtpCtrl.dispose();
+    _parentTimer?.cancel();
     _parentAdmissionCtrl.dispose();
     _parentMobileCtrl.dispose();
+    _parentOtpCtrl.dispose();
     super.dispose();
   }
 
@@ -118,8 +126,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             Expanded(
               child: Text(
                 isOffline
-                    ? "Welcome to Grexotix School Management (Offline Engine active)"
-                    : "Connected to Grexotix School Management Server (${role.toUpperCase()})",
+                    ? "Welcome to Grexio School Management (Offline Engine active)"
+                    : "Connected to Grexio School Management Server (${role.toUpperCase()})",
                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
               ),
             ),
@@ -136,29 +144,76 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   }
 
   // --------------------------------------------------------------------------
-  // Parent Login
+  // Parent Login (Dynamic Real SMS OTP Flow)
   // --------------------------------------------------------------------------
-  Future<void> _handleParentLogin() async {
-    final admission = _parentAdmissionCtrl.text.trim();
-    final mobile = _parentMobileCtrl.text.trim();
+  void _startParentCooldown() {
+    _parentTimer?.cancel();
+    if (mounted) setState(() => _parentOtpCooldown = 60);
+    _parentTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_parentOtpCooldown <= 1) {
+        timer.cancel();
+        if (mounted) setState(() => _parentOtpCooldown = 0);
+      } else {
+        if (mounted) setState(() => _parentOtpCooldown--);
+      }
+    });
+  }
 
-    if (mobile.isEmpty) {
-      setState(() => _errorMessage = "Please enter your registered mobile number.");
+  Future<void> _handleParentSendOtp() async {
+    final raw = _parentMobileCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final clean = raw.length >= 10 ? raw.substring(raw.length - 10) : raw;
+    if (clean.length != 10 || !RegExp(r'^[6-9]\d{9}$').hasMatch(clean)) {
+      setState(() => _errorMessage = "Please enter a valid 10-digit Indian mobile number.");
       return;
     }
 
     setState(() {
-      _isLoading = true;
+      _parentOtpSending = true;
       _errorMessage = null;
     });
 
-    final res = await ApiService.loginParent(mobile, admission.isNotEmpty ? admission : null);
-    setState(() => _isLoading = false);
+    final res = await ApiService.sendParentOtp(clean);
+    setState(() => _parentOtpSending = false);
 
     if (res['success'] == true) {
-      _onLoginSuccess('parent', isOffline: res['isOffline'] == true);
+      setState(() {
+        _parentOtpSent = true;
+        _errorMessage = null;
+      });
+      _startParentCooldown();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(res['message'] ?? ("OTP sent to +91 " + clean + " via SMS.")),
+          backgroundColor: const Color(0xFF7C3AED),
+        ),
+      );
     } else {
-      setState(() => _errorMessage = res['error'] ?? "Parent login failed.");
+      setState(() => _errorMessage = res['error'] ?? "Failed to send OTP to mobile.");
+    }
+  }
+
+  Future<void> _handleParentVerifyOtp() async {
+    final raw = _parentMobileCtrl.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final clean = raw.length >= 10 ? raw.substring(raw.length - 10) : raw;
+    final otp = _parentOtpCtrl.text.trim();
+
+    if (otp.length != 6) {
+      setState(() => _errorMessage = "Please enter the complete 6-digit OTP received via SMS.");
+      return;
+    }
+
+    setState(() {
+      _parentOtpVerifying = true;
+      _errorMessage = null;
+    });
+
+    final res = await ApiService.verifyParentOtp(clean, otp);
+    setState(() => _parentOtpVerifying = false);
+
+    if (res['success'] == true) {
+      _onLoginSuccess('parent', isOffline: false);
+    } else {
+      setState(() => _errorMessage = res['error'] ?? "Invalid or expired OTP code.");
     }
   }
 
@@ -432,11 +487,9 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     if (res['success'] == true) {
       setState(() {
         _otpSent = true;
-        _otpDevHint = res['devOtp'] != null ? "Dev OTP: ${res['devOtp']}" : null;
+        _otpDevHint = null;
       });
-      if (res['devOtp'] != null) {
-        _teacherOtpCtrl.text = res['devOtp'];
-      }
+      
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text("Automated SMS verification code sent to +91 $mobile"),
@@ -881,12 +934,15 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      resizeToAvoidBottomInset: true,
       backgroundColor: const Color(0xFF0F172A),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 580),
             child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom + 60),
               child: Column(
                 children: [
               // Top Bar with App Name and Settings Button
@@ -969,7 +1025,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                       ),
                       const SizedBox(height: 14),
                       const Text(
-                        "Grexotix School Management",
+                        "Grexio School Management",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white,
@@ -997,7 +1053,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Text(
-                          "Multi-School SaaS Platform • Product of Grexotix",
+                          "Multi-School SaaS Platform • Product of Grexio",
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Color(0xFFE2E8F0),
@@ -1191,66 +1247,11 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                 ),
               ),
 
-              // Direct Demo Quick Login Pill Footer
+              // Platform Governance Access
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
                 child: Column(
                   children: [
-                    const Text(
-                      "⚡ Instant Demo Access (Preloaded Relational Data)",
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 6,
-                      alignment: WrapAlignment.center,
-                      children: [
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E293B),
-                            foregroundColor: const Color(0xFFFCD34D),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          icon: const Icon(Icons.family_restroom, size: 14),
-                          label: const Text("Parent (Aarav & Ananya)"),
-                          onPressed: () {
-                            ApiService.loginDemo('PARENT');
-                            _onLoginSuccess('parent', isOffline: true);
-                          },
-                        ),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E293B),
-                            foregroundColor: const Color(0xFF34D399),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          icon: const Icon(Icons.school, size: 14),
-                          label: const Text("Teacher (Anitha)"),
-                          onPressed: () {
-                            ApiService.loginDemo('TEACHER');
-                            _onLoginSuccess('teacher', isOffline: true);
-                          },
-                        ),
-                        ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1E293B),
-                            foregroundColor: const Color(0xFF60A5FA),
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                            textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
-                          ),
-                          icon: const Icon(Icons.admin_panel_settings, size: 14),
-                          label: const Text("School Admin"),
-                          onPressed: () {
-                            ApiService.loginDemo('SUPER_ADMIN');
-                            _onLoginSuccess('admin', isOffline: true);
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
                     Center(
                       child: TextButton.icon(
                         style: TextButton.styleFrom(foregroundColor: Colors.white38),
@@ -1664,60 +1665,114 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            "Parent Account Login",
+            "Parent Real-Time SMS OTP Access",
             style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
           ),
           const SizedBox(height: 4),
           const Text(
-            "Enter your registered mobile number to automatically access all your enrolled children under one account.",
+            "Enter your registered parent mobile number. A 6-digit verification code will be dispatched via SMS to access all enrolled children.",
             style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
           ),
           const SizedBox(height: 16),
-          TextField(
-            controller: _parentMobileCtrl,
-            keyboardType: TextInputType.phone,
-            decoration: const InputDecoration(
-              labelText: "Registered Parent Mobile Number",
-              hintText: "e.g. 9876543210 or +91 9876543210",
-              prefixIcon: Icon(Icons.phone_android, color: Color(0xFF1E3A8A)),
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+
+          if (!_parentOtpSent) ...[
+            TextField(
+              controller: _parentMobileCtrl,
+              keyboardType: TextInputType.phone,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _handleParentSendOtp(),
+              decoration: const InputDecoration(
+                labelText: "Registered Parent Mobile Number",
+                hintText: "10-digit mobile number",
+                prefixText: "+91 ",
+                prefixIcon: Icon(Icons.phone_android, color: Color(0xFF7C3AED)),
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _parentAdmissionCtrl,
-            decoration: const InputDecoration(
-              labelText: "Student Admission Number (Optional)",
-              hintText: "e.g. REX-2024-001 (Optional)",
-              prefixIcon: Icon(Icons.badge, color: Color(0xFF1E3A8A)),
-              border: OutlineInputBorder(),
-              contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _parentOtpSending ? null : _handleParentSendOtp,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: _parentOtpSending
+                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text("Send Verification OTP", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
             ),
-          ),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: _isLoading ? null : _handleParentLogin,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFF1E3A8A),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F3FF),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: const Color(0xFFDDD6FE)),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text("OTP Sent to Registered Mobile:", style: TextStyle(fontSize: 11, color: Color(0xFF6D28D9))),
+                        Text("+91 " + _parentMobileCtrl.text.trim(), style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF5B21B6))),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () => setState(() {
+                      _parentOtpSent = false;
+                      _parentOtpCtrl.clear();
+                    }),
+                    child: const Text("Change", style: TextStyle(fontWeight: FontWeight.bold, color: Color(0xFF7C3AED))),
+                  ),
+                ],
+              ),
             ),
-            child: _isLoading
-                ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                : const Text("Sign In to Parent Account", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
-          ),
-          const SizedBox(height: 12),
-          Center(
-            child: TextButton.icon(
-              icon: const Icon(Icons.touch_app, size: 16),
-              label: const Text("Auto-fill Parent (+91 98765 43210 • 2 Wards)", style: TextStyle(fontSize: 12)),
-              onPressed: () {
-                _parentAdmissionCtrl.text = "";
-                _parentMobileCtrl.text = "9876543210";
-              },
+            const SizedBox(height: 14),
+            TextField(
+              controller: _parentOtpCtrl,
+              keyboardType: TextInputType.number,
+              textAlign: TextAlign.center,
+              maxLength: 6,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold, letterSpacing: 8),
+              decoration: const InputDecoration(
+                labelText: "6-Digit SMS OTP",
+                hintText: "• • • • • •",
+                border: OutlineInputBorder(),
+                counterText: "",
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              ),
             ),
-          ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _parentOtpVerifying ? null : _handleParentVerifyOtp,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF7C3AED),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              child: _parentOtpVerifying
+                  ? const SizedBox(height: 18, width: 18, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text("Verify OTP & Enter Portal", style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+            ),
+            const SizedBox(height: 10),
+            Center(
+              child: TextButton(
+                onPressed: _parentOtpCooldown > 0 ? null : _handleParentSendOtp,
+                child: Text(
+                  _parentOtpCooldown > 0 ? ("Resend OTP in " + _parentOtpCooldown.toString() + "s") : "Resend OTP Code",
+                  style: TextStyle(
+                    color: _parentOtpCooldown > 0 ? Colors.grey : const Color(0xFF7C3AED),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -1869,19 +1924,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
             ),
           ],
 
-          const SizedBox(height: 10),
-          Center(
-            child: TextButton.icon(
-              icon: const Icon(Icons.touch_app, size: 16),
-              label: const Text("Auto-fill Teacher (anitha.math • Teacher123!)", style: TextStyle(fontSize: 11)),
-              onPressed: () {
-                _teacherUserCtrl.text = "anitha.math";
-                _teacherPassCtrl.text = "Teacher123!";
-                _teacherMobileCtrl.text = "9876500004";
-                setState(() => _teacherUseOtp = false);
-              },
-            ),
-          ),
+
         ],
       ),
     );

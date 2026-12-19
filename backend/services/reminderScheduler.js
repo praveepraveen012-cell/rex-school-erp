@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform - Automated Reminder Scheduler
+ * Grexio School Management - Automated Reminder Scheduler
  * Checks all tenant schools for:
  *  - 3-day trial expiry
  *  - 1-day trial expiry
@@ -10,6 +10,7 @@
 
 const db = require('../database/db');
 const emailService = require('./emailService');
+const liveEventNotificationService = require('./liveEventNotificationService');
 
 class ReminderScheduler {
   constructor() {
@@ -102,7 +103,7 @@ class ReminderScheduler {
             if (!existingNotif) {
               db.run(
                 `INSERT INTO notifications (school_id, title, message, type, priority, target_audience, status)
-                 VALUES (?, '🔒 Free Trial Expired', 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.', 'trial', 'urgent', 'admin', 'active')`,
+                 VALUES (?, '🔒 Free Trial Expired', 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue using the full school management features.', 'trial', 'urgent', 'admin', 'active')`,
                 [school.id]
               );
             }
@@ -224,6 +225,12 @@ class ReminderScheduler {
     }, intervalMs);
     // Unref so process can exit cleanly during tests if needed
     if (this.intervalHandle.unref) this.intervalHandle.unref();
+
+    // Check Live Events starting within 15 minutes every 5 minutes
+    this.liveEventIntervalHandle = setInterval(() => {
+      liveEventNotificationService.checkStartingSoonReminders().catch(() => {});
+    }, 5 * 60 * 1000);
+    if (this.liveEventIntervalHandle.unref) this.liveEventIntervalHandle.unref();
   }
 
   /**
@@ -233,6 +240,10 @@ class ReminderScheduler {
     if (this.intervalHandle) {
       clearInterval(this.intervalHandle);
       this.intervalHandle = null;
+    }
+    if (this.liveEventIntervalHandle) {
+      clearInterval(this.liveEventIntervalHandle);
+      this.liveEventIntervalHandle = null;
     }
   }
 }

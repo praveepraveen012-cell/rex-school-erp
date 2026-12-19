@@ -23,7 +23,7 @@ class GrexotixSchoolERPApp extends StatelessWidget {
         ChangeNotifierProvider(create: (_) => AppState()),
       ],
       child: MaterialApp(
-        title: 'Grexotix School Management Platform',
+        title: 'Grexio School Management',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
           useMaterial3: true,

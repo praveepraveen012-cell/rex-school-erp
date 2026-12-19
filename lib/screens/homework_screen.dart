@@ -129,7 +129,11 @@ class _HomeworkScreenState extends State<HomeworkScreen> {
                   border: OutlineInputBorder(),
                   prefixIcon: Icon(Icons.school_outlined),
                 ),
-                items: ["Grade 10-A", "Grade 10-B", "Grade 9-A", "Grade 8-B"]
+                items: [
+                  for (int g = 1; g <= 12; g++)
+                    for (String s in ['A', 'B', 'C', 'D'])
+                      "Grade $g-$s"
+                ]
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
                 onChanged: (v) => targetClass = v!,

@@ -4,6 +4,7 @@ const db = require('../database/db');
 const authenticate = require('../middleware/auth');
 const auditService = require('../services/auditService');
 const smsService = require('../services/smsService');
+const whatsappService = require('../services/whatsappService');
 
 router.use(authenticate);
 
@@ -261,11 +262,38 @@ router.get('/sheet', (req, res) => {
     });
   }
 
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+
+  // Resolve Class ID (supports numeric ID, grade_level 1-12, or name)
+  let resolvedClassId = null;
+  let cls = db.get('SELECT id FROM classes WHERE id = ? AND school_id = ?', [classId, schoolId]);
+  if (!cls && /^\d+$/.test(String(classId).trim())) {
+    const num = parseInt(classId, 10);
+    cls = db.get('SELECT id FROM classes WHERE grade_level = ? AND school_id = ?', [num, schoolId]);
+  }
+  if (!cls) {
+    const cleanCls = String(classId).replace(/Grade|Class/gi, '').trim();
+    cls = db.get('SELECT id FROM classes WHERE (name LIKE ? OR grade_level = ?) AND school_id = ?', [`%${cleanCls}%`, parseInt(cleanCls, 10) || 0, schoolId]);
+  }
+  resolvedClassId = cls ? cls.id : parseInt(classId, 10);
+
+  // Resolve Section ID (supports numeric ID or section letter)
+  let resolvedSectionId = null;
+  let sec = null;
+  if (/^\d+$/.test(String(sectionId).trim())) {
+    sec = db.get('SELECT id, class_id FROM sections WHERE id = ? AND class_id = ?', [parseInt(sectionId, 10), resolvedClassId]);
+  }
+  if (!sec) {
+    const cleanSec = String(sectionId).replace(/^SECTION\s*/i, '').trim().toUpperCase();
+    sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND name = ?', [resolvedClassId, cleanSec]);
+  }
+  resolvedSectionId = sec ? sec.id : parseInt(sectionId, 10);
+
   // Check teacher permission
   if (req.user.role === 'TEACHER') {
     const isAssigned = db.get(
-      `SELECT id FROM teacher_assignments WHERE teacher_id = ? AND class_id = ? AND section_id = ?`,
-      [req.teacher.id, classId, sectionId]
+      `SELECT id FROM teacher_assignments WHERE teacher_id = ? AND (class_id = ? OR class_id = ?) AND (section_id = ? OR section_id = ?)`,
+      [req.teacher.id, classId, resolvedClassId, sectionId, resolvedSectionId]
     );
     if (!isAssigned) {
       return res.status(403).json({
@@ -283,14 +311,14 @@ router.get('/sheet', (req, res) => {
      LEFT JOIN attendance a ON s.id = a.student_id AND a.date = ?
      WHERE s.class_id = ? AND s.section_id = ? AND s.status = 'active'
      ORDER BY s.roll_no ASC`,
-    [date, classId, sectionId]
+    [date, resolvedClassId, resolvedSectionId]
   );
 
   return res.json({
     success: true,
     date,
-    classId: parseInt(classId, 10),
-    sectionId: parseInt(sectionId, 10),
+    classId: resolvedClassId,
+    sectionId: resolvedSectionId,
     students
   });
 });
@@ -315,11 +343,38 @@ router.post('/', (req, res) => {
     });
   }
 
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+
+  // Resolve Class ID
+  let resolvedClassId = null;
+  let cls = db.get('SELECT id FROM classes WHERE id = ? AND school_id = ?', [classId, schoolId]);
+  if (!cls && /^\d+$/.test(String(classId).trim())) {
+    const num = parseInt(classId, 10);
+    cls = db.get('SELECT id FROM classes WHERE grade_level = ? AND school_id = ?', [num, schoolId]);
+  }
+  if (!cls) {
+    const cleanCls = String(classId).replace(/Grade|Class/gi, '').trim();
+    cls = db.get('SELECT id FROM classes WHERE (name LIKE ? OR grade_level = ?) AND school_id = ?', [`%${cleanCls}%`, parseInt(cleanCls, 10) || 0, schoolId]);
+  }
+  resolvedClassId = cls ? cls.id : parseInt(classId, 10);
+
+  // Resolve Section ID
+  let resolvedSectionId = null;
+  let sec = null;
+  if (/^\d+$/.test(String(sectionId).trim())) {
+    sec = db.get('SELECT id, class_id FROM sections WHERE id = ? AND class_id = ?', [parseInt(sectionId, 10), resolvedClassId]);
+  }
+  if (!sec) {
+    const cleanSec = String(sectionId).replace(/^SECTION\s*/i, '').trim().toUpperCase();
+    sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND name = ?', [resolvedClassId, cleanSec]);
+  }
+  resolvedSectionId = sec ? sec.id : parseInt(sectionId, 10);
+
   // Verify teacher permission
   if (req.user.role === 'TEACHER') {
     const isAssigned = db.get(
-      `SELECT id FROM teacher_assignments WHERE teacher_id = ? AND class_id = ? AND section_id = ?`,
-      [req.teacher.id, classId, sectionId]
+      `SELECT id FROM teacher_assignments WHERE teacher_id = ? AND (class_id = ? OR class_id = ?) AND (section_id = ? OR section_id = ?)`,
+      [req.teacher.id, classId, resolvedClassId, sectionId, resolvedSectionId]
     );
     if (!isAssigned) {
       return res.status(403).json({
@@ -372,7 +427,7 @@ router.post('/', (req, res) => {
           marked_by_teacher_id = excluded.marked_by_teacher_id,
           remarks = excluded.remarks,
           updated_at = CURRENT_TIMESTAMP`,
-        [studentId, classId, sectionId, date, status, teacherId, r.remarks || '']
+        [studentId, resolvedClassId, resolvedSectionId, date, status, teacherId, r.remarks || '']
       );
     }
   });

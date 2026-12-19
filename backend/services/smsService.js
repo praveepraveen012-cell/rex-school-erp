@@ -2,8 +2,22 @@ const db = require('../database/db');
 const config = require('../config/env');
 const httpModule = require('http');
 const querystring = require('querystring');
+const crypto = require('crypto');
+
+/**
+ * Mask mobile number safely for diagnostic logs (e.g. +91 ******5039)
+ * Never exposes full personal phone numbers or secrets in console output
+ */
+function maskMobile(mobile) {
+  if (!mobile || typeof mobile !== 'string') return '******';
+  const clean = String(mobile).replace(/\D/g, '').slice(-10);
+  if (clean.length < 4) return '******';
+  return `+91 ******${clean.slice(-4)}`;
+}
 
 const smsService = {
+  maskMobile,
+
   /**
    * Dispatch an automated SMS to a recipient
    * Uses My Dreams Technology (MDT) Gateway as the sole active provider
@@ -18,9 +32,19 @@ const smsService = {
     }
 
     const cleanMobile = String(recipient).replace(/\D/g, '').slice(-10);
-    if (cleanMobile.length !== 10) {
-      return { success: false, error: 'Invalid 10-digit mobile number' };
+    // Strict Indian mobile validation: exactly 10 digits starting with 6, 7, 8, or 9
+    if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
+      return {
+        success: false,
+        error: 'Invalid 10-digit Indian mobile number. Mobile numbers must be exactly 10 digits and start with 6, 7, 8, or 9.'
+      };
     }
+
+    // Correlation ID for end-to-end safe diagnostic tracing without leaking secrets
+    const correlationId = `sms-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const maskedMobile = maskMobile(cleanMobile);
+
+    console.log(`📡 [SMS DISPATCH INITIATED] [${type}] CorrelationId: ${correlationId} | Recipient: ${maskedMobile} | Provider: mdt`);
 
     const provider = 'mdt';
 
@@ -48,7 +72,7 @@ const smsService = {
 
     // 2. Test / Mock bypass mode (ONLY when explicit MOCK_SMS or test runner is enabled)
     if (config.smsProvider === 'mock' || process.env.NODE_ENV === 'test' || process.env.MOCK_SMS === 'true') {
-      console.log(`🧪 [TEST MOCK SMS] To: +91 ${cleanMobile} | Body: "${message}"`);
+      console.log(`🧪 [TEST MOCK SMS] CorrelationId: ${correlationId} | Recipient: ${maskedMobile} | Type: ${type}`);
       if (logId) {
         db.run(`UPDATE sms_logs SET status = 'SENT', reference_id = ? WHERE id = ?`, [`TEST-MOCK-${Date.now()}`, logId]);
       }
@@ -57,7 +81,10 @@ const smsService = {
         provider: 'mdt_simulated',
         deliveryStatus: 'ACCEPTED_BY_GATEWAY',
         gateway: 'http://app.mydreamstechnology.in/vb/apikey.php',
-        message: 'Mock test SMS simulated'
+        message: 'Mock test SMS simulated',
+        recipient: cleanMobile,
+        maskedRecipient: maskedMobile,
+        correlationId
       };
     }
 
@@ -165,6 +192,12 @@ const smsService = {
         );
       }
 
+      if (result.isAccepted) {
+        console.log(`✅ [SMS DISPATCH SUCCESS] CorrelationId: ${correlationId} | Recipient: ${maskedMobile} | Ref: ${result.data?.data?.messageid || result.data?.code || 'OK'}`);
+      } else {
+        console.warn(`⚠️ [SMS DISPATCH REJECTED] CorrelationId: ${correlationId} | Recipient: ${maskedMobile} | Reason: ${errorDetail}`);
+      }
+
       return {
         success: result.isAccepted,
         provider: 'mdt',
@@ -173,7 +206,10 @@ const smsService = {
         note: result.isAccepted ? 'Request accepted by My Dreams Technology gateway.' : undefined,
         statusCode: result.statusCode,
         response: result.data,
-        error: errorDetail || undefined
+        error: errorDetail || undefined,
+        recipient: cleanMobile,
+        maskedRecipient: maskedMobile,
+        correlationId
       };
     } catch (err) {
       console.error(`❌ [SMS SEND ERROR] To: ${cleanMobile}:`, err.message);
@@ -191,6 +227,12 @@ const smsService = {
    */
   async sendOtpSms(mobile, otp, appName = 'Grexotix') {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
+    if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
+      return {
+        success: false,
+        error: 'Invalid 10-digit Indian mobile number. Recipient must be exactly 10 digits starting with 6, 7, 8, or 9.'
+      };
+    }
     let message;
     if (config.mdtOtpTemplate && config.mdtOtpTemplate.trim().length > 25 && (config.mdtOtpTemplate.includes('{#var#}') || config.mdtOtpTemplate.includes('{otp}'))) {
       let count = 0;

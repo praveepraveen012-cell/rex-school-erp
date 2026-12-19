@@ -2,7 +2,7 @@ const assert = require('assert');
 const app = require('./app');
 
 async function runGrexotixTests() {
-  console.log('🧪 Starting Grexotix School Digital Operating Platform Integration Tests...\n');
+  console.log('🧪 Starting Grexio School Management Digital Operating Platform Integration Tests...\n');
 
   const server = app.listen(3002);
   const BASE = 'http://localhost:3002/api';

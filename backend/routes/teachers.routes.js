@@ -5,6 +5,7 @@ const db = require('../database/db');
 const authenticate = require('../middleware/auth');
 const { requireSuperAdmin } = require('../middleware/roles');
 const auditService = require('../services/auditService');
+const bulkImportService = require('../services/bulkImportService');
 
 router.use(authenticate);
 
@@ -60,6 +61,63 @@ router.get('/', (req, res) => {
 // ----------------------------------------------------------------------------
 // GET /api/teachers/:id - Get teacher by ID
 // ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
+// BULK TEACHER IMPORT (CSV & Excel) - Module 3
+// ----------------------------------------------------------------------------
+router.get('/import/template', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for teacher import.' });
+  }
+  try {
+    const format = (req.query.format || 'csv').toLowerCase();
+    const template = bulkImportService.getTeacherTemplate(format);
+    res.setHeader('Content-Type', template.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${template.filename}"`);
+    return res.send(template.buffer);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to generate template: ' + err.message });
+  }
+});
+
+router.post('/import/preview', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for teacher import.' });
+  }
+  const { fileData, fileName } = req.body;
+  if (!fileData) {
+    return res.status(400).json({ success: false, error: 'No file data provided. Please provide fileData (base64 or raw string).' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  try {
+    const previewResult = bulkImportService.previewTeacherImport(fileData, fileName || 'teachers_import.csv', schoolId);
+    return res.json(previewResult);
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/import/confirm', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for teacher import.' });
+  }
+  const { records } = req.body;
+  if (!Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ success: false, error: 'No records provided for import.' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  try {
+    const importResult = bulkImportService.confirmTeacherImport(
+      records,
+      schoolId,
+      req.user.id || req.user.user_id || 1,
+      req.user.role
+    );
+    return res.json(importResult);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Import failed: ' + err.message });
+  }
+});
+
 router.get('/:id', (req, res) => {
   if (req.user.role === 'PARENT') {
     return res.status(403).json({ success: false, error: 'Access denied: Parents cannot access staff directory.' });
@@ -126,7 +184,7 @@ router.get('/limit', (req, res) => {
     isExpired: !!isExpired,
     isPaid: !!isPaid,
     message: isExpired
-      ? 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding teachers.'
+      ? 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue adding teachers.'
       : (currentCount >= maxLimit && !isPaid
         ? `The free trial permits a maximum of ${maxLimit} teachers (${currentCount}/${maxLimit} teachers added).`
         : `${currentCount}/${maxLimit} Teachers Added`)
@@ -154,7 +212,7 @@ router.post('/', requireSuperAdmin, async (req, res) => {
       return res.status(402).json({
         success: false,
         trialExpired: true,
-        error: 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding teachers.'
+        error: 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue adding teachers.'
       });
     }
 
@@ -175,7 +233,13 @@ router.post('/', requireSuperAdmin, async (req, res) => {
   }
 
   const cleanEmpId = String(employeeId || ('EMP-' + Date.now().toString().slice(-6))).trim().toUpperCase();
-  const cleanMobile = String(mobile).trim();
+  const cleanMobile = String(mobile || '').replace(/\D/g, '').slice(-10);
+  if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter a valid 10-digit mobile number starting with 6, 7, 8, or 9.'
+    });
+  }
   const cleanEmail = String(email).trim().toLowerCase();
   const cleanUsername = String(username || cleanEmail.split('@')[0] || ('teacher.' + Date.now().toString().slice(-4))).trim().toLowerCase();
 

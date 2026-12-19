@@ -1,3 +1,4 @@
+
 Add-Type -AssemblyName System.Drawing
 
 $baseDir = Get-Location
@@ -19,12 +20,12 @@ $emblemW = 111
 $emblemH = 67
 
 $sizes = @{
-    "mipmap-mdpi" = 48
-    "mipmap-hdpi" = 72
-    "mipmap-xhdpi" = 96
-    "mipmap-xxhdpi" = 144
+    "mipmap-mdpi"    = 48
+    "mipmap-hdpi"    = 72
+    "mipmap-xhdpi"   = 96
+    "mipmap-xxhdpi"  = 144
     "mipmap-xxxhdpi" = 192
-    "store" = 512
+    "store"          = 512
 }
 
 foreach ($name in $sizes.Keys) {
@@ -56,7 +57,8 @@ foreach ($name in $sizes.Keys) {
 
     if ($name -eq "store") {
         $outPath = Join-Path $baseDir "assets\app_icon_512.png"
-    } else {
+    }
+    else {
         $dir = Join-Path $baseDir "android\app\src\main\res\$name"
         if (-not (Test-Path $dir)) {
             New-Item -ItemType Directory -Path $dir -Force | Out-Null

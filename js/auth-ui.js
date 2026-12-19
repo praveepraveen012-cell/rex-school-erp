@@ -1,5 +1,5 @@
 /**
- * Rex Senior Secondary School Management Platform
+ * Grexio School Management
  * Complete Role Selection, Database Authentication & Session UI Module
  */
 
@@ -75,7 +75,7 @@
           let roleLabel = 'Super Admin';
           let avatarInitials = 'SA';
 
-          if (user.role === 'PLATFORM_ADMIN') {
+          if (user.role === 'PLATFORM_ADMIN' || user.role === 'SUPER_ADMIN') {
             roleColor = '#7c3aed';
             roleLabel = 'Platform Admin';
             avatarInitials = 'GX';
@@ -290,8 +290,40 @@
 
     // ------------------------------------------------------------------------
     // Authentication Modal Dialog
+    openModal(tab = 'admin') {
+      this.showLoginModal(tab);
+    },
+
+    openPlatformAdmin() {
+      const isAuthed = window.RexApi ? window.RexApi.isAuthenticated() : false;
+      const user = window.RexApi ? window.RexApi.getUser() : null;
+
+      if (isAuthed && (user?.role === 'PLATFORM_ADMIN' || user?.role === 'platform_admin')) {
+        document.body.classList.add('erp-active');
+        const homeView = document.getElementById('home-view');
+        if (homeView) homeView.style.display = 'none';
+        const appContainer = document.querySelector('.app-container');
+        if (appContainer) appContainer.style.display = 'flex';
+        if (window.App) {
+          window.App.applyRole('platform_admin', false);
+          window.App.switchView('platform-admin');
+        }
+        return;
+      }
+
+      this.showLoginModal('platform');
+    },
+
+    openForgotPasswordModal() {
+      this.showForgotPasswordModal();
+    },
     // ------------------------------------------------------------------------
-    showLoginModal() {
+    showLoginModal(tab = null) {
+      if (tab) this.currentTab = tab;
+      else if (!this.currentTab) this.currentTab = 'admin';
+      if (tab) {
+        this.currentTab = tab;
+      }
       let modal = document.getElementById('rex-login-modal');
       if (!modal) {
         modal = document.createElement('div');
@@ -300,6 +332,14 @@
         document.body.appendChild(modal);
       }
       modal.style.display = 'flex';
+      // Explicitly wipe any browser password manager autofill
+      setTimeout(() => {
+        ['admin-school-id', 'admin-user', 'admin-pass', 'plat-user', 'plat-pass', 'teacher-phone', 'parent-phone'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+      }, 50);
+      this.switchAuthTab(this.currentTab || 'admin');
 
       modal.innerHTML = `
         <div class="rex-modal-card">
@@ -309,9 +349,9 @@
                 <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:34px; object-fit:contain;">
               </div>
               <div style="margin-left: 0.75rem;">
-                <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #1e1b4b;">Grexotix School Platform</h3>
+                <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #1e1b4b;">Grexio School Management</h3>
                 <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b; font-weight: 600;">
-                  Empowering Schools with Smart Management • Product of Grexotix
+                  Empowering Schools with Smart Management • Product of Grexio
                 </p>
               </div>
             </div>
@@ -332,14 +372,14 @@
             <button type="button" class="rex-tab-btn ${this.currentTab === 'parent' ? 'active' : ''}" onclick="window.AuthUI.switchTab('parent')">
               <i class="fas fa-user-friends"></i> Parent Login
             </button>
-          </div>
+            </div>
 
           <div class="rex-modal-body">
             <!-- Inline Error Banner -->
             <div id="auth-error-banner" class="rex-auth-error-banner" style="display: none;"></div>
 
             <!-- TAB 0: REGISTER YOUR SCHOOL (7-DAY TRIAL) -->
-            <div id="tab-register" class="rex-tab-pane ${this.currentTab === 'register' ? 'active' : ''}">
+            <div id="tab-register" class="rex-tab-pane ${this.currentTab === 'register' ? 'active' : ''}" style="${this.currentTab === 'register' ? 'display: block;' : 'display: none;'}">
               <div class="rex-login-banner" style="background: linear-gradient(135deg, #fff7ed, #ffedd5); color: #c2410c; border: 1px solid #fed7aa; border-radius: 8px;">
                 <span style="font-size: 1.6rem;">🎁</span>
                 <div>
@@ -396,35 +436,18 @@
 
                   <!-- Email + Email OTP Verification -->
                   <div class="rex-form-group">
-                    <label for="reg-adm-email">Administrator Official Email * (Email Verification Code)</label>
-                    <div style="display: flex; gap: 8px;">
-                      <input type="email" id="reg-adm-email" required placeholder="principal@oakridge.edu" style="flex: 1;">
-                      <button type="button" id="btn-send-email-otp" class="btn btn-secondary" onclick="window.AuthUI.handleSendEmailOtp()" style="font-size: 0.76rem; font-weight: 700; white-space: nowrap; padding: 0.45rem 0.85rem; background: #673AB7; color: #fff; border: none; border-radius: 6px;">
-                        ✉️ Send Code
-                      </button>
-                    </div>
-                    <div id="email-otp-box" style="display: none; margin-top: 6px; padding: 8px; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 6px;">
-                      <div style="display: flex; gap: 8px; align-items: center;">
-                        <input type="text" id="reg-email-otp" maxlength="6" placeholder="6-digit Email Code" style="flex: 1; font-family: monospace; font-size: 0.95rem; font-weight: 700; text-align: center; letter-spacing: 2px;">
-                        <button type="button" id="btn-verify-email-otp" class="btn btn-primary" onclick="window.AuthUI.handleVerifyEmailOtp()" style="font-size: 0.76rem; font-weight: 700; white-space: nowrap; padding: 0.45rem 0.85rem; background: #059669; border: none; border-radius: 6px;">
-                          Verify Code
-                        </button>
-                      </div>
-                      <div id="email-otp-feedback" style="font-size: 0.72rem; margin-top: 4px; color: #5b21b6;"></div>
-                    </div>
-                    <div id="email-verified-badge" style="display: none; margin-top: 4px; font-size: 0.75rem; color: #059669; font-weight: 700;">
-                      ✅ Official Email Verified
-                    </div>
+                    <label for="reg-adm-email">Administrator Official Email *</label>
+                    <input type="email" id="reg-adm-email" required placeholder="principal@oakridge.edu" autocomplete="email">
                   </div>
 
                   <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                     <div class="rex-form-group">
                       <label for="reg-adm-pass">Password * (Min 8 chars)</label>
-                      <input type="password" id="reg-adm-pass" required minlength="8" placeholder="••••••••">
+                      <input type="password" id="reg-adm-pass" required minlength="8" placeholder="••••••••" autocomplete="new-password">
                     </div>
                     <div class="rex-form-group">
                       <label for="reg-adm-confirm">Confirm Password *</label>
-                      <input type="password" id="reg-adm-confirm" required minlength="8" placeholder="••••••••">
+                      <input type="password" id="reg-adm-confirm" required minlength="8" placeholder="••••••••" autocomplete="new-password">
                     </div>
                   </div>
                 </div>
@@ -435,7 +458,7 @@
             </div>
 
             <!-- TAB 1: SCHOOL SUPER ADMIN -->
-            <div id="tab-admin" class="rex-tab-pane ${this.currentTab === 'admin' ? 'active' : ''}">
+            <div id="tab-admin" class="rex-tab-pane ${this.currentTab === 'admin' ? 'active' : ''}" style="${this.currentTab === 'admin' ? 'display: block;' : 'display: none;'}">
               <div class="rex-login-banner admin">
                 <i class="fas fa-user-shield" style="font-size: 1.5rem;"></i>
                 <div>
@@ -443,25 +466,23 @@
                   <div>Institutional workspace management, admissions, fee cashiers & staff controls</div>
                 </div>
               </div>
-              <form id="admin-login-form" onsubmit="window.AuthUI.handleAdminLogin(event)">
+              <form id="admin-login-form" onsubmit="window.AuthUI.handleAdminLogin(event)" autocomplete="off">
                 <div class="rex-form-group">
-                  <label for="admin-school-id">School ID (e.g. GRX-SCH-XXXXXX, Optional for Default)</label>
-                  <input type="text" id="admin-school-id" placeholder="e.g. GRX-SCH-B49F7A (Leave blank for default campus)" style="text-transform: uppercase; font-family: monospace; font-weight: 700;">
+                  <label for="admin-school-id">School ID (e.g. GRX-SCH-XXXXXX)</label>
+                  <input type="text" id="admin-school-id" placeholder="e.g. GRX-SCH-XXXXXX" value="" autocomplete="off" style="text-transform: uppercase; font-family: monospace; font-weight: 700;">
                 </div>
                 <div class="rex-form-group">
                   <label for="admin-user">Email or Username *</label>
-                  <input type="text" id="admin-user" required placeholder="admin" value="admin" autocomplete="username">
+                  <input type="text" id="admin-user" required placeholder="Administrator Username or Email" value="" autocomplete="off">
                 </div>
                 <div class="rex-form-group">
                   <label for="admin-pass">Password *</label>
-                  <input type="password" id="admin-pass" required placeholder="••••••••" value="AdminPassword123!" autocomplete="current-password">
+                  <input type="password" id="admin-pass" required placeholder="Password" value="" autocomplete="new-password">
                 </div>
                 <div style="display: flex; justify-content: flex-end; margin-top: -8px; margin-bottom: 12px;">
                   <a href="#" onclick="window.AuthUI.showForgotPasswordModal(); return false;" class="rex-btn-link" style="color: #2563eb; font-size: 0.76rem;">Forgot password?</a>
                 </div>
-                <div class="rex-demo-hint">
-                  <i class="fas fa-info-circle"></i> Default Institutional Credentials: <code>admin</code> / <code>AdminPassword123!</code>
-                </div>
+                
                 <button type="submit" class="rex-btn-primary admin" id="btn-admin-submit">
                   <i class="fas fa-sign-in-alt"></i> Sign In to School Workspace
                 </button>
@@ -469,7 +490,7 @@
             </div>
 
             <!-- TAB 2: TEACHER LOGIN -->
-            <div id="tab-teacher" class="rex-tab-pane ${this.currentTab === 'teacher' ? 'active' : ''}">
+            <div id="tab-teacher" class="rex-tab-pane ${this.currentTab === 'teacher' ? 'active' : ''}" style="${this.currentTab === 'teacher' ? 'display: block;' : 'display: none;'}">
               <div class="rex-login-banner teacher">
                 <i class="fas fa-chalkboard-teacher" style="font-size: 1.5rem;"></i>
                 <div>
@@ -487,18 +508,16 @@
                   </div>
                   <div class="rex-form-group">
                     <label for="teacher-email">Teacher Username / Email *</label>
-                    <input type="text" id="teacher-email" required placeholder="maths@grexotix.edu or faculty username" value="maths@grexotix.edu" autocomplete="username">
+                    <input type="text" id="teacher-email" required placeholder="Teacher Username or Email" autocomplete="username">
                   </div>
                   <div class="rex-form-group">
                     <div style="display: flex; justify-content: space-between; align-items: center;">
                       <label for="teacher-pass" style="margin: 0;">Password *</label>
                       <a href="#" onclick="window.AuthUI.openForgotPasswordModal(); return false;" style="font-size: 0.75rem; color: #059669; text-decoration: none;">Forgot Password?</a>
                     </div>
-                    <input type="password" id="teacher-pass" required placeholder="••••••••" value="AdminPassword123!" autocomplete="current-password" style="margin-top: 4px;">
+                    <input type="password" id="teacher-pass" required placeholder="Password" autocomplete="current-password" style="margin-top: 4px;">
                   </div>
-                  <div class="rex-demo-hint">
-                    <i class="fas fa-info-circle"></i> Faculty Credentials: <code>maths@grexotix.edu</code> / <code>AdminPassword123!</code>
-                  </div>
+                  
                   <button type="submit" class="rex-btn-primary teacher" id="btn-teacher-pass-submit" style="background: linear-gradient(135deg, #059669, #047857); border-color: #047857;">
                     <i class="fas fa-sign-in-alt"></i> Sign In as Teacher
                   </button>
@@ -518,7 +537,7 @@
                       <label for="teacher-phone">Registered Mobile Number *</label>
                       <div class="rex-phone-input">
                         <span>+91</span>
-                        <input type="tel" id="teacher-phone" maxlength="10" placeholder="9876500004" value="9876500004">
+                        <input type="tel" id="teacher-phone" maxlength="10" placeholder="9876500004" value="">
                       </div>
                     </div>
                     <button type="submit" class="rex-btn-primary teacher" id="btn-teacher-send" style="background: #059669; border-color: #047857;">
@@ -544,37 +563,90 @@
             </div>
 
             <!-- TAB 3: PARENT LOGIN -->
-            <div id="tab-parent" class="rex-tab-pane ${this.currentTab === 'parent' ? 'active' : ''}">
-              <div class="rex-login-banner parent">
-                <i class="fas fa-family-restroom" style="font-size: 1.5rem;"></i>
+            <div id="tab-parent" class="rex-tab-pane ${this.currentTab === 'parent' ? 'active' : ''}" style="${this.currentTab === 'parent' ? 'display: block;' : 'display: none;'}">
+              <div class="rex-login-banner parent" style="display: flex; align-items: center; gap: 0.75rem; background: linear-gradient(135deg, #eef2ff, #e0e7ff); border: 1px solid #c7d2fe; color: #1e1b4b; padding: 0.85rem 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <i class="fas fa-user-friends" style="font-size: 1.5rem; color: #1D2F80;"></i>
                 <div>
-                  <strong>Parent Portal Authentication</strong>
-                  <div>Pay school fees via Split Payment, track school bus GPS & review homework</div>
+                  <strong style="font-size: 0.95rem; color: #1D2F80;">Parent &amp; Guardian Portal</strong>
+                  <div style="font-size: 0.75rem; color: #475569; opacity: 0.95;">View your children's live bus tracking, real-time attendance, homework &amp; fees</div>
                 </div>
               </div>
-              <form onsubmit="window.AuthUI.handleParentLogin(event)">
-                <div class="rex-form-group">
-                  <label for="parent-phone">Registered Parent Mobile Number *</label>
-                  <div class="rex-phone-input">
-                    <span>+91</span>
-                    <input type="tel" id="parent-phone" maxlength="10" required placeholder="9876543210" value="9876543210">
-                  </div>
-                </div>
-                <div class="rex-form-group">
-                  <label for="parent-adm">Student Admission Number (Optional for Multi-child)</label>
-                  <input type="text" id="parent-adm" placeholder="e.g. REX-2024-001 (Optional)" value="">
-                </div>
-                <div class="rex-demo-hint">
-                  <i class="fas fa-info-circle"></i> Registered Parent Mobile: <code>9876543210</code>
-                </div>
-                <button type="submit" class="rex-btn-primary parent" id="btn-parent-submit">
-                  <i class="fas fa-sign-in-alt"></i> Enter Parent Portal
+
+              <!-- Login Mode Selector: OTP vs Password -->
+              <div style="display: flex; gap: 6px; margin-bottom: 1.15rem; background: #f1f5f9; padding: 4px; border-radius: 8px;">
+                <button type="button" id="btn-parent-mode-otp" onclick="window.AuthUI.setParentMode('otp')" style="flex: 1; padding: 7px 12px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: #1D2F80; color: #fff;">
+                  📱 SMS OTP Login
                 </button>
-              </form>
+                <button type="button" id="btn-parent-mode-pass" onclick="window.AuthUI.setParentMode('password')" style="flex: 1; padding: 7px 12px; font-size: 0.82rem; font-weight: 700; border: none; border-radius: 6px; cursor: pointer; transition: all 0.2s; background: transparent; color: #475569;">
+                  🔑 Password Login
+                </button>
+              </div>
+
+              <!-- Option 1: Mobile OTP Login -->
+              <div id="parent-otp-mode-container" style="display: block;">
+                <!-- Step 1: Mobile Number Input -->
+                <div id="parent-step-mobile">
+                  <form onsubmit="window.AuthUI.handleParentSendOtp(event)">
+                    <div class="rex-form-group">
+                      <label for="parent-phone" style="font-weight: 700; font-size: 0.85rem;">Registered Parent Mobile Number *</label>
+                      <div class="rex-phone-input" style="display: flex; align-items: center; border: 1.5px solid #cbd5e1; border-radius: 6px; overflow: hidden; background: #fff;">
+                        <span style="padding: 0.6rem 0.8rem; background: #f8fafc; border-right: 1px solid #cbd5e1; font-weight: 700; color: #475569; font-size: 0.9rem;">+91</span>
+                        <input type="tel" id="parent-phone" maxlength="10" required placeholder="10-digit mobile number" autocomplete="tel" style="flex: 1; border: none; padding: 0.6rem 0.8rem; outline: none; font-size: 0.95rem; font-weight: 600;">
+                      </div>
+                      <div style="font-size: 11px; color: #64748B; margin-top: 6px;">
+                        A dynamic 6-digit verification code will be dispatched to this mobile via SMS.
+                      </div>
+                    </div>
+                    <button type="submit" class="rex-btn-primary parent" id="btn-parent-send-otp" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #1D2F80, #1e3a8a); color: #fff; font-weight: 700; border: none; border-radius: 6px; cursor: pointer;">
+                      <i class="fas fa-paper-plane"></i> Send Verification OTP
+                    </button>
+                  </form>
+                </div>
+
+                <!-- Step 2: 6-Digit OTP Verification -->
+                <div id="parent-step-otp" style="display: none;">
+                  <form onsubmit="window.AuthUI.handleParentVerifyOtp(event)">
+                    <div class="rex-otp-header" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+                      <span style="font-size: 12px; color: #334155;">Enter 6-digit OTP sent to <strong id="parent-sent-phone-display">+91 **********</strong></span>
+                      <button type="button" class="rex-btn-link" onclick="window.AuthUI.resetParentOtp()" style="color: #1D2F80; font-weight: 700; font-size: 11px; background: none; border: none; cursor: pointer;">Change</button>
+                    </div>
+                    <div class="rex-form-group">
+                      <input type="text" id="parent-otp-input" maxlength="6" placeholder="• • • • • •" class="rex-otp-box" required autocomplete="one-time-code" style="letter-spacing: 0.4rem; font-size: 1.25rem; text-align: center;">
+                    </div>
+                    <div id="parent-otp-feedback" style="font-size: 11px; color: #059669; margin-bottom: 12px; text-align: center;"></div>
+                    <button type="submit" class="rex-btn-primary parent" id="btn-parent-verify-otp" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #1D2F80, #1e3a8a); color: #fff; font-weight: 700; border: none; border-radius: 6px; cursor: pointer;">
+                      <i class="fas fa-check-circle"></i> Verify OTP &amp; Enter Portal
+                    </button>
+                    <div style="text-align: center; margin-top: 10px;">
+                      <button type="button" class="rex-btn-link" id="btn-parent-resend-otp" onclick="window.AuthUI.handleParentResendOtp()" style="color: #64748B; font-size: 11px; background: none; border: none; cursor: pointer;">Resend Code</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Option 2: Mobile / Username & Password Login -->
+              <div id="parent-pass-mode-container" style="display: none;">
+                <form onsubmit="window.AuthUI.handleParentPasswordLogin(event)">
+                  <div class="rex-form-group">
+                    <label for="parent-pass-identifier" style="font-weight: 700; font-size: 0.85rem;">Registered Mobile Number or Parent Username *</label>
+                    <input type="text" id="parent-pass-identifier" class="rex-input" required placeholder="e.g. 9876543210 or parent_9876543210" autocomplete="username" style="width: 100%; padding: 0.65rem 0.8rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem;">
+                  </div>
+                  <div class="rex-form-group">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                      <label for="parent-pass-input" style="font-weight: 700; font-size: 0.85rem; margin: 0;">Password *</label>
+                      <a href="#" onclick="window.AuthUI.openForgotPasswordModal(); return false;" style="font-size: 0.75rem; color: #1D2F80; text-decoration: none;">Forgot Password?</a>
+                    </div>
+                    <input type="password" id="parent-pass-input" class="rex-input" required placeholder="Enter password" autocomplete="current-password" style="width: 100%; padding: 0.65rem 0.8rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.95rem; margin-top: 4px;">
+                  </div>
+                  <button type="submit" class="rex-btn-primary parent" id="btn-parent-pass-submit" style="width: 100%; padding: 0.75rem; background: linear-gradient(135deg, #1D2F80, #1e3a8a); color: #fff; font-weight: 700; border: none; border-radius: 6px; cursor: pointer;">
+                    <i class="fas fa-sign-in-alt"></i> Sign In to Parent Portal
+                  </button>
+                </form>
+              </div>
             </div>
 
             <!-- TAB 4: PLATFORM ADMIN -->
-            <div id="tab-platform" class="rex-tab-pane ${this.currentTab === 'platform' ? 'active' : ''}">
+            <div id="tab-platform" class="rex-tab-pane ${this.currentTab === 'platform' ? 'active' : ''}" style="${this.currentTab === 'platform' ? 'display: block;' : 'display: none;'}">
               <div class="rex-login-banner" style="background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; padding: 0.85rem 1rem; border-radius: 6px; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
                 <i class="fas fa-crown" style="font-size: 1.5rem;"></i>
                 <div>
@@ -585,34 +657,152 @@
               <form id="platform-login-form" onsubmit="window.AuthUI.handlePlatformLogin(event)">
                 <div class="rex-form-group">
                   <label for="platform-user">Platform Email or Username *</label>
-                  <input type="text" id="platform-user" required placeholder="admin@grexotix.com" value="admin@grexotix.com" autocomplete="username">
+                  <input type="text" id="platform-user" required placeholder="admin@grexotix" value="" autocomplete="username">
                 </div>
                 <div class="rex-form-group">
                   <label for="platform-pass">Password *</label>
-                  <input type="password" id="platform-pass" required placeholder="••••••••" value="GrexotixAdmin2026!" autocomplete="current-password">
+                  <input type="password" id="platform-pass" required placeholder="••••••••" value="" autocomplete="current-password">
                 </div>
-                <div class="rex-demo-hint">
-                  <i class="fas fa-info-circle"></i> Platform Administrator: <code>admin@grexotix.com</code> / <code>GrexotixAdmin2026!</code>
-                </div>
+                
                 <button type="submit" class="rex-btn-primary" id="btn-platform-submit" style="background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: #6d28d9; width: 100%;">
                   <i class="fas fa-sign-in-alt"></i> Access Platform Console
                 </button>
               </form>
             </div>
 
-            <!-- Registration Callout & Discreet Platform Access -->
+            <!-- Registration Callout -->
             <div style="text-align: center; margin-top: 1.25rem; padding-top: 0.85rem; border-top: 1px dashed var(--border-subtle); font-size: 0.78rem; color: #64748b;">
               New School Institution? <a href="#" onclick="window.AuthUI.switchTab('register'); return false;" style="color: #673AB7; font-weight: 700;">Register Your School (7-Day Trial) &rarr;</a>
               &bull; <a href="#" onclick="window.AuthUI.hideLoginModal(); if(window.PlatformModule) window.PlatformModule.openStatusModal(); return false;" style="color: #1D2F80; font-weight: 600;">Track Status</a>
-              <div style="margin-top: 6px; font-size: 0.72rem; opacity: 0.75;">
-                <a href="#" onclick="window.AuthUI.switchTab('platform'); return false;" style="color: #64748b; text-decoration: none;">Authorized Platform Superadmin Console &rarr;</a>
-              </div>
+              
             </div>
           </div>
         </div>
       `;
 
       modal.style.display = 'flex';
+      this.switchAuthTab(this.currentTab || 'admin');
+    },
+
+    showPlatformLoginModal() {
+      // If already authenticated as PLATFORM_ADMIN, directly open console
+      const currentUser = window.RexApi ? window.RexApi.getUser() : null;
+      if (currentUser && (currentUser.role === 'PLATFORM_ADMIN' || currentUser.role === 'SUPER_ADMIN')) {
+        if (window.App) {
+          window.App.applyRole('platform_admin', false);
+          window.App.switchView('platform-admin');
+        }
+        return;
+      }
+
+      let modal = document.getElementById('rex-platform-login-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'rex-platform-login-modal';
+        modal.className = 'rex-modal-overlay';
+        document.body.appendChild(modal);
+      }
+
+      modal.innerHTML = `
+        <div class="rex-modal-card" style="max-width: 480px; width: 95%; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);">
+          <div class="rex-modal-header" style="background: #ffffff; border-bottom: 1px solid var(--border-subtle); padding: 1.25rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <div class="grexotix-logo-container sm" style="background:#fff; border:1px solid #e2e8f0; padding:4px 8px; border-radius:6px;">
+                <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:32px;">
+              </div>
+              <div>
+                <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #1e1b4b;">App Admin Console</h3>
+                <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b; font-weight: 600;">
+                  Grexotix Platform Operations &bull; Product of Grexio
+                </p>
+              </div>
+            </div>
+            <button type="button" class="rex-modal-close" onclick="document.getElementById('rex-platform-login-modal').style.display='none'">&times;</button>
+          </div>
+
+          <div class="rex-modal-body" style="padding: 1.5rem; background: #ffffff;">
+            <div id="platform-auth-error" class="rex-auth-error-banner" style="display: none; margin-bottom: 1rem;"></div>
+
+            <div style="background: linear-gradient(135deg, #7c3aed, #5b21b6); color: #fff; padding: 0.85rem 1rem; border-radius: 8px; display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem;">
+              <i class="fas fa-crown" style="font-size: 1.5rem;"></i>
+              <div>
+                <strong style="font-size: 0.95rem;">Grexotix Platform Administrator</strong>
+                <div style="font-size: 0.75rem; opacity: 0.9;">Manage registered institutions, verify school applications & monitor SaaS metrics</div>
+              </div>
+            </div>
+
+            <form id="dedicated-platform-login-form" onsubmit="window.AuthUI.handleDedicatedPlatformLogin(event)" autocomplete="off">
+              <div class="rex-form-group" style="margin-bottom: 1rem;">
+                <label for="plat-user" style="display: block; font-weight: 700; font-size: 0.82rem; margin-bottom: 0.35rem; color: #1e293b;">Platform Administrator Email or Username *</label>
+                <input type="text" id="plat-user" required placeholder="admin@grexotix.com" value="" autocomplete="username" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;">
+              </div>
+
+              <div class="rex-form-group" style="margin-bottom: 1.25rem;">
+                <label for="plat-pass" style="display: block; font-weight: 700; font-size: 0.82rem; margin-bottom: 0.35rem; color: #1e293b;">Password *</label>
+                <input type="password" id="plat-pass" required placeholder="••••••••" value="" autocomplete="new-password" style="width: 100%; padding: 0.65rem 0.85rem; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 0.9rem;">
+              </div>
+
+              <button type="submit" class="rex-btn-primary" id="btn-plat-submit" style="background: linear-gradient(135deg, #7c3aed, #6d28d9); border-color: #6d28d9; width: 100%; font-weight: 800; font-size: 0.95rem; padding: 0.85rem; display: flex; align-items: center; justify-content: center; gap: 8px;">
+                <i class="fas fa-sign-in-alt"></i> Access Platform Console
+              </button>
+            </form>
+          </div>
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+    },
+
+    async handleDedicatedPlatformLogin(e) {
+      if (e) e.preventDefault();
+      const errBox = document.getElementById('platform-auth-error');
+      if (errBox) { errBox.style.display = 'none'; errBox.textContent = ''; }
+
+      const user = document.getElementById('plat-user')?.value.trim();
+      const pass = document.getElementById('plat-pass')?.value.trim();
+      if (!user || !pass) {
+        if (errBox) {
+          errBox.textContent = 'Please enter both platform administrator username/email and password.';
+          errBox.style.display = 'block';
+        }
+        return;
+      }
+
+      const btn = document.getElementById('btn-plat-submit');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+      }
+
+      try {
+        const res = (typeof window.RexApi.loginAdmin === 'function')
+          ? await window.RexApi.loginAdmin(user, pass)
+          : await window.RexApi.login({ identifier: user, username: user, email: user, password: pass });
+
+        const modal = document.getElementById('rex-platform-login-modal');
+        if (modal) modal.style.display = 'none';
+        this.renderUserBadge();
+
+        window.RexApi.showToast('Grexotix Platform Admin authenticated!', 'success');
+        if (window.App) {
+          window.App.applyRole('platform_admin', false);
+          window.App.switchView('platform-admin');
+        }
+      } catch (err) {
+        if (errBox) {
+          let msg = err.message || 'Invalid Platform Admin credentials.';
+          if (err.isNetworkError || msg.includes('Failed to fetch') || msg.includes('NetworkError') || msg.includes('Cannot connect')) {
+            msg = 'Unable to connect to Grexotix Server (http://localhost:3000). Please ensure the backend is running.';
+          }
+          errBox.textContent = msg;
+          errBox.style.display = 'block';
+        }
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Access Platform Console';
+        }
+      }
     },
 
     hideLoginModal() {
@@ -638,7 +828,102 @@
       }
     },
 
+    switchAuthTab(tab) {
+      const modal = document.getElementById('rex-login-modal');
+      if (modal && modal.style.display === 'flex') {
+        this.switchTab(tab);
+      }
+    },
+
+    setParentMode(mode) {
+      this.parentAuthMode = mode;
+      this.clearError();
+      const otpContainer = document.getElementById('parent-otp-mode-container');
+      const passContainer = document.getElementById('parent-pass-mode-container');
+      const btnOtp = document.getElementById('btn-parent-mode-otp');
+      const btnPass = document.getElementById('btn-parent-mode-pass');
+      if (otpContainer) otpContainer.style.display = (mode === 'otp' ? 'block' : 'none');
+      if (passContainer) passContainer.style.display = (mode === 'password' ? 'block' : 'none');
+      if (btnOtp && btnPass) {
+        if (mode === 'otp') {
+          btnOtp.style.background = '#1D2F80';
+          btnOtp.style.color = '#ffffff';
+          btnPass.style.background = 'transparent';
+          btnPass.style.color = '#475569';
+        } else {
+          btnPass.style.background = '#1D2F80';
+          btnPass.style.color = '#ffffff';
+          btnOtp.style.background = 'transparent';
+          btnOtp.style.color = '#475569';
+        }
+      }
+    },
+
+    async handleParentPasswordLogin(e) {
+      if (e) e.preventDefault();
+      this.clearError();
+      const ident = document.getElementById('parent-pass-identifier')?.value.trim();
+      const pass = document.getElementById('parent-pass-input')?.value.trim();
+      if (!ident || !pass) {
+        this.showError('Please enter your registered mobile number / username and password.');
+        return;
+      }
+      const btn = document.getElementById('btn-parent-pass-submit');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+      }
+      try {
+        const cleanMobile = ident.replace(/\D/g, '').slice(-10);
+        await window.RexApi.login({
+          identifier: cleanMobile || ident,
+          username: ident,
+          password: pass,
+          role: 'PARENT'
+        });
+        if (window.RexApi.showToast) window.RexApi.showToast('Parent portal authenticated successfully!', 'success');
+        this.hideLoginModal();
+        this.renderUserBadge();
+        if (window.App) {
+          window.App.applyRole('parent', false);
+          window.App.switchView('parent-portal');
+        }
+      } catch (err) {
+        this.showError(err.message || 'Invalid parent credentials. Please check your mobile or password.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Sign In to Parent Portal';
+        }
+      }
+    },
+
     switchTab(tab) {
+      this.currentTab = tab;
+      this.clearError();
+      const modal = document.getElementById('rex-login-modal');
+      const root = modal || document;
+      root.querySelectorAll('.rex-tab-btn').forEach(btn => btn.classList.remove('active'));
+      root.querySelectorAll('.rex-tab-pane').forEach(p => {
+        p.classList.remove('active');
+        p.style.display = 'none';
+      });
+
+      const tabBtns = Array.from(root.querySelectorAll('.rex-tab-btn'));
+      const targetTabBtn = tabBtns.find(b => {
+        const oc = b.getAttribute('onclick') || '';
+        return oc.includes(`'${tab}'`) || oc.includes(`"${tab}"`) || b.textContent.toLowerCase().includes(tab);
+      });
+      if (targetTabBtn) targetTabBtn.classList.add('active');
+
+      const targetPane = root.querySelector(`#tab-${tab}`);
+      if (targetPane) {
+        targetPane.classList.add('active');
+        targetPane.style.display = 'block';
+      }
+      return;
+    },
+    oldSwitchTabUnused(tab) {
       this.currentTab = tab;
       this.clearError();
       document.querySelectorAll('.rex-tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -684,8 +969,10 @@
         let res;
         if (schoolId) {
           res = await window.RexApi.loginSchool(schoolId, pass, user);
-        } else {
+        } else if (typeof window.RexApi.loginAdmin === 'function') {
           res = await window.RexApi.loginAdmin(user, pass);
+        } else {
+          res = await window.RexApi.login({ identifier: user, username: user, email: user, password: pass });
         }
         this.hideLoginModal();
         this.renderUserBadge();
@@ -888,7 +1175,7 @@
         this.hideLoginModal();
         this.showRegistrationSuccessModal(res);
       } catch (err) {
-        this.showError(err.message || 'School registration failed. Please complete Phone & Email OTP verification.');
+        this.showError(err.message || 'School registration failed. Please complete Phone OTP verification.');
       } finally {
         btn.disabled = false;
         btn.innerHTML = '<span>🎁</span> Start Your 7-Day Free Trial';
@@ -949,6 +1236,7 @@
       `;
 
       modal.style.display = 'flex';
+      this.switchAuthTab(this.currentTab || 'admin');
     },
 
     copySchoolId(id) {
@@ -1023,6 +1311,7 @@
       `;
 
       modal.style.display = 'flex';
+      this.switchAuthTab(this.currentTab || 'admin');
     },
 
     async handleForgotPasswordSubmit(e) {
@@ -1093,7 +1382,7 @@
           <div class="rex-modal-header" style="background:#fff; border-bottom:1px solid var(--border-subtle); padding: 1.25rem 1.5rem;">
             <div class="rex-modal-title-group">
               <h3 style="margin: 0; font-size: 1.25rem; font-weight: 800; color: #0f172a;">Subscription & Plan Management</h3>
-              <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b;">Grexotix School SaaS &bull; Verified Gateway & Invoicing</p>
+              <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; color: #64748b;">Grexio School Management SaaS &bull; Verified Gateway & Invoicing</p>
             </div>
             <button type="button" class="rex-modal-close" onclick="document.getElementById('rex-subscription-modal').style.display='none'">&times;</button>
           </div>
@@ -1106,6 +1395,7 @@
         </div>
       `;
       modal.style.display = 'flex';
+      this.switchAuthTab(this.currentTab || 'admin');
 
       try {
         const [statusData, plansData] = await Promise.all([
@@ -1167,7 +1457,7 @@
               <div style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem;">
                 <span style="font-size: 1.75rem; color: #dc2626; line-height: 1;">⚠️</span>
                 <div>
-                  <div style="font-weight: 800; color: #991b1b; font-size: 1rem; margin-bottom: 0.35rem;">Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.</div>
+                  <div style="font-weight: 800; color: #991b1b; font-size: 1rem; margin-bottom: 0.35rem;">Your 7-day free trial has ended. Subscribe to Grexio School Management to continue using the full school management features.</div>
                   <div style="font-size: 0.78rem; color: #b91c1c;">All institutional data (students, teachers, fees, attendance) remains preserved. Subscribe below to restore operational access.</div>
                 </div>
               </div>
@@ -1257,7 +1547,9 @@
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
 
       try {
-        const res = await window.RexApi.loginAdmin(user, pass);
+        const res = (typeof window.RexApi.loginAdmin === 'function')
+          ? await window.RexApi.loginAdmin(user, pass)
+          : await window.RexApi.login({ identifier: user, username: user, email: user, password: pass });
         this.hideLoginModal();
         this.renderUserBadge();
 
@@ -1418,25 +1710,80 @@
       }
     },
 
-    async handleParentLogin(e) {
-      e.preventDefault();
+    async handleParentSendOtp(e) {
+      if (e) e.preventDefault();
       this.clearError();
+      const mobileInput = document.getElementById('parent-phone');
+      const mobile = mobileInput ? mobileInput.value.replace(/\D/g, '').slice(-10) : '';
 
-      const adm = document.getElementById('parent-adm').value.trim();
-      const mobile = document.getElementById('parent-phone').value.trim();
-
-      if (!mobile || mobile.length !== 10) {
-        this.showError('Please enter a valid 10-digit registered mobile number.');
+      if (!mobile || !/^[6-9]\d{9}$/.test(mobile)) {
+        this.showError('Please enter a valid 10-digit Indian mobile number (e.g. 9876543210).');
         return;
       }
 
-      const btn = document.getElementById('btn-parent-submit');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+      const btn = document.getElementById('btn-parent-send-otp');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Dispatching OTP...';
+      }
 
       try {
-        await window.RexApi.loginParent(adm, mobile);
-        window.RexApi.showToast('Parent authenticated successfully!', 'success');
+        const res = await window.RexApi.sendParentOtp(mobile);
+        this.parentActiveMobile = mobile;
+
+        const stepMobile = document.getElementById('parent-step-mobile');
+        const stepOtp = document.getElementById('parent-step-otp');
+        if (stepMobile) stepMobile.style.display = 'none';
+        if (stepOtp) stepOtp.style.display = 'block';
+
+        const displayEl = document.getElementById('parent-sent-phone-display');
+        if (displayEl) displayEl.textContent = `+91 ${mobile}`;
+
+        const feedbackEl = document.getElementById('parent-otp-feedback');
+        if (feedbackEl) {
+          feedbackEl.textContent = '6-digit OTP code dispatched via SMS. Valid for 5 minutes.';
+        }
+
+        const otpInput = document.getElementById('parent-otp-input');
+        if (otpInput) {
+          otpInput.value = '';
+          otpInput.focus();
+        }
+
+        const resendBtn = document.getElementById('btn-parent-resend-otp');
+        if (resendBtn) this.startCooldown(resendBtn, 'Resend Code');
+      } catch (err) {
+        this.showError(err.message || 'Failed to dispatch verification code. Please check your mobile number.');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-paper-plane"></i> Send Verification OTP';
+        }
+      }
+    },
+
+    async handleParentVerifyOtp(e) {
+      if (e) e.preventDefault();
+      this.clearError();
+
+      const otpInput = document.getElementById('parent-otp-input');
+      const otp = otpInput ? otpInput.value.trim() : '';
+      const mobile = this.parentActiveMobile || (document.getElementById('parent-phone') ? document.getElementById('parent-phone').value.replace(/\D/g, '').slice(-10) : '');
+
+      if (!otp || otp.length !== 6) {
+        this.showError('Please enter the 6-digit verification code received on your mobile.');
+        return;
+      }
+
+      const btn = document.getElementById('btn-parent-verify-otp');
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifying...';
+      }
+
+      try {
+        await window.RexApi.verifyParentOtp(mobile, otp);
+        if (window.RexApi.showToast) window.RexApi.showToast('Parent authenticated successfully!', 'success');
         this.hideLoginModal();
         this.renderUserBadge();
 
@@ -1445,12 +1792,29 @@
           window.App.switchView('parent-portal');
         }
       } catch (err) {
-        this.showError(err.message || 'Authentication failed. Please verify parent mobile.');
+        this.showError(err.message || 'Invalid or expired verification code. Please try again.');
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fas fa-sign-in-alt"></i> Enter Parent Portal';
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fas fa-check-circle"></i> Verify OTP & Enter Portal';
+        }
       }
-    }
+    },
+
+    resetParentOtp() {
+      this.clearError();
+      const stepMobile = document.getElementById('parent-step-mobile');
+      const stepOtp = document.getElementById('parent-step-otp');
+      if (stepMobile) stepMobile.style.display = 'block';
+      if (stepOtp) stepOtp.style.display = 'none';
+      const otpInput = document.getElementById('parent-otp-input');
+      if (otpInput) otpInput.value = '';
+    },
+
+    async handleParentResendOtp() {
+      if (!this.parentActiveMobile) return;
+      return this.handleParentSendOtp();
+    },
   };
 
   // Inject Styles for Auth UI
@@ -1637,7 +2001,7 @@
       display: none;
     }
     .rex-tab-pane.active {
-      display: block;
+      display: block !important;
     }
     .rex-login-banner {
       display: flex;
@@ -1655,7 +2019,7 @@
       margin-bottom: 16px;
     }
     .rex-form-group label {
-      display: block;
+      display: block !important;
       font-size: 12px;
       font-weight: 600;
       color: #334155;

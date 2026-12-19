@@ -907,4 +907,150 @@ CREATE INDEX IF NOT EXISTS idx_visitors_status ON visitors(status);
 CREATE INDEX IF NOT EXISTS idx_staff_att_date ON staff_attendance(teacher_id, date);
 CREATE INDEX IF NOT EXISTS idx_payroll_rec_teacher ON payroll_records(teacher_id, month_year);
 
+-- ============================================================================
+-- 29. SCHOOL LIVE EVENTS & YOUTUBE LIVE STREAMING
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS school_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  description TEXT DEFAULT '',
+  poster_url TEXT DEFAULT '',
+  poster_path TEXT DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'Other school events',
+  event_date DATE NOT NULL,
+  start_time TEXT NOT NULL,
+  end_time TEXT DEFAULT '',
+  venue TEXT DEFAULT '',
+  streaming_method TEXT NOT NULL DEFAULT 'youtube_url' CHECK(streaming_method IN ('youtube_url', 'youtube_oauth', 'direct_camera', 'in_person')),
+  audience_type TEXT NOT NULL DEFAULT 'entire_school' CHECK(audience_type IN ('all_students_parents', 'selected_classes', 'selected_sections', 'teachers', 'entire_school')),
+  status TEXT NOT NULL DEFAULT 'Draft' CHECK(status IN ('Draft', 'Scheduled', 'Live', 'Completed', 'Cancelled')),
+  replay_enabled INTEGER DEFAULT 0 CHECK(replay_enabled IN (0, 1)),
+  teacher_manage_allowed INTEGER DEFAULT 0 CHECK(teacher_manage_allowed IN (0, 1)),
+  created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS event_audience (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NOT NULL REFERENCES school_events(id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  audience_type TEXT NOT NULL,
+  class_id INTEGER REFERENCES classes(id) ON DELETE CASCADE,
+  section_id INTEGER REFERENCES sections(id) ON DELETE CASCADE,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS school_youtube_connections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  school_id INTEGER NOT NULL UNIQUE REFERENCES schools(id) ON DELETE CASCADE,
+  connection_type TEXT NOT NULL DEFAULT 'oauth' CHECK(connection_type IN ('oauth', 'manual_channel')),
+  channel_id TEXT DEFAULT '',
+  channel_title TEXT DEFAULT '',
+  channel_thumbnail TEXT DEFAULT '',
+  access_token_enc TEXT DEFAULT '',
+  refresh_token_enc TEXT DEFAULT '',
+  token_expires_at DATETIME,
+  scope TEXT DEFAULT '',
+  live_streaming_eligible INTEGER DEFAULT 0,
+  connection_status TEXT DEFAULT 'disconnected' CHECK(connection_status IN ('connected', 'disconnected', 'expired', 'error')),
+  last_error TEXT DEFAULT '',
+  connected_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  connected_at DATETIME,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS event_stream_details (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NOT NULL UNIQUE REFERENCES school_events(id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  youtube_url TEXT DEFAULT '',
+  youtube_video_id TEXT DEFAULT '',
+  youtube_broadcast_id TEXT DEFAULT '',
+  embed_url TEXT DEFAULT '',
+  youtube_stream_status TEXT DEFAULT 'unverified' CHECK(youtube_stream_status IN ('unverified', 'verified', 'live', 'upcoming', 'completed', 'unavailable', 'embed_restricted', 'error')),
+  stream_title TEXT DEFAULT '',
+  stream_thumbnail TEXT DEFAULT '',
+  last_checked_at DATETIME,
+  last_error TEXT DEFAULT '',
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS event_notifications (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NOT NULL REFERENCES school_events(id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  trigger_type TEXT NOT NULL CHECK(trigger_type IN ('published', 'scheduled', 'updated', 'cancelled', 'starting_soon', 'live')),
+  dedup_key TEXT NOT NULL UNIQUE,
+  in_app_notification_id INTEGER REFERENCES notifications(id) ON DELETE SET NULL,
+  total_recipients INTEGER DEFAULT 0,
+  sms_sent_count INTEGER DEFAULT 0,
+  sms_failed_count INTEGER DEFAULT 0,
+  status TEXT DEFAULT 'sent' CHECK(status IN ('sent', 'partial', 'failed', 'skipped')),
+  error_details TEXT DEFAULT '',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS event_viewer_logs (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  event_id INTEGER NOT NULL REFERENCES school_events(id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_role TEXT NOT NULL,
+  first_viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  last_viewed_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  view_count INTEGER DEFAULT 1,
+  UNIQUE(event_id, user_id)
+);
+
+CREATE INDEX IF NOT EXISTS idx_school_events_school_status ON school_events(school_id, status, event_date);
+CREATE INDEX IF NOT EXISTS idx_event_audience_event ON event_audience(event_id, class_id, section_id);
+CREATE INDEX IF NOT EXISTS idx_event_stream_school ON event_stream_details(school_id, event_id);
+CREATE INDEX IF NOT EXISTS idx_event_notif_event ON event_notifications(event_id, trigger_type);
+CREATE INDEX IF NOT EXISTS idx_event_viewer_event ON event_viewer_logs(event_id, school_id);
+
+CREATE TABLE IF NOT EXISTS live_stream_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL UNIQUE,
+  event_id INTEGER NOT NULL REFERENCES school_events(id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  publisher_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  status TEXT NOT NULL DEFAULT 'created' CHECK(status IN ('created', 'live', 'reconnecting', 'ended')),
+  started_at DATETIME,
+  ended_at DATETIME,
+  duration_seconds INTEGER DEFAULT 0,
+  mic_muted INTEGER DEFAULT 0,
+  camera_enabled INTEGER DEFAULT 1,
+  peak_viewers INTEGER DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS stream_participants (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  session_id TEXT NOT NULL REFERENCES live_stream_sessions(session_id) ON DELETE CASCADE,
+  school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK(role IN ('publisher', 'viewer')),
+  joined_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  left_at DATETIME,
+  is_connected INTEGER DEFAULT 1
+);
+
+CREATE INDEX IF NOT EXISTS idx_stream_sessions_event ON live_stream_sessions(event_id, school_id, status);
+CREATE INDEX IF NOT EXISTS idx_stream_participants_session ON stream_participants(session_id, is_connected);
+
+CREATE TABLE IF NOT EXISTS contact_inquiries (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT DEFAULT '',
+  school_name TEXT DEFAULT '',
+  message TEXT NOT NULL,
+  status TEXT DEFAULT 'new' CHECK(status IN ('new', 'reviewed', 'resolved')),
+  ip_address TEXT DEFAULT '',
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
 

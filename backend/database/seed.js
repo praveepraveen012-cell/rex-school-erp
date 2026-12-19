@@ -55,13 +55,20 @@ function seedDatabase() {
     acadYear = { id: res.lastInsertRowid };
   }
 
-  // 4. Classes & Sections
+  // 4. Classes & Sections (Grades 1 to 12 with Sections A to D)
   const classList = [
-    { name: 'Grade 8', grade_level: 8, sections: ['A', 'B'] },
-    { name: 'Grade 9', grade_level: 9, sections: ['A', 'B'] },
-    { name: 'Grade 10', grade_level: 10, sections: ['A', 'B'] },
-    { name: 'Grade 11', grade_level: 11, sections: ['Science-A', 'Commerce-B'] },
-    { name: 'Grade 12', grade_level: 12, sections: ['Science-A', 'Commerce-B'] },
+    { name: 'Grade 1', grade_level: 1, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 2', grade_level: 2, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 3', grade_level: 3, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 4', grade_level: 4, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 5', grade_level: 5, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 6', grade_level: 6, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 7', grade_level: 7, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 8', grade_level: 8, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 9', grade_level: 9, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 10', grade_level: 10, sections: ['A', 'B', 'C', 'D'] },
+    { name: 'Grade 11', grade_level: 11, sections: ['A', 'B', 'C', 'D', 'Science-A', 'Commerce-B'] },
+    { name: 'Grade 12', grade_level: 12, sections: ['A', 'B', 'C', 'D', 'Science-A', 'Commerce-B'] },
   ];
 
   const sectionMap = {}; // '10-A' -> section_id
@@ -115,16 +122,16 @@ function seedDatabase() {
     subjectMap[sub.code] = existing.id;
   }
 
-  // 6. Users: Super Admin
-  const adminPasswordHash = bcrypt.hashSync('AdminPassword123!', 10);
-  let adminUser = db.get(`SELECT id FROM users WHERE username = ?`, ['admin']);
+  // 6. Users: Canonical Grexotix Platform Super Admin
+  const adminPasswordHash = bcrypt.hashSync('Grexio@2026#', 10);
+  let adminUser = db.get(`SELECT id FROM users WHERE username = 'admin@grexotix' OR email = 'admin@grexotix'`);
   if (!adminUser) {
     const res = db.run(
       `INSERT INTO users (username, email, mobile, password_hash, role, status) VALUES (?, ?, ?, ?, ?, ?)`,
-      ['admin', 'admin@rex.edu', '9876500001', adminPasswordHash, 'SUPER_ADMIN', 'active']
+      ['admin@grexotix', 'admin@grexotix', '9876500001', adminPasswordHash, 'SUPER_ADMIN', 'active']
     );
     adminUser = { id: res.lastInsertRowid };
-    console.log('✅ Super Admin created (User: admin, Pass: AdminPassword123!)');
+    console.log('✅ Platform Super Admin created (User: admin@grexotix)');
   }
 
   // 7. Teachers
@@ -749,7 +756,7 @@ function seedDatabase() {
     )
   `);
 
-  console.log('✅ Grexotix School Digital Operating Platform modules seeded.');
+  console.log('✅ Grexio School Management Digital Operating Platform modules seeded.');
   console.log('🎉 Seeding successfully completed!');
 }
 

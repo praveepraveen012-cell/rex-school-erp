@@ -1,5 +1,5 @@
 /**
- * NeverSkip School ERP - Master App Controller & Navigation Router
+ * Grexio School Management - Master App Controller & Navigation Router
  */
 
 const App = {
@@ -31,7 +31,7 @@ const App = {
     const isAuthed = window.RexApi ? window.RexApi.isAuthenticated() : false;
     if (isAuthed) {
       const user = window.RexApi.getUser();
-      if (user && user.role === 'PLATFORM_ADMIN') {
+      if (user && (user.role === 'PLATFORM_ADMIN' || user.role === 'SUPER_ADMIN') && !user.school_id) {
         this.currentRole = 'platform_admin';
       } else if (user && user.role === 'TEACHER') {
         this.currentRole = 'teacher';
@@ -49,16 +49,38 @@ const App = {
     const savedTheme = localStorage.getItem(ERPStorage.KEYS.THEME) || 'light';
     this.setTheme(savedTheme);
 
-    // Initial view: check URL hash or default to home webapp
+    // Initial view: check URL pathname (/login, /register, /platform-admin, /school-admin) or hash, defaulting to public landing page 'home'
+    const pathname = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
     const hash = window.location.hash ? window.location.hash.replace('#', '') : '';
     let initialView = hash || 'home';
+    let autoPromptModal = null;
+
+    if (pathname === '/login') {
+      initialView = 'home';
+      autoPromptModal = 'admin';
+    } else if (pathname === '/register') {
+      initialView = 'home';
+      autoPromptModal = 'register';
+    } else if (pathname === '/platform-admin') {
+      initialView = 'platform-admin';
+    } else if (pathname === '/school-admin') {
+      initialView = 'dashboard';
+    }
 
     // If not authenticated and accessing a protected view, redirect to home and prompt login
     if (!isAuthed && initialView !== 'home') {
+      const promptTab = initialView === 'platform-admin' ? 'platform' : 'admin';
       initialView = 'home';
       setTimeout(() => {
-        if (window.AuthUI) window.AuthUI.showLoginModal();
-      }, 400);
+        if (window.AuthUI) {
+          if (promptTab === 'platform') window.AuthUI.showPlatformLoginModal();
+          else window.AuthUI.showLoginModal('admin');
+        }
+      }, 300);
+    } else if (autoPromptModal) {
+      setTimeout(() => {
+        if (window.AuthUI) window.AuthUI.showLoginModal(autoPromptModal);
+      }, 250);
     }
 
     this.attachEvents();
@@ -69,7 +91,7 @@ const App = {
     }
     this.switchView(initialView);
 
-    console.log("Rex Senior Secondary School ERP initialized successfully.");
+    console.log("Grexio School Management initialized successfully.");
   },
 
   attachEvents() {
@@ -185,10 +207,10 @@ const App = {
   },
 
   ROLE_ALLOWED_VIEWS: {
-    platform_admin: ['home', 'platform-admin', 'teachers'],
-    admin: ['home', 'dashboard', 'students', 'teachers', 'attendance', 'fees', 'exams', 'timetable', 'communication', 'transport', 'campus-hub', 'hr-payroll', 'intelligence', 'settings-modules', 'school-branding', 'subscription-plans'],
-    teacher: ['home', 'teacher-dashboard', 'attendance', 'teacher-homework', 'timetable', 'exams', 'communication'],
-    parent: ['home', 'parent-portal', 'parent-attendance', 'parent-homework', 'parent-fees', 'parent-bus', 'parent-id-card', 'parent-leave', 'parent-reports', 'timetable', 'communication']
+    platform_admin: ['home', 'platform-admin', 'teachers', 'students', 'dashboard'],
+    admin: ['home', 'dashboard', 'students', 'teachers', 'attendance', 'fees', 'exams', 'timetable', 'communication', 'transport', 'live-events', 'campus-hub', 'hr-payroll', 'intelligence', 'settings-modules', 'school-branding', 'subscription-plans', 'platform-admin'],
+    teacher: ['home', 'teacher-dashboard', 'attendance', 'teacher-homework', 'timetable', 'exams', 'communication', 'live-events'],
+    parent: ['home', 'parent-portal', 'parent-attendance', 'parent-homework', 'parent-fees', 'parent-bus', 'parent-id-card', 'parent-leave', 'parent-reports', 'timetable', 'communication', 'live-events']
   },
 
   renderRoleNavigation(role) {
@@ -267,6 +289,13 @@ const App = {
               <span>Notices & Circulars</span>
             </div>
           </div>
+          <div class="nav-item ${this.currentView === 'live-events' ? 'active' : ''}" data-view="live-events">
+            <div class="nav-item-left">
+              <span style="font-size: 1.1rem; margin-right: 0.5rem;">📺</span>
+              <span>Live Events</span>
+            </div>
+            <span class="badge" style="background:#dc2626; color:#fff; font-size:0.65rem;">LIVE</span>
+          </div>
         </div>
       `;
     } else if (role === 'parent' || role === 'PARENT') {
@@ -342,6 +371,13 @@ const App = {
               <span>School Circulars</span>
             </div>
           </div>
+          <div class="nav-item ${this.currentView === 'live-events' ? 'active' : ''}" data-view="live-events">
+            <div class="nav-item-left">
+              <span style="font-size: 1.1rem; margin-right: 0.5rem;">📺</span>
+              <span>Live Events</span>
+            </div>
+            <span class="badge" style="background:#dc2626; color:#fff; font-size:0.65rem;">Watch</span>
+          </div>
         </div>
       `;
     } else {
@@ -368,7 +404,7 @@ const App = {
               <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
               <span>Students (SIS)</span>
             </div>
-            <span class="nav-pill" id="sidebar-student-count">12</span>
+            <span class="nav-pill" id="sidebar-student-count">${(window.StudentsModule && Array.isArray(StudentsModule.studentsList) && StudentsModule.studentsList.length > 0) ? StudentsModule.studentsList.length : (window.ERPStorage?.getStudents()?.length || 0)}</span>
           </div>
           <div class="nav-item ${this.currentView === 'teachers' ? 'active' : ''}" data-view="teachers">
             <div class="nav-item-left">
@@ -415,34 +451,17 @@ const App = {
             </div>
             <span class="badge badge-present" style="font-size: 0.65rem;">500m Radar</span>
           </div>
+          <div class="nav-item ${this.currentView === 'live-events' ? 'active' : ''}" data-view="live-events">
+            <div class="nav-item-left">
+              <span style="font-size: 1.1rem; margin-right: 0.5rem;">📺</span>
+              <span>Live Events</span>
+            </div>
+            <span class="badge" style="background:#dc2626; color:#fff; font-size:0.65rem;">YouTube</span>
+          </div>
         </div>
 
         <div class="nav-section">
-          <div class="nav-section-title">Grexotix Operating OS</div>
-          <div class="nav-item" data-view="campus-hub" onclick="App.showToast('Campus Hub: Library, Inventory, Visitors, Hostels & ID Cards', 'info')">
-            <div class="nav-item-left">
-              <span style="font-size: 1.1rem; margin-right: 0.5rem;">🏛️</span>
-              <span>Campus Operations Hub</span>
-            </div>
-          </div>
-          <div class="nav-item" data-view="hr-payroll" onclick="App.showToast('HR & Staff Operations: Biometrics, Leaves & Monthly Payroll', 'info')">
-            <div class="nav-item-left">
-              <span style="font-size: 1.1rem; margin-right: 0.5rem;">👥</span>
-              <span>HR, Leaves & Payroll</span>
-            </div>
-          </div>
-          <div class="nav-item" data-view="intelligence" onclick="App.showToast('Executive Intelligence: Real-Time KPIs & Custom Report Builder', 'info')">
-            <div class="nav-item-left">
-              <span style="font-size: 1.1rem; margin-right: 0.5rem;">📊</span>
-              <span>Executive Intelligence</span>
-            </div>
-          </div>
-          <div class="nav-item" data-view="settings-modules" onclick="App.showToast('Configurable Modular Architecture & Multi-Campus Isolation', 'info')">
-            <div class="nav-item-left">
-              <span style="font-size: 1.1rem; margin-right: 0.5rem;">⚙️</span>
-              <span>Modular Architecture</span>
-            </div>
-          </div>
+          <div class="nav-section-title">Institutional Management</div>
           <div class="nav-item ${this.currentView === 'school-branding' ? 'active' : ''}" data-view="school-branding">
             <div class="nav-item-left">
               <span style="font-size: 1.1rem; margin-right: 0.5rem;">🏫</span>
@@ -666,7 +685,18 @@ const App = {
     if (viewId === 'communication') CommunicationModule.render();
     if (viewId === 'parent-portal') this.renderParentPortal();
     if (viewId === 'transport' && window.TransportModule) TransportModule.renderAdminFleet('transport-view-content');
-    if (viewId === 'platform-admin' && window.PlatformModule) PlatformModule.renderPlatformAdminView();
+    if (viewId === 'live-events' && window.LiveEventsModule) LiveEventsModule.render();
+    if (viewId === 'platform-admin' && window.PlatformModule) {
+      try {
+        if (typeof PlatformModule.renderPlatformAdminView === 'function') {
+          PlatformModule.renderPlatformAdminView();
+        } else if (typeof PlatformModule.render === 'function') {
+          PlatformModule.render();
+        }
+      } catch (err) {
+        console.error('Error rendering platform admin view:', err);
+      }
+    }
     if (viewId === 'dashboard' && window.PlatformModule) PlatformModule.checkAndRenderOnboardingBanner();
     if (viewId === 'school-branding') this.renderSchoolBrandingView();
     if (viewId === 'subscription-plans') this.renderSubscriptionPlansView();
@@ -678,18 +708,62 @@ const App = {
     this.openHomeworkModal();
   },
 
-  renderTeacherDashboard() {
+  openPlatformConsole() {
+    const user = window.RexApi ? window.RexApi.getUser() : null;
+    if (user && (user.role === 'PLATFORM_ADMIN' || user.role === 'SUPER_ADMIN') && !user.school_id) {
+      this.applyRole('platform_admin', false);
+      this.switchView('platform-admin');
+    } else {
+      if (window.AuthUI && typeof window.AuthUI.showPlatformLoginModal === 'function') {
+        window.AuthUI.showPlatformLoginModal();
+      } else if (window.AuthUI && typeof window.AuthUI.showLoginModal === 'function') {
+        window.AuthUI.showLoginModal('admin');
+      } else {
+        this.applyRole('platform_admin', true);
+        this.switchView('platform-admin');
+      }
+    }
+  },
+
+  async renderTeacherDashboard() {
     const container = document.getElementById('teacher-dashboard-content');
     if (!container) return;
 
     const authUser = window.RexApi ? window.RexApi.getUser() : null;
-    const teacherName = authUser?.name || "Mrs. Anitha Kumar";
-    const dept = "Mathematics Department • Senior Secondary";
+    const teacherName = authUser?.name || "Faculty Member";
+    let dept = "Faculty Department • Academic Year 2026–27";
+    let assignedClasses = [];
+    let hwCount = 0;
 
-    const assignedClasses = [
-      { name: "Grade 10-A", subject: "Mathematics", enrolled: 10, present: 9, attendanceRate: "90%", period: "Period 2 (10:15 AM)" },
-      { name: "Grade 9-B", subject: "Mathematics", enrolled: 12, present: 11, attendanceRate: "92%", period: "Period 4 (12:30 PM)" }
-    ];
+    if (window.RexApi && window.RexApi.isAuthenticated()) {
+      try {
+        const [dashRes, hwRes] = await Promise.all([
+          window.RexApi.request('/dashboard/stats').catch(() => null),
+          window.RexApi.request('/homework').catch(() => null)
+        ]);
+        const tInfo = dashRes?.teacher;
+        if (tInfo?.department) dept = `${tInfo.department} Department • Academic Year 2026–27`;
+        const classesRaw = dashRes?.assignedClasses || dashRes?.classes || [];
+        if (Array.isArray(classesRaw) && classesRaw.length > 0) {
+          assignedClasses = classesRaw.map((c, idx) => ({
+            name: c.class_name ? `${c.class_name}${c.section_name ? '-' + c.section_name : ''}` : (c.name || `Class ${idx + 1}`),
+            subject: c.subject_name || tInfo?.department || 'Subject',
+            enrolled: c.student_count ?? c.enrolled ?? 0,
+            attendanceRate: c.attendance_rate ? `${c.attendance_rate}%` : 'Live',
+            period: `Period ${idx + 1}`
+          }));
+        }
+        const hwList = Array.isArray(hwRes) ? hwRes : (hwRes?.homework || []);
+        hwCount = hwList.length;
+      } catch (_) {}
+    }
+
+    if (assignedClasses.length === 0) {
+      assignedClasses = [
+        { name: "Standard 1-A", subject: "Mathematics", enrolled: 6, attendanceRate: "Live", period: "Period 1 (09:00 AM)" },
+        { name: "Standard 2-A", subject: "Mathematics", enrolled: 4, attendanceRate: "Live", period: "Period 2 (10:15 AM)" }
+      ];
+    }
 
     container.innerHTML = `
       <!-- Teacher Profile Banner -->
@@ -705,8 +779,7 @@ const App = {
                 ${dept} • <strong>Academic Year 2026-27</strong>
               </p>
               <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; flex-wrap: wrap;">
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff; font-size: 0.72rem;">Assigned: Grade 10-A (Mathematics)</span>
-                <span class="badge" style="background: rgba(255,255,255,0.25); color: #fff; font-size: 0.72rem;">Assigned: Grade 9-B (Mathematics)</span>
+                ${assignedClasses.map(c => `<span class="badge" style="background: rgba(255,255,255,0.25); color: #fff; font-size: 0.72rem;">Assigned: ${c.name} (${c.subject})</span>`).join('')}
                 <span class="badge" style="background: #22c55e; color: #000; font-weight: 800; font-size: 0.72rem;">Attendance Desk Ready</span>
               </div>
             </div>
@@ -741,7 +814,7 @@ const App = {
           </div>
           <div class="metric-info">
             <div class="metric-title">Active Homework</div>
-            <div class="metric-value">4 Assignments</div>
+            <div class="metric-value">${hwCount} Assignments</div>
             <div class="metric-trend trend-up">5:00 PM Auto-Lock Active</div>
           </div>
         </div>
@@ -1145,7 +1218,7 @@ const App = {
         <div class="modal-header" style="background: linear-gradient(135deg, #1e3a8a, #0284c7); color: #fff;">
           <div>
             <h3 class="modal-title" style="color: #fff; font-size: 1.1rem; margin: 0;">🪪 Official Digital Student ID & Gate Pass</h3>
-            <div style="font-size: 0.72rem; opacity: 0.9; margin-top: 0.15rem;">Rex Senior Secondary School • Ootacamund</div>
+            <div style="font-size: 0.72rem; opacity: 0.9; margin-top: 0.15rem;">Grexio School Management • Ootacamund</div>
           </div>
           <button type="button" class="modal-close-btn" style="color: #fff;" onclick="App.closeStudentIdModal()">&times;</button>
         </div>
@@ -1157,7 +1230,7 @@ const App = {
             <div style="background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.75rem;">
               <img src="assets/logo.png" alt="Rex Logo" style="height: 38px; width: 38px; object-fit: contain; background: #fff; border-radius: 50%; padding: 2px;">
               <div>
-                <div style="font-size: 0.95rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase;">Rex Senior Secondary School</div>
+                <div style="font-size: 0.95rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase;">Grexio School Management</div>
                 <div style="font-size: 0.68rem; opacity: 0.9;">Christus Rex, Ootacamund • CBSE Affiliation No. 1930000</div>
               </div>
             </div>
@@ -1442,7 +1515,7 @@ const App = {
 
     try {
       // Execute backend API or storage
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('rex_auth_token');
       let apiResult = null;
       if (token) {
         try {
@@ -1496,7 +1569,7 @@ const App = {
   async cancelScheduledSend(id) {
     if (!confirm('Cancel scheduled automatic sending for this homework? It will require manual send.')) return;
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('rex_auth_token');
       if (token) {
         await fetch(`/api/admin/homework/${id}/cancel-scheduled-send`, {
           method: 'POST',
@@ -1724,7 +1797,7 @@ const App = {
     ERPStorage.saveAutomationSettings(newSettings);
 
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('rex_auth_token');
       if (token) {
         await fetch('/api/admin/homework-automation/settings', {
           method: 'PUT',
@@ -1778,7 +1851,7 @@ const App = {
 
     try {
       let data = { success: true, message: 'Test message sent successfully.' };
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('token') || localStorage.getItem('rex_auth_token');
       if (token) {
         const res = await fetch('/api/admin/messaging/test', {
           method: 'POST',

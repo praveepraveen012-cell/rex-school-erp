@@ -98,6 +98,45 @@ try {
   console.warn('Settings table init notice:', settingErr.message);
 }
 
+// Ensure Driver Assignment & Telematics Schema Extensions
+try {
+  const bCols = db.prepare('PRAGMA table_info(buses)').all().map(c => c.name);
+  if (!bCols.includes('driver_id')) {
+    try { db.exec('ALTER TABLE buses ADD COLUMN driver_id INTEGER REFERENCES drivers(id) ON DELETE SET NULL;'); } catch (_) {}
+  }
+  if (!bCols.includes('route_id')) {
+    try { db.exec('ALTER TABLE buses ADD COLUMN route_id INTEGER REFERENCES bus_routes(id) ON DELETE SET NULL;'); } catch (_) {}
+  }
+
+  // Ensure driver_assignment_history table exists
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS driver_assignment_history (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      bus_id INTEGER NOT NULL REFERENCES buses(id) ON DELETE CASCADE,
+      driver_id INTEGER REFERENCES drivers(id) ON DELETE SET NULL,
+      assigned_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      assigned_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+      unassigned_at DATETIME,
+      school_id INTEGER REFERENCES schools(id) ON DELETE CASCADE
+    );
+    CREATE INDEX IF NOT EXISTS idx_driver_hist_bus ON driver_assignment_history(bus_id);
+    CREATE INDEX IF NOT EXISTS idx_driver_hist_driver ON driver_assignment_history(driver_id);
+  `);
+
+  // Backfill buses.driver_id and route_id from existing assignments
+  db.exec(`
+    UPDATE buses
+    SET driver_id = (SELECT id FROM drivers WHERE assigned_bus_id = buses.id LIMIT 1)
+    WHERE driver_id IS NULL;
+
+    UPDATE buses
+    SET route_id = (SELECT id FROM bus_routes WHERE assigned_bus_id = buses.id LIMIT 1)
+    WHERE route_id IS NULL;
+  `);
+} catch (e) {
+  console.warn('Driver assignment schema init notice:', e.message);
+}
+
 // Ensure Multi-Child Transport, Demo Tracking & Fee Schema Extensions
 try {
   // 1. Fee Payments columns migration
@@ -145,92 +184,7 @@ try {
     );
   `);
 
-  // 4. Ensure Buses and Drivers
-  db.exec(`
-    INSERT OR IGNORE INTO buses (id, bus_number, vehicle_no, model, capacity, status)
-    VALUES (1, 'Route 02', 'TN-43-A-2015', 'Ashok Leyland Lynx 36-Seater Fleet', 36, 'ACTIVE');
-
-    INSERT OR IGNORE INTO buses (id, bus_number, vehicle_no, model, capacity, status)
-    VALUES (2, 'Bus #04', 'TN-43-B-3104', 'Eicher Skyline Pro (36-Seater Fleet)', 36, 'ACTIVE');
-
-    INSERT OR IGNORE INTO drivers (id, name, mobile, license_no, assigned_bus_id, status)
-    VALUES (1, 'Joseph Selvaraj', '9443210045', 'TN43-2012-00412', 1, 'ACTIVE');
-
-    INSERT OR IGNORE INTO drivers (id, name, mobile, license_no, assigned_bus_id, status)
-    VALUES (2, 'R. Kumaravel', '9842177420', 'TN43-2015-00892', 2, 'ACTIVE');
-
-    INSERT OR IGNORE INTO bus_routes (id, route_code, name, assigned_bus_id, start_point, end_point, eta_minutes, live_status)
-    VALUES (1, 'ROUTE-02', 'Coonoor - Wellington - Charring Cross - Rex SSS', 1, 'Coonoor Stand', 'Rex SSS Campus Gate', 12, 'Approaching Gate');
-
-    INSERT OR IGNORE INTO bus_routes (id, route_code, name, assigned_bus_id, start_point, end_point, eta_minutes, live_status)
-    VALUES (2, 'ROUTE-04', 'Kotagiri - Ooty Road - Botanical Garden - Rex SSS', 2, 'Kotagiri Bus Stand', 'Rex SSS Campus Gate', 18, 'En Route');
-  `);
-
-  // 5. Populate sequential stops with coordinates for Route 1 (Route 02)
-  db.exec(`
-    DELETE FROM bus_stops WHERE route_id = 1;
-    INSERT INTO bus_stops (id, route_id, stop_name, stop_order, pickup_time, drop_time, distance_meters, latitude, longitude)
-    VALUES
-      (101, 1, 'Coonoor Stand', 1, '07:15 AM', '04:45 PM', 8200, 11.3530, 76.7959),
-      (102, 1, 'Wellington Barracks', 2, '07:30 AM', '04:22 PM', 5100, 11.3688, 76.7865),
-      (103, 1, 'Charring Cross Junction', 3, '07:48 AM', '04:05 PM', 480, 11.4116, 76.7088),
-      (104, 1, 'Rex SSS Campus Gate', 4, '08:15 AM', '03:45 PM', 0, 11.4168, 76.6963);
-  `);
-
-  // 6. Populate sequential stops with coordinates for Route 2 (Route 04)
-  db.exec(`
-    DELETE FROM bus_stops WHERE route_id = 2;
-    INSERT INTO bus_stops (id, route_id, stop_name, stop_order, pickup_time, drop_time, distance_meters, latitude, longitude)
-    VALUES
-      (201, 2, 'Kotagiri Bus Stand', 1, '07:10 AM', '04:50 PM', 14500, 11.4239, 76.8778),
-      (202, 2, 'Dodabetta Tea Factory', 2, '07:30 AM', '04:30 PM', 6200, 11.4140, 76.7420),
-      (203, 2, 'Botanical Garden Road Junction', 3, '07:42 AM', '04:12 PM', 650, 11.4190, 76.7118),
-      (204, 2, 'Commercial Road Market', 4, '07:55 AM', '04:00 PM', 350, 11.4105, 76.7032),
-      (205, 2, 'Rex SSS Campus Gate', 5, '08:15 AM', '03:45 PM', 0, 11.4168, 76.6963);
-  `);
-
-  // 7. Student transport assignments & Parent relations (if demo students exist)
-  const hasDemoStudent = db.prepare('SELECT id FROM students WHERE id = 1').get();
-  if (hasDemoStudent) {
-    db.exec(`
-      INSERT OR REPLACE INTO student_transport_assignments (id, student_id, bus_id, route_id, pickup_stop_id)
-      VALUES (1, 1, 1, 1, 103);
-
-      INSERT OR REPLACE INTO student_transport_assignments (id, student_id, bus_id, route_id, pickup_stop_id)
-      VALUES (2, 2, 2, 2, 203);
-
-      INSERT OR IGNORE INTO student_parents (student_id, parent_id, relationship, is_primary)
-      VALUES (1, 1, 'Parent', 1);
-      INSERT OR IGNORE INTO student_parents (student_id, parent_id, relationship, is_primary)
-      VALUES (2, 1, 'Parent', 1);
-
-      INSERT OR IGNORE INTO student_parents (student_id, parent_id, relationship, is_primary)
-      VALUES (3, 2, 'Parent', 1);
-    `);
-  }
-
-  // 8. Initialize bus_tracking_state for both buses
-  db.exec(`
-    INSERT OR IGNORE INTO bus_tracking_state (bus_id, route_id, driver_id, tracking_mode, is_active, speed_multiplier, current_stop_index, progress_percent, latitude, longitude, current_stop_name, next_stop_name, eta_minutes, status_text)
-    VALUES (1, 1, 1, 'DEMO', 0, 1, 0, 0.0, 11.3530, 76.7959, 'Coonoor Stand', 'Wellington Barracks', 12, 'Stationary (Demo Ready)');
-
-    INSERT OR IGNORE INTO bus_tracking_state (bus_id, route_id, driver_id, tracking_mode, is_active, speed_multiplier, current_stop_index, progress_percent, latitude, longitude, current_stop_name, next_stop_name, eta_minutes, status_text)
-    VALUES (2, 2, 2, 'DEMO', 0, 1, 0, 0.0, 11.4239, 76.8778, 'Kotagiri Bus Stand', 'Dodabetta Tea Factory', 18, 'Stationary (Demo Ready)');
-  `);
-
-  // 9. Ensure Fee Structures for Class 1 (8th), Class 2 (9th), Class 3 (10th)
-  db.exec(`
-    INSERT OR IGNORE INTO fee_structures (id, academic_year_id, class_id, term_name, total_amount, due_date)
-    VALUES (10, 1, 1, 'Annual Tuition & Lab Fees (Grade 8)', 48000, '2026-10-15');
-
-    INSERT OR IGNORE INTO fee_structures (id, academic_year_id, class_id, term_name, total_amount, due_date)
-    VALUES (11, 1, 2, 'Annual Tuition & Lab Fees (Grade 9)', 51000, '2026-10-15');
-
-    INSERT OR IGNORE INTO fee_structures (id, academic_year_id, class_id, term_name, total_amount, due_date)
-    VALUES (12, 1, 3, 'Annual Tuition & Lab Fees (Grade 10)', 54000, '2026-10-15');
-  `);
-
-  // 10. Ensure Student Complete EMIS Registration Fields
+  // Student Complete EMIS Registration Fields
   const studentCols = db.prepare('PRAGMA table_info(students)').all().map(c => c.name);
   const newStudentColumns = [
     { name: 'middle_name', type: 'TEXT' },
@@ -299,7 +253,7 @@ try {
   const tenantTables = [
     'users', 'classes', 'sections', 'subjects', 'academic_years', 'teachers',
     'parents', 'students', 'homework', 'attendance', 'fee_structures', 'fee_payments',
-    'buses', 'bus_routes', 'school_settings', 'audit_logs', 'notifications', 'events',
+    'buses', 'bus_routes', 'drivers', 'school_settings', 'audit_logs', 'notifications', 'events',
     'library_books', 'inventory_items', 'visitors', 'hostels'
   ];
 
@@ -312,30 +266,7 @@ try {
     } catch (_) {}
   }
 
-  // 3. Ensure default school exists for existing data
-  const schoolCount = db.prepare("SELECT COUNT(*) as count FROM schools").get();
-  if (!schoolCount || schoolCount.count === 0) {
-    db.exec(`
-      INSERT INTO schools (
-        id, code, name, display_name, email, phone, address, city, state, postal_code, country,
-        website, logo_url, affiliation_board, affiliation_number, school_type, approx_students, status
-      ) VALUES (
-        1, 'SCH-001', 'Default Campus', 'Default School Campus',
-        'office@school.edu', '+91 423 244 1234', 'Campus Main Road', 'Ootacamund',
-        'Tamil Nadu', '643001', 'India', 'https://grexotix.com', 'assets/logo.png',
-        'CBSE', '1930000', 'Secondary', 450, 'ACTIVE'
-      );
-    `);
-
-    // Backfill legacy tables with school_id = 1
-    for (const table of tenantTables) {
-      try {
-        db.exec(`UPDATE ${table} SET school_id = 1 WHERE school_id IS NULL;`);
-      } catch (_) {}
-    }
-  }
-
-  // 4. Ensure Grexotix Platform Administrator Account exists
+  // 3. Ensure Grexotix Platform Administrator Account exists
   const platformAdmin = db.prepare("SELECT id FROM users WHERE role = 'PLATFORM_ADMIN'").get();
   if (!platformAdmin) {
     const hash = bcrypt.hashSync('GrexotixAdmin2026!', 10);
@@ -346,14 +277,6 @@ try {
   } else {
     db.prepare("UPDATE users SET school_id = NULL WHERE role = 'PLATFORM_ADMIN'").run();
   }
-
-  // Ensure legacy records have school_id = 1
-  for (const table of tenantTables) {
-    try {
-      db.prepare(`UPDATE ${table} SET school_id = 1 WHERE school_id IS NULL`).run();
-    } catch (_) {}
-  }
-  db.prepare(`UPDATE users SET school_id = 1 WHERE school_id IS NULL AND role != 'PLATFORM_ADMIN'`).run();
 
   // Enforce fee restriction: Super Admin must NEVER possess fees.pay permission
   try {
@@ -521,6 +444,9 @@ try {
 
   // 5. Homework Schema Extensions for Approval Workflow
   const hwCols = db.prepare('PRAGMA table_info(homework)').all().map(c => c.name);
+  if (!hwCols.includes('approval_status')) {
+    try { db.exec("ALTER TABLE homework ADD COLUMN approval_status TEXT DEFAULT 'PENDING_APPROVAL';"); } catch (_) {}
+  }
   if (!hwCols.includes('submitted_at')) {
     try { db.exec("ALTER TABLE homework ADD COLUMN submitted_at DATETIME;"); } catch (_) {}
   }
@@ -667,5 +593,114 @@ const dbHelper = {
     }
   }
 };
+
+/**
+ * Ensures Grades 1 to 12 with Sections A to D exist for the specified school tenant.
+ * Preserves existing class and section IDs.
+ * @param {number|string} schoolId
+ */
+function seedClassesAndSections(schoolId = 1) {
+  const targetSchoolId = parseInt(schoolId, 10);
+  if (!targetSchoolId) return;
+
+  // Verify that the school exists in schools table to prevent foreign key errors
+  const schoolExists = dbHelper.get('SELECT id FROM schools WHERE id = ?', [targetSchoolId]);
+  if (!schoolExists) return;
+
+  const sectionsList = ['A', 'B', 'C', 'D'];
+
+  for (let grade = 1; grade <= 12; grade++) {
+    const className = `Grade ${grade}`;
+    let cls = dbHelper.get(
+      'SELECT id, name FROM classes WHERE school_id = ? AND grade_level = ?',
+      [targetSchoolId, grade]
+    );
+
+    let classId;
+    if (!cls) {
+      cls = dbHelper.get(
+        'SELECT id, name FROM classes WHERE school_id = ? AND (name = ? OR name = ?)',
+        [targetSchoolId, className, `Class ${grade}`]
+      );
+    }
+
+    if (!cls) {
+      const res = dbHelper.run(
+        'INSERT INTO classes (name, grade_level, school_id) VALUES (?, ?, ?)',
+        [className, grade, targetSchoolId]
+      );
+      classId = res.lastInsertRowid;
+    } else {
+      classId = cls.id;
+    }
+
+    for (const secName of sectionsList) {
+      const existingSec = dbHelper.get(
+        'SELECT id FROM sections WHERE class_id = ? AND name = ?',
+        [classId, secName]
+      );
+      if (!existingSec) {
+        dbHelper.run(
+          'INSERT INTO sections (class_id, name, room_number, max_capacity, school_id) VALUES (?, ?, ?, ?, ?)',
+          [classId, secName, `Room-${grade}${secName}`, 40, targetSchoolId]
+        );
+      }
+    }
+  }
+}
+
+dbHelper.seedClassesAndSections = seedClassesAndSections;
+
+// Ensure all existing schools in DB have complete Grades 1 to 12 and Sections A to D
+try {
+  const existingSchools = dbHelper.query('SELECT id FROM schools');
+  if (existingSchools && existingSchools.length > 0) {
+    for (const s of existingSchools) {
+      seedClassesAndSections(s.id);
+    }
+  }
+} catch (seedErr) {
+  console.warn('Class/Section seeding notice:', seedErr.message);
+}
+
+// Ensure school_events allows 'direct_camera' streaming_method
+try {
+  const seSqlRow = dbHelper.get("SELECT sql FROM sqlite_master WHERE type='table' AND name='school_events'");
+  if (seSqlRow && seSqlRow.sql && !seSqlRow.sql.includes('direct_camera')) {
+    db.exec('PRAGMA foreign_keys = OFF;');
+    db.exec(`
+      CREATE TABLE school_events_migrated (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        school_id INTEGER NOT NULL REFERENCES schools(id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        poster_url TEXT DEFAULT '',
+        poster_path TEXT DEFAULT '',
+        category TEXT NOT NULL DEFAULT 'Other school events',
+        event_date DATE NOT NULL,
+        start_time TEXT NOT NULL,
+        end_time TEXT DEFAULT '',
+        venue TEXT DEFAULT '',
+        streaming_method TEXT NOT NULL DEFAULT 'youtube_url' CHECK(streaming_method IN ('youtube_url', 'youtube_oauth', 'direct_camera', 'in_person')),
+        audience_type TEXT NOT NULL DEFAULT 'entire_school' CHECK(audience_type IN ('all_students_parents', 'selected_classes', 'selected_sections', 'teachers', 'entire_school')),
+        status TEXT NOT NULL DEFAULT 'Draft' CHECK(status IN ('Draft', 'Scheduled', 'Live', 'Completed', 'Cancelled')),
+        replay_enabled INTEGER DEFAULT 0 CHECK(replay_enabled IN (0, 1)),
+        teacher_manage_allowed INTEGER DEFAULT 0 CHECK(teacher_manage_allowed IN (0, 1)),
+        created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+      );
+      INSERT INTO school_events_migrated SELECT * FROM school_events;
+      DROP TABLE school_events;
+      ALTER TABLE school_events_migrated RENAME TO school_events;
+      CREATE INDEX IF NOT EXISTS idx_school_events_school_status ON school_events(school_id, status, event_date);
+    `);
+    db.exec('PRAGMA foreign_keys = ON;');
+    console.log('✅ Migrated school_events table to support direct_camera streaming.');
+  }
+} catch (seMigErr) {
+  console.warn('school_events migration notice:', seMigErr.message);
+  try { db.exec('PRAGMA foreign_keys = ON;'); } catch (_) {}
+}
 
 module.exports = dbHelper;

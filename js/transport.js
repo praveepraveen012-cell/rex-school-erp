@@ -1,5 +1,5 @@
 /**
- * Rex Senior Secondary School - GPS Transport & 500m Proximity Geofencing Engine
+ * Grexio School Management - GPS Transport & 500m Proximity Geofencing Engine
  * Real-time School Bus Tracker with Google Maps JavaScript API Integration,
  * Backend GPS Simulation Synchronization, Super Admin Fleet Management, and Parent Tracking.
  */
@@ -917,7 +917,7 @@ const TransportModule = {
               <h5 style="margin: 0 0 0.4rem 0; font-size: 0.85rem; color: var(--primary);">👤 Assigned Driver</h5>
               <div style="font-size: 0.82rem;">
                 <strong>${driver?.name || 'Unassigned'}</strong><br>
-                <span style="color: var(--text-muted);">Phone: ${driver?.mobile || 'N/A'}</span><br>
+                <span style="color: var(--text-muted);">Phone: ${driver?.mobile ? `<a href="tel:${driver.mobile}" style="color:var(--primary); font-weight:600; text-decoration:none;">📞 ${driver.mobile}</a>` : 'N/A'}</span><br>
                 <span style="color: var(--text-muted);">License: ${driver?.license_no || 'N/A'}</span>
               </div>
             </div>
@@ -1573,7 +1573,7 @@ const TransportModule = {
                   <td>${b.capacity || 36} seats</td>
                   <td>
                     <strong>${b.driver_name || 'Unassigned'}</strong>
-                    <div style="font-size: 0.72rem; color: var(--text-muted);">${b.driver_mobile || ''}</div>
+                    <div style="font-size: 0.72rem; color: var(--text-muted);">${b.driver_mobile ? `<a href="tel:${b.driver_mobile}" style="color:var(--primary); font-weight:600; text-decoration:none;">📞 ${b.driver_mobile}</a>` : ''}</div>${b.isStale ? '<span class="badge" style="background:#fee2e2; color:#b91c1c; font-size:0.65rem; padding:2px 5px; border-radius:4px; display:inline-block; margin-top:2px;">⚠️ Stale GPS (>15m)</span>' : ''}
                   </td>
                   <td>${b.route_name || 'Assigned Nilgiris Route'}</td>
                   <td>

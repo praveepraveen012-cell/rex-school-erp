@@ -149,7 +149,7 @@ class ReportCardScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      "(Powered by Grexotix School Management Platform)",
+                      "(Powered by Grexio School Management)",
                       style: TextStyle(
                         fontSize: 10,
                         fontStyle: FontStyle.italic,

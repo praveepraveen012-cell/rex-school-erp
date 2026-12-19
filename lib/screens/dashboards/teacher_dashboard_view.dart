@@ -14,6 +14,7 @@ import '../staff_room_screen.dart';
 import '../ai_assistant_screen.dart';
 import '../question_bank_screen.dart';
 import '../hr_management_screen.dart';
+import '../live_events_screen.dart';
 
 class TeacherDashboardView extends StatefulWidget {
   const TeacherDashboardView({super.key});
@@ -319,6 +320,12 @@ class _TeacherDashboardViewState extends State<TeacherDashboardView> {
                     title: "Notices & Events",
                     subtitle: "Campus announcements",
                     onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const NoticeBoardScreen())),
+                  ),
+                  _buildModuleButton(
+                    icon: Icons.live_tv,
+                    label: "Live Events",
+                    color: const Color(0xFFDC2626),
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LiveEventsScreen())),
                   ),
                 ),
               ],

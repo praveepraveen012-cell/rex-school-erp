@@ -1,7 +1,7 @@
 # GREXOTIX SCHOOL MANAGEMENT — FREE TRIAL FIX, REAL-TIME SMS & ROLE-BASED DASHBOARD REPORT
 
 **Date:** October 28, 2026  
-**Platform:** Grexotix School Management SaaS Platform (Web App & Flutter/Dart Mobile App)  
+**Platform:** Grexio School Management SaaS Platform (Web App & Flutter/Dart Mobile App)  
 **Repository:** `neverskip-school-erp`  
 **Branch:** `main` (Remote: `https://github.com/praveepraveen012-cell/rex-school-erp.git`)  
 **Production Deployment:** GitHub Pages (`https://praveepraveen012-cell.github.io/rex-school-erp/`)  

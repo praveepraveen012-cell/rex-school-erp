@@ -4,8 +4,128 @@ const db = require('../database/db');
 const authenticate = require('../middleware/auth');
 const { requireSuperAdmin } = require('../middleware/roles');
 const auditService = require('../services/auditService');
+const bulkImportService = require('../services/bulkImportService');
 
-// All student routes require authentication
+const jwt = require('jsonwebtoken');
+const config = require('../config/env');
+
+// ----------------------------------------------------------------------------
+// GET /api/students/form-options - Publicly accessible with optional token scoping
+// ----------------------------------------------------------------------------
+router.get('/form-options', (req, res) => {
+  let schoolId = 1;
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(authHeader.split(' ')[1], config.jwtSecret);
+      const user = db.get('SELECT school_id, role FROM users WHERE id = ?', [decoded.userId]);
+      if (user && user.school_id) {
+        schoolId = user.school_id;
+      }
+    } catch (_) {}
+  }
+
+  // Ensure school has all Grades 1 to 12 and Sections A to D
+  if (typeof db.seedClassesAndSections === 'function') {
+    try {
+      db.seedClassesAndSections(schoolId);
+    } catch (_) {}
+  }
+
+  let classes = db.query(
+    'SELECT id, name, grade_level FROM classes WHERE school_id = ? ORDER BY grade_level ASC',
+    [schoolId]
+  );
+
+  // If classes somehow empty, fall back to school 1 or seed
+  if (!classes || classes.length === 0) {
+    if (typeof db.seedClassesAndSections === 'function') {
+      try {
+        db.seedClassesAndSections(schoolId);
+      } catch (_) {}
+    }
+    classes = db.query(
+      'SELECT id, name, grade_level FROM classes WHERE school_id = ? ORDER BY grade_level ASC',
+      [schoolId]
+    );
+  }
+
+  const sections = db.query(
+    `SELECT s.id, s.class_id, s.name, s.room_number, s.max_capacity, c.name as class_name, c.grade_level
+     FROM sections s
+     JOIN classes c ON s.class_id = c.id
+     WHERE s.school_id = ? OR s.school_id = 1
+     ORDER BY c.grade_level ASC, s.name ASC`,
+    [schoolId]
+  );
+
+  const academicYears = db.query(
+    'SELECT id, name, is_current FROM academic_years ORDER BY id DESC'
+  );
+
+  const buses = db.query(
+    `SELECT b.id, b.bus_number, b.vehicle_no, b.model, b.capacity, b.status,
+            r.id as route_id, r.name as route_name
+     FROM buses b
+     LEFT JOIN bus_routes r ON r.assigned_bus_id = b.id
+     WHERE (b.school_id = ? OR b.school_id = 1) AND b.status = 'ACTIVE'
+     ORDER BY b.bus_number ASC`,
+    [schoolId]
+  );
+
+  const routes = db.query(
+    'SELECT id, route_code, name, start_point, end_point, eta_minutes FROM bus_routes WHERE school_id = ? OR school_id = 1 ORDER BY route_code ASC',
+    [schoolId]
+  );
+
+  const stops = db.query(
+    'SELECT id, route_id, stop_name, stop_order, latitude, longitude, pickup_time, drop_time FROM bus_stops ORDER BY route_id ASC, stop_order ASC'
+  );
+
+  const stopsByRoute = {};
+  stops.forEach(st => {
+    if (!stopsByRoute[st.route_id]) stopsByRoute[st.route_id] = [];
+    stopsByRoute[st.route_id].push(st);
+  });
+
+  const routesWithStops = routes.map(r => ({
+    ...r,
+    stops: stopsByRoute[r.id] || []
+  }));
+
+  const feeStructures = db.query(
+    `SELECT fs.id, fs.class_id, fs.term_name, fs.total_amount, c.name as class_name
+     FROM fee_structures fs
+     JOIN classes c ON fs.class_id = c.id
+     WHERE c.school_id = ? OR c.school_id = 1`,
+    [schoolId]
+  );
+
+  return res.json({
+    success: true,
+    schoolId,
+    classes,
+    sections,
+    academicYears,
+    buses,
+    routes: routesWithStops,
+    stops,
+    feeStructures,
+    houses: ['Red', 'Yellow', 'Blue', 'Green'],
+    bloodGroups: ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'],
+    genders: ['male', 'female', 'other'],
+    annualIncomes: [
+      'Below ₹1,00,000',
+      '₹1,00,000 – ₹2,50,000',
+      '₹2,50,001 – ₹5,00,000',
+      '₹5,00,001 – ₹10,00,000',
+      '₹10,00,001 – ₹25,00,000',
+      'Above ₹25,00,000'
+    ]
+  });
+});
+
+// All subsequent mutating and sensitive student routes require authentication
 router.use(authenticate);
 
 // ----------------------------------------------------------------------------
@@ -77,7 +197,7 @@ router.get('/', (req, res) => {
   }
 
   // 3. Super Admin: Can view all students for authorized school
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
   let sql = `
     SELECT s.*, c.name as class_name, sec.name as section_name,
            p.name as parent_name, p.mobile as parent_mobile_contact
@@ -107,101 +227,11 @@ router.get('/', (req, res) => {
   return res.json({ success: true, count: students.length, students });
 });
 
-// ----------------------------------------------------------------------------
-// GET /api/students/form-options - Dynamic dropdown options for registration form
-// ----------------------------------------------------------------------------
-router.get('/form-options', (req, res) => {
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+// (form-options available at top with optional auth)
 
-  const classes = db.query(
-    `SELECT id, name, grade_level FROM classes WHERE school_id = ? ORDER BY grade_level ASC`,
-    [schoolId]
-  );
-
-  const sections = db.query(
-    `SELECT s.id, s.class_id, s.name, s.room_number, s.max_capacity, c.name as class_name
-     FROM sections s
-     JOIN classes c ON s.class_id = c.id
-     WHERE s.school_id = ?
-     ORDER BY c.grade_level ASC, s.name ASC`,
-    [schoolId]
-  );
-
-  const academicYears = db.query(
-    `SELECT id, name, is_current FROM academic_years ORDER BY id DESC`
-  );
-
-  const buses = db.query(
-    `SELECT b.id, b.bus_number, b.vehicle_no, b.model, b.capacity, b.status,
-            r.id as route_id, r.name as route_name
-     FROM buses b
-     LEFT JOIN bus_routes r ON r.assigned_bus_id = b.id
-     WHERE b.school_id = ? AND b.status = 'ACTIVE'
-     ORDER BY b.bus_number ASC`,
-    [schoolId]
-  );
-
-  const routes = db.query(
-    `SELECT id, route_code, name, start_point, end_point, eta_minutes FROM bus_routes WHERE school_id = ? ORDER BY route_code ASC`,
-    [schoolId]
-  );
-
-  const stops = db.query(
-    `SELECT id, route_id, stop_name, stop_order, latitude, longitude, pickup_time, drop_time
-     FROM bus_stops
-     ORDER BY route_id ASC, stop_order ASC`
-  );
-
-  // Group stops by route_id
-  const stopsByRoute = {};
-  stops.forEach(st => {
-    if (!stopsByRoute[st.route_id]) stopsByRoute[st.route_id] = [];
-    stopsByRoute[st.route_id].push(st);
-  });
-
-  const routesWithStops = routes.map(r => ({
-    ...r,
-    stops: stopsByRoute[r.id] || []
-  }));
-
-  const feeStructures = db.query(
-    `SELECT fs.*, c.name as class_name
-     FROM fee_structures fs
-     JOIN classes c ON fs.class_id = c.id
-     WHERE fs.school_id = ?
-     ORDER BY c.grade_level ASC`,
-    [schoolId]
-  );
-
-  return res.json({
-    success: true,
-    schoolId,
-    classes,
-    sections,
-    academicYears,
-    buses,
-    routes: routesWithStops,
-    stops,
-    feeStructures,
-    houses: ['Red', 'Yellow', 'Blue', 'Green'],
-    bloodGroups: ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'],
-    genders: ['male', 'female', 'other'],
-    annualIncomes: [
-      'Below ₹1,00,000',
-      '₹1,00,000 – ₹2,50,000',
-      '₹2,50,001 – ₹5,00,000',
-      '₹5,00,001 – ₹10,00,000',
-      '₹10,00,001 – ₹25,00,000',
-      'Above ₹25,00,000'
-    ]
-  });
-});
-
-// ----------------------------------------------------------------------------
-// GET /api/students/limit - Check free trial student limits
 // ----------------------------------------------------------------------------
 router.get('/limit', (req, res) => {
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
   const school = db.get(`SELECT id, subscription_status, student_limit, trial_ends_at FROM schools WHERE id = ?`, [schoolId]);
   const currentCount = db.get(`SELECT COUNT(*) as count FROM students WHERE school_id = ?`, [schoolId])?.count || 0;
   const maxLimit = school?.student_limit || 20;
@@ -217,7 +247,7 @@ router.get('/limit', (req, res) => {
     isExpired: !!isExpired,
     isPaid: !!isPaid,
     message: isExpired
-      ? 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding students.'
+      ? 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue adding students.'
       : (currentCount >= maxLimit && !isPaid
         ? `The free trial permits a maximum of ${maxLimit} students (${currentCount}/${maxLimit} students added).`
         : `${currentCount}/${maxLimit} Students Added`)
@@ -227,6 +257,63 @@ router.get('/limit', (req, res) => {
 // ----------------------------------------------------------------------------
 // GET /api/students/:id - Get detailed student profile
 // ----------------------------------------------------------------------------
+// ----------------------------------------------------------------------------
+// BULK STUDENT IMPORT (CSV & Excel) - Module 2
+// ----------------------------------------------------------------------------
+router.get('/import/template', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for student import.' });
+  }
+  try {
+    const format = (req.query.format || 'csv').toLowerCase();
+    const template = bulkImportService.getStudentTemplate(format);
+    res.setHeader('Content-Type', template.contentType);
+    res.setHeader('Content-Disposition', `attachment; filename="${template.filename}"`);
+    return res.send(template.buffer);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Failed to generate template: ' + err.message });
+  }
+});
+
+router.post('/import/preview', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for student import.' });
+  }
+  const { fileData, fileName } = req.body;
+  if (!fileData) {
+    return res.status(400).json({ success: false, error: 'No file data provided. Please provide fileData (base64 or raw string).' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
+  try {
+    const previewResult = bulkImportService.previewStudentImport(fileData, fileName || 'students_import.csv', schoolId);
+    return res.json(previewResult);
+  } catch (err) {
+    return res.status(400).json({ success: false, error: err.message });
+  }
+});
+
+router.post('/import/confirm', (req, res) => {
+  if (!['SUPER_ADMIN', 'SCHOOL_ADMIN', 'PLATFORM_ADMIN'].includes(req.user.role)) {
+    return res.status(403).json({ success: false, error: 'Unauthorized: Admin role required for student import.' });
+  }
+  const { records } = req.body;
+  if (!Array.isArray(records) || records.length === 0) {
+    return res.status(400).json({ success: false, error: 'No records provided for import.' });
+  }
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
+  try {
+    const importResult = bulkImportService.confirmStudentImport(
+      records,
+      schoolId,
+      req.user.id || req.user.user_id || 1,
+      req.user.role
+    );
+    return res.json(importResult);
+  } catch (err) {
+    return res.status(500).json({ success: false, error: 'Import failed: ' + err.message });
+  }
+});
+
 router.get('/:id', (req, res) => {
   const student = db.get(
     `SELECT s.*, c.name as class_name, sec.name as section_name,
@@ -245,7 +332,7 @@ router.get('/:id', (req, res) => {
   }
 
   // Cross-school tenant isolation check
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
   if (req.user.role !== 'PLATFORM_ADMIN' && student.school_id && schoolId && student.school_id !== schoolId) {
     return res.status(403).json({
       success: false,
@@ -352,7 +439,7 @@ router.post('/', requireSuperAdmin, async (req, res) => {
     emergencyContact, medicalNotes
   } = req.body;
 
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
   const school = db.get(`SELECT id, code, name, subscription_status, student_limit, trial_ends_at FROM schools WHERE id = ?`, [schoolId]);
 
   if (school) {
@@ -363,7 +450,7 @@ router.post('/', requireSuperAdmin, async (req, res) => {
       return res.status(402).json({
         success: false,
         trialExpired: true,
-        error: 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue adding students.'
+        error: 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue adding students.'
       });
     }
 
@@ -383,18 +470,26 @@ router.post('/', requireSuperAdmin, async (req, res) => {
     }
   }
 
-  // Clean / normalize fields
-  const cleanAdm = String(admissionNo || admissionNumber || '').trim().toUpperCase();
-  const cleanFirst = String(firstName || '').trim();
-  const cleanLast = String(lastName || '').trim();
-  const cleanMiddle = String(middleName || '').trim();
-  const cleanFather = String(fatherName || parentName || '').trim();
-  const cleanMother = String(motherName || '').trim();
-  const cleanGuardian = String(guardianName || '').trim();
-  const cleanGuardianRel = String(guardianRelationship || '').trim();
-  const cleanMobile = String(parentMobile || '').replace(/\D/g, '').slice(-10);
-  const cleanAltMobile = String(alternateMobile || alternatePhone || '').replace(/\D/g, '').slice(-10);
-  const cleanEmail = String(parentEmail || '').trim().toLowerCase();
+  // Clean / normalize fields (supports both camelCase and snake_case)
+  const effectiveFirst = firstName || req.body.first_name || req.body.name;
+  const rawLast = lastName || req.body.last_name;
+  const effectiveMiddle = middleName || req.body.middle_name;
+  const effectiveAdm = admissionNo || admissionNumber || req.body.admission_no;
+  const effectiveClass = classId || req.body.class_id;
+  const effectiveSection = sectionId || req.body.section_id;
+  const effectiveMobileInput = parentMobile || req.body.parent_mobile || req.body.mobile;
+
+  let cleanAdm = String(effectiveAdm || '').trim().toUpperCase();
+  const cleanFirst = String(effectiveFirst || '').trim();
+  const cleanLast = String(rawLast || '').trim() || 'Student';
+  const cleanMiddle = String(effectiveMiddle || '').trim();
+  const cleanFather = String(fatherName || req.body.father_name || parentName || req.body.parent_name || '').trim();
+  const cleanMother = String(motherName || req.body.mother_name || '').trim();
+  const cleanGuardian = String(guardianName || req.body.guardian_name || '').trim();
+  const cleanGuardianRel = String(guardianRelationship || req.body.guardian_relation || req.body.guardian_relationship || '').trim();
+  const cleanMobile = String(effectiveMobileInput || '').replace(/\D/g, '').slice(-10);
+  const cleanAltMobile = String(alternateMobile || alternatePhone || req.body.alternate_mobile || '').replace(/\D/g, '').slice(-10);
+  const cleanEmail = String(parentEmail || req.body.parent_email || '').trim().toLowerCase();
 
   const cleanDoor = String(doorNo || '').trim();
   const cleanStreet = String(street || '').trim();
@@ -413,34 +508,79 @@ router.post('/', requireSuperAdmin, async (req, res) => {
 
   // Validation & Normalization
   if (!cleanAdm) {
-    return res.status(400).json({ success: false, error: 'Admission Number is mandatory.' });
+    let nextSeq = 1001;
+    while (db.get('SELECT id FROM students WHERE admission_no = ? AND school_id = ?', [`REX-2026-${nextSeq}`, schoolId])) {
+      nextSeq++;
+    }
+    cleanAdm = `REX-2026-${nextSeq}`;
   }
   if (!cleanFirst) {
     return res.status(400).json({ success: false, error: 'Student First Name is mandatory.' });
   }
   const effectiveLast = cleanLast || 'Student';
   const effectiveDob = dob || '2015-06-01';
-  if (!classId || !sectionId) {
+  if (!effectiveClass || !effectiveSection) {
     return res.status(400).json({ success: false, error: 'Class and Section assignment are mandatory.' });
   }
+
+  // Ensure classes and sections are available for this school
+  if (typeof db.seedClassesAndSections === 'function') {
+    try { db.seedClassesAndSections(schoolId); } catch (_) {}
+  }
+
+  // Resolve Class ID strictly for this school (supports class ID, grade_level 1-12, or name)
+  let resolvedClassId = null;
+  let cls = db.get('SELECT id, name, grade_level FROM classes WHERE id = ? AND school_id = ?', [effectiveClass, schoolId]);
+  if (!cls && /^\d+$/.test(String(effectiveClass).trim())) {
+    const num = parseInt(effectiveClass, 10);
+    if (num >= 1 && num <= 12) {
+      cls = db.get('SELECT id, name, grade_level FROM classes WHERE grade_level = ? AND school_id = ?', [num, schoolId]);
+    }
+  }
+  if (!cls) {
+    const cleanClassName = String(effectiveClass).replace(/Grade|Class/gi, '').trim();
+    cls = db.get('SELECT id, name, grade_level FROM classes WHERE (name LIKE ? OR grade_level = ?) AND school_id = ?', [`%${cleanClassName}%`, parseInt(cleanClassName, 10) || 0, schoolId]);
+  }
+  if (!cls) {
+    return res.status(400).json({ success: false, error: `Invalid class/grade "${effectiveClass}" selected for this school.` });
+  }
+  resolvedClassId = cls.id;
+
+  // Resolve Section ID strictly within resolved class and school
+  let resolvedSectionId = null;
+  let sec = null;
+  if (effectiveSection && /^\d+$/.test(String(effectiveSection).trim())) {
+    sec = db.get('SELECT id, class_id FROM sections WHERE id = ? AND class_id = ? AND school_id = ?', [parseInt(effectiveSection, 10), resolvedClassId, schoolId]);
+  }
+  if (!sec) {
+    const cleanSecName = String(effectiveSection || 'A').replace(/^SECTION\s*/i, '').trim().toUpperCase();
+    sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND name = ? AND school_id = ?', [resolvedClassId, cleanSecName, schoolId]);
+  }
+  if (!sec) {
+    sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND school_id = ? ORDER BY id ASC LIMIT 1', [resolvedClassId, schoolId]);
+  }
+  if (!sec) {
+    return res.status(400).json({ success: false, error: 'Could not resolve a valid section for this class.' });
+  }
+  resolvedSectionId = sec.id;
 
   let finalRollNo = rollNo ? parseInt(rollNo, 10) : null;
   if (!finalRollNo) {
     const maxRoll = db.get(
       `SELECT MAX(roll_no) as max_roll FROM students WHERE class_id = ? AND section_id = ?`,
-      [classId, sectionId]
+      [resolvedClassId, resolvedSectionId]
     );
     finalRollNo = (maxRoll && maxRoll.max_roll) ? maxRoll.max_roll + 1 : 1;
   }
 
   // Ensure finalRollNo is strictly unique across (class_id, section_id, roll_no)
-  while (db.get(`SELECT id FROM students WHERE class_id = ? AND section_id = ? AND roll_no = ?`, [classId, sectionId, finalRollNo])) {
+  while (db.get(`SELECT id FROM students WHERE class_id = ? AND section_id = ? AND roll_no = ?`, [resolvedClassId, resolvedSectionId, finalRollNo])) {
     finalRollNo++;
   }
 
   let effectiveMobile = cleanMobile;
   if (!effectiveMobile || effectiveMobile.length !== 10) {
-    effectiveMobile = '9876543210';
+    effectiveMobile = null;
   }
 
   if (cleanEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
@@ -453,10 +593,13 @@ router.post('/', requireSuperAdmin, async (req, res) => {
     [cleanAdm, schoolId]
   );
   if (existingAdm) {
-    return res.status(400).json({
-      success: false,
-      error: `A student with Admission Number ${cleanAdm} already exists (${existingAdm.first_name} ${existingAdm.last_name}).`
-    });
+    // If collision happens, automatically assign unique suffix
+    let bumpedAdm = cleanAdm;
+    let counter = 1;
+    while (db.get('SELECT id FROM students WHERE admission_no = ? AND school_id = ?', [bumpedAdm, schoolId])) {
+      bumpedAdm = `${cleanAdm}-${counter++}`;
+    }
+    cleanAdm = bumpedAdm;
   }
 
   // --------------------------------------------------------------------------
@@ -499,7 +642,9 @@ router.post('/', requireSuperAdmin, async (req, res) => {
       // Dispatch account verification / welcome invite to new parent's mobile
       try {
         const otpService = require('../services/otpService');
-        await otpService.generateOtp(effectiveMobile, 'PARENT');
+        if (effectiveMobile && /^[6-9]\d{9}$/.test(effectiveMobile)) {
+          await otpService.generateOtp(effectiveMobile, 'PARENT');
+        }
       } catch (otpErr) {
         console.warn('[STUDENTS] Could not dispatch parent initial OTP:', otpErr.message);
       }
@@ -579,7 +724,7 @@ router.post('/', requireSuperAdmin, async (req, res) => {
       parentId, effectiveMobile, cleanAltMobile, cleanEmail,
       fatherQualification || '', motherQualification || '', fatherOccupation || '', motherOccupation || '',
       annualIncome || '₹2,50,001 – ₹5,00,000',
-      classId, sectionId, finalRollNo, academicYearId || 1,
+      resolvedClassId, resolvedSectionId, finalRollNo, academicYearId || 1,
       admissionDate || new Date().toISOString().split('T')[0], classAdmitted || '', previousSchool || '',
       bankName || '', accountHolderName || '', accountNo || '', ifscCode || '', branchName || '',
       (transportRequired === 1 || transportRequired === '1' || transportRequired === true || transportRequired === 'yes') ? 1 : 0,
@@ -637,7 +782,7 @@ router.put('/:id', requireSuperAdmin, (req, res) => {
     return res.status(404).json({ success: false, error: 'Student not found.' });
   }
 
-  const schoolId = req.schoolId || (req.user && req.user.school_id) || 1;
+  const schoolId = req.schoolId || (req.user && req.user.school_id) || 100000;
 
   const {
     admissionNo, rollNo, firstName, lastName, middleName,
@@ -663,9 +808,47 @@ router.put('/:id', requireSuperAdmin, (req, res) => {
     }
   }
 
+  // Resolve Class ID strictly for this school if updating
+  let resolvedUpdateClassId = student.class_id;
+  if (classId !== undefined && classId !== null && classId !== '') {
+    let cls = db.get('SELECT id, name, grade_level FROM classes WHERE id = ? AND school_id = ?', [classId, schoolId]);
+    if (!cls && /^\d+$/.test(String(classId).trim())) {
+      const num = parseInt(classId, 10);
+      if (num >= 1 && num <= 12) {
+        cls = db.get('SELECT id, name, grade_level FROM classes WHERE grade_level = ? AND school_id = ?', [num, schoolId]);
+      }
+    }
+    if (!cls) {
+      const cleanClassName = String(classId).replace(/Grade|Class/gi, '').trim();
+      cls = db.get('SELECT id, name, grade_level FROM classes WHERE (name LIKE ? OR grade_level = ?) AND school_id = ?', [`%${cleanClassName}%`, parseInt(cleanClassName, 10) || 0, schoolId]);
+    }
+    if (cls) {
+      resolvedUpdateClassId = cls.id;
+    }
+  }
+
+  // Resolve Section ID strictly within resolved class and school if updating
+  let resolvedUpdateSectionId = student.section_id;
+  if (sectionId !== undefined && sectionId !== null && sectionId !== '') {
+    let sec = null;
+    if (/^\d+$/.test(String(sectionId).trim())) {
+      sec = db.get('SELECT id, class_id FROM sections WHERE id = ? AND class_id = ? AND school_id = ?', [parseInt(sectionId, 10), resolvedUpdateClassId, schoolId]);
+    }
+    if (!sec) {
+      const cleanSecName = String(sectionId).replace(/^SECTION\s*/i, '').trim().toUpperCase();
+      sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND name = ? AND school_id = ?', [resolvedUpdateClassId, cleanSecName, schoolId]);
+    }
+    if (!sec) {
+      sec = db.get('SELECT id, class_id FROM sections WHERE class_id = ? AND school_id = ? ORDER BY id ASC LIMIT 1', [resolvedUpdateClassId, schoolId]);
+    }
+    if (sec) {
+      resolvedUpdateSectionId = sec.id;
+    }
+  }
+
   // If roll number or class/section is changing, verify uniqueness
-  const targetClassId = classId !== undefined ? classId : student.class_id;
-  const targetSectionId = sectionId !== undefined ? sectionId : student.section_id;
+  const targetClassId = resolvedUpdateClassId;
+  const targetSectionId = resolvedUpdateSectionId;
   const targetRoll = rollNo !== undefined ? rollNo : student.roll_no;
 
   if (targetClassId !== student.class_id || targetSectionId !== student.section_id || targetRoll !== student.roll_no) {
@@ -747,7 +930,7 @@ router.put('/:id', requireSuperAdmin, (req, res) => {
       fatherName, motherName, guardianName, guardianRelationship,
       parentMobile, alternateMobile, parentEmail,
       fatherQualification, motherQualification, fatherOccupation, motherOccupation,
-      annualIncome, classId, sectionId, rollNo, academicYearId,
+      annualIncome, resolvedUpdateClassId, resolvedUpdateSectionId, rollNo, academicYearId,
       admissionDate, classAdmitted, previousSchool,
       bankName, accountHolderName, accountNo, ifscCode, branchName,
       transportRequired !== undefined ? (transportRequired ? 1 : 0) : null,

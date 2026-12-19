@@ -1,5 +1,5 @@
 /**
- * Rex Senior Secondary School ERP - Fee Cashier, Split Payment & Receipt Module
+ * Grexio School Management - Fee Cashier, Split Payment & Receipt Module
  * Strict Role Separation: Super Admin CANNOT pay fees; Only Parent can pay fees.
  */
 
@@ -39,8 +39,38 @@ const FeesModule = {
     return 'SUPER_ADMIN';
   },
 
-  render() {
-    const students = ERPStorage.getStudents();
+  getSchoolStudents() {
+    if (window.StudentsModule && Array.isArray(StudentsModule.studentsList) && StudentsModule.studentsList.length > 0) {
+      return StudentsModule.studentsList.filter(s => s && s.id !== 'STU-1001' && !String(s.id).startsWith('STU-') && !String(s.admissionNo || '').startsWith('DEMO-'));
+    }
+    if (window.ERPStorage && typeof ERPStorage.getStudents === 'function') {
+      const list = ERPStorage.getStudents();
+      const filtered = list.filter(s => s && s.id !== 'STU-1001' && !String(s.id).startsWith('STU-') && !String(s.admissionNo || '').startsWith('DEMO-'));
+      if (filtered.length > 0) return filtered;
+    }
+    return [];
+  },
+
+  async render() {
+    // Synchronize enrolled students live if needed
+    if (window.RexApi && RexApi.isAuthenticated() && (!window.StudentsModule || !StudentsModule.studentsList || StudentsModule.studentsList.length === 0) && !this._fetchingStudents) {
+      this._fetchingStudents = true;
+      try {
+        if (window.StudentsModule && typeof StudentsModule.loadStudents === 'function') {
+          await StudentsModule.loadStudents();
+        } else {
+          const res = await RexApi.getStudents();
+          if (res && res.success && Array.isArray(res.students)) {
+            if (window.StudentsModule) {
+              StudentsModule.studentsList = res.students.map(s => StudentsModule.mapApiStudent(s));
+            }
+          }
+        }
+      } catch (_) {}
+      this._fetchingStudents = false;
+    }
+
+    const students = this.getSchoolStudents();
     let totalBilled = 0;
     let totalCollected = 0;
     let paidCount = 0;
@@ -48,8 +78,8 @@ const FeesModule = {
     let partialCount = 0;
 
     students.forEach(s => {
-      const tot = s.feesTotal || 54000;
-      const paid = s.feesPaid || 0;
+      const tot = s.feesTotal != null ? Number(s.feesTotal) : 54000;
+      const paid = s.feesPaid != null ? Number(s.feesPaid) : 0;
       totalBilled += tot;
       totalCollected += paid;
       if (paid >= tot) paidCount++;
@@ -80,30 +110,52 @@ const FeesModule = {
     const isSuperAdmin = (role === 'SUPER_ADMIN');
     const isParent = (role === 'PARENT');
 
-    const students = ERPStorage.getStudents();
+    const students = this.getSchoolStudents();
     const searchVal = (document.getElementById('fee-search-input')?.value || '').toLowerCase().trim();
     const statusVal = document.getElementById('fee-status-filter')?.value || 'all';
 
     const filtered = students.filter(s => {
+      const sName = s.name || `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Student';
+      const sRoll = s.rollNo || s.roll_no || '';
+      const sParent = s.parentName || s.fatherName || '';
       const matchSearch = !searchVal || 
-        s.name.toLowerCase().includes(searchVal) || 
-        s.rollNo.toLowerCase().includes(searchVal) ||
-        (s.parentName && s.parentName.toLowerCase().includes(searchVal));
+        sName.toLowerCase().includes(searchVal) || 
+        String(sRoll).toLowerCase().includes(searchVal) ||
+        sParent.toLowerCase().includes(searchVal);
       
       const due = (s.feesTotal || 54000) - (s.feesPaid || 0);
       let statusKey = 'unpaid';
       if (due === 0) statusKey = 'paid';
       else if ((s.feesPaid || 0) > 0) statusKey = 'partial';
 
-      const matchStatus = statusVal === 'all' || statusKey === statusVal.toLowerCase() || s.feeStatus.toLowerCase() === statusVal.toLowerCase();
+      const sFeeStatus = (s.feeStatus || statusKey).toLowerCase();
+      const matchStatus = statusVal === 'all' || statusKey === statusVal.toLowerCase() || sFeeStatus === statusVal.toLowerCase();
       return matchSearch && matchStatus;
     });
 
     const tbody = document.getElementById('fee-table-body');
     if (!tbody) return;
 
+    if (students.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" style="text-align: center; padding: 3.5rem 1rem; color: var(--text-secondary); background: #ffffff;">
+            <div style="font-size: 2.5rem; margin-bottom: 0.75rem;">💳</div>
+            <h4 style="font-size: 1.1rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.4rem 0;">No Student Fee Records</h4>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1.25rem 0;">
+              Enrolled students will automatically appear here with their institutional fee schedules. Demo records have been removed.
+            </p>
+            <button type="button" class="btn btn-primary" onclick="App.switchView('students')" style="padding: 0.5rem 1.2rem; font-weight: 700; font-size: 0.85rem;">
+              + Enroll Students in SIS
+            </button>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
     if (filtered.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">No fee records found.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 2.5rem; color: var(--text-muted);">No fee records match the current filter.</td></tr>`;
       return;
     }
 
@@ -715,7 +767,7 @@ const FeesModule = {
         </table>
 
         <div style="margin-top: 15px; font-size: 9pt; color: #64748b;">
-          <i>Computer generated digital receipt via Rex Senior Secondary School Platform.</i>
+          <i>Computer generated digital receipt via Grexio School Management Platform.</i>
         </div>
 
         <div class="receipt-signatures" style="margin-top: 40px;">

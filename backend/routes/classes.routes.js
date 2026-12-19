@@ -10,6 +10,14 @@ router.use(authenticate);
 // GET /api/classes - List all classes with sections
 // ----------------------------------------------------------------------------
 router.get('/', (req, res) => {
+  const schoolId = parseInt(req.schoolId || (req.user && req.user.school_id) || 1, 10) || 1;
+
+  if (typeof db.seedClassesAndSections === 'function') {
+    try {
+      db.seedClassesAndSections(schoolId);
+    } catch (_) {}
+  }
+
   let classes;
   if (req.user.role === 'PARENT') {
     if (!req.parent || !req.parent.students || req.parent.students.length === 0) {
@@ -21,10 +29,9 @@ router.get('/', (req, res) => {
     }
     classes = db.query(`SELECT * FROM classes WHERE id IN (${studentClassIds.join(',')}) ORDER BY grade_level ASC, name ASC`);
   } else if (req.user.role === 'TEACHER') {
-    // Teachers see assigned classes or school classes
-    classes = db.query(`SELECT * FROM classes ORDER BY grade_level ASC, name ASC`);
+    classes = db.query(`SELECT * FROM classes WHERE school_id = ? OR school_id IS NULL ORDER BY grade_level ASC, name ASC`, [schoolId]);
   } else {
-    classes = db.query(`SELECT * FROM classes ORDER BY grade_level ASC, name ASC`);
+    classes = db.query(`SELECT * FROM classes WHERE school_id = ? OR school_id IS NULL ORDER BY grade_level ASC, name ASC`, [schoolId]);
   }
 
   for (const c of classes) {

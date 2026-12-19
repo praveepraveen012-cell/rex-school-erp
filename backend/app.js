@@ -1,3 +1,4 @@
+const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -12,6 +13,7 @@ const parentsRoutes = require('./routes/parents.routes');
 const classesRoutes = require('./routes/classes.routes');
 const attendanceRoutes = require('./routes/attendance.routes');
 const eventsRoutes = require('./routes/events.routes');
+const liveEventsRoutes = require('./routes/liveEvents.routes');
 const notificationsRoutes = require('./routes/notifications.routes');
 const dashboardRoutes = require('./routes/dashboard.routes');
 const settingsRoutes = require('./routes/settings.routes');
@@ -63,13 +65,22 @@ app.use((req, res, next) => {
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
-    service: 'Grexotix School Management Platform API',
-    brand: 'Product of Grexotix',
+    service: 'Grexio School Management API',
+    brand: 'Product of Grexio',
     tagline: 'Empowering Schools with Smart Management',
     version: '2.5.0-multitenant',
     timestamp: new Date().toISOString(),
     environment: config.nodeEnv
   });
+});
+
+// Clean browser GET routes for public SPA entry points
+app.get(['/login', '/register', '/platform-admin', '/school-admin'], (req, res, next) => {
+  const rootDir = path.resolve(__dirname, '..');
+  if (fs.existsSync(path.join(rootDir, 'index.html'))) {
+    return res.sendFile('index.html', { root: rootDir });
+  }
+  next();
 });
 
 // Mount REST API Routes
@@ -88,6 +99,7 @@ app.use('/api/parents', parentsRoutes);
 app.use('/api/classes', classesRoutes);
 app.use('/api/attendance', attendanceRoutes);
 app.use('/api/events', eventsRoutes);
+app.use('/api/live-events', liveEventsRoutes);
 app.use('/api/notifications', notificationsRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/settings', settingsRoutes);
@@ -107,6 +119,21 @@ app.use('/api/school', schoolRoutes);
 
 // Global Error Handler for API
 app.use('/api', errorHandler);
+
+// Direct Android APK Download Routes
+app.get(['/download/apk', '/download/app', '/app-release.apk', '/GrexotixSchoolManagement.apk', '/GrexotixSchoolManagement-v2.5.apk'], (req, res) => {
+  const apkFile = path.resolve(__dirname, '..', 'GrexotixSchoolManagement-v2.5.apk');
+  if (fs.existsSync(apkFile)) {
+    const stat = fs.statSync(apkFile);
+    res.writeHead(200, {
+      'Content-Type': 'application/vnd.android.package-archive',
+      'Content-Disposition': 'attachment; filename="GrexotixSchoolManagement-v2.5.apk"',
+      'Content-Length': stat.size
+    });
+    return fs.createReadStream(apkFile).pipe(res);
+  }
+  return res.status(404).json({ success: false, error: 'APK package not found.' });
+});
 
 // Security Middleware: Block direct static downloads of sensitive files
 app.use((req, res, next) => {
@@ -131,8 +158,6 @@ app.use((req, res, next) => {
 // Serve Frontend Static Assets
 const PUBLIC_DIR = path.resolve(__dirname, '..');
 app.use(express.static(PUBLIC_DIR, { index: 'index.html', dotfiles: 'ignore' }));
-
-const fs = require('fs');
 
 // SPA Fallback for client routes
 app.use((req, res) => {

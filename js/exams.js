@@ -1,5 +1,5 @@
 /**
- * NeverSkip School ERP - Examination & Official Report Card Module
+ * Grexio School Management - Examination & Official Report Card Module
  */
 
 const ExamsModule = {
@@ -31,14 +31,43 @@ const ExamsModule = {
     return 'E (Needs Improvement)';
   },
 
-  render() {
-    const students = ERPStorage.getStudents();
-    const classStudents = students.filter(s => s.grade === "10" && s.section === "A");
-    const examsData = ERPStorage.getExams();
-    const termData = examsData[this.currentTerm] || {};
+  getSchoolStudents() {
+    if (window.StudentsModule && Array.isArray(StudentsModule.studentsList) && StudentsModule.studentsList.length > 0) {
+      return StudentsModule.studentsList.filter(s => s && s.id !== 'STU-1001' && !String(s.id).startsWith('STU-') && !String(s.admissionNo || '').startsWith('DEMO-'));
+    }
+    if (window.ERPStorage && typeof ERPStorage.getStudents === 'function') {
+      const list = ERPStorage.getStudents();
+      return list.filter(s => s && s.id !== 'STU-1001' && !String(s.id).startsWith('STU-') && !String(s.admissionNo || '').startsWith('DEMO-'));
+    }
+    return [];
+  },
 
+  render() {
+    const students = this.getSchoolStudents();
     const tbody = document.getElementById('exam-marks-table-body');
     if (!tbody) return;
+
+    if (students.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 3rem 1rem; color: var(--text-secondary); background: #ffffff;">
+            <div style="font-size: 2.2rem; margin-bottom: 0.5rem;">📄</div>
+            <h4 style="font-size: 1.05rem; font-weight: 700; color: var(--text-primary); margin: 0 0 0.35rem 0;">No Exam & Report Card Records</h4>
+            <p style="font-size: 0.85rem; color: var(--text-secondary); margin: 0 0 1rem 0;">
+              Enrolled students will appear here to record marks and generate scholastic progress reports. Demo records cleared.
+            </p>
+            <button type="button" class="btn btn-sm btn-primary" onclick="App.switchView('students')" style="font-weight: 700;">
+              + Enroll Students in SIS
+            </button>
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    const classStudents = students;
+    const examsData = ERPStorage.getExams();
+    const termData = examsData[this.currentTerm] || {};
 
     tbody.innerHTML = classStudents.map((s, idx) => {
       const studentResult = termData[s.id] || {
@@ -259,7 +288,7 @@ const ExamsModule = {
           </div>
           <div class="sign-box">
             School Seal & Crest<br>
-            <span style="font-size: 8pt; font-weight: normal; color: #64748b;">Rex Senior Secondary School, Ootacamund</span>
+            <span style="font-size: 8pt; font-weight: normal; color: #64748b;">Grexio School Management, Ootacamund</span>
           </div>
         </div>
       </div>

@@ -526,7 +526,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                   const SizedBox(height: 12),
                   const Text(
-                    "Grexotix School Management",
+                    "Grexio School Management",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white,
@@ -568,7 +568,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   ),
                   const SizedBox(height: 4),
                   const Text(
-                    "Product of Grexotix",
+                    "Product of Grexio",
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       color: Colors.white54,

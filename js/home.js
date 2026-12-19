@@ -1,5 +1,5 @@
 /**
- * Rex Senior Secondary School - Home WebApp & Mobile Experience Controller
+ * Grexio School Management - Home WebApp & Mobile Experience Controller
  * Inspired by NeverSkip modern EdTech & School Management Platforms
  */
 
@@ -14,6 +14,9 @@ const HomeModule = {
     this.initWhatsAppSimulator();
     this.initGradeSimulator();
     this.setupPwaPrompt();
+    if (window.PreviewShowcase) {
+      window.PreviewShowcase.init();
+    }
     this.detectScreenDevice();
 
     window.addEventListener('resize', () => {
@@ -22,45 +25,122 @@ const HomeModule = {
       }
     });
 
-    console.log("Rex Senior Secondary School - Home WebApp initialized.");
+    if (sessionStorage.getItem('grexio_device_mode') === 'mobile') {
+      setTimeout(() => this.setDeviceMode('mobile'), 80);
+    }
+
+    console.log("Grexio School Management - Home WebApp initialized.");
   },
 
   detectScreenDevice() {
+    if (sessionStorage.getItem('grexio_device_mode') === 'mobile') {
+      return;
+    }
     if (window.innerWidth <= 768) {
       this.deviceMode = 'mobile';
       document.body.classList.add('mobile-viewport-active');
       document.body.classList.remove('desktop-view-forced');
-
-      const sim = document.getElementById('mobile-device-simulator');
-      if (sim) {
-        sim.style.display = 'flex';
-        sim.classList.add('active');
-      }
-      const home = document.getElementById('home-view');
-      if (home) home.style.display = 'none';
-
-      const toggleMobile = document.getElementById('btn-mode-mobile');
-      const toggleDesk = document.getElementById('btn-mode-desktop');
-      if (toggleMobile) toggleMobile.classList.add('active');
-      if (toggleDesk) toggleDesk.classList.remove('active');
     } else {
       this.deviceMode = 'desktop';
       document.body.classList.remove('mobile-viewport-active');
       document.body.classList.remove('desktop-view-forced');
-
-      const sim = document.getElementById('mobile-device-simulator');
-      if (sim) {
-        sim.style.display = 'none';
-        sim.classList.remove('active');
-      }
+    }
+    const sim = document.getElementById('mobile-device-simulator');
+    if (sim) {
+      sim.style.display = 'none';
+      sim.classList.remove('active');
+    }
+    if (!document.body.classList.contains('erp-active')) {
       const home = document.getElementById('home-view');
       if (home) home.style.display = 'block';
-
-      const toggleMobile = document.getElementById('btn-mode-mobile');
-      const toggleDesk = document.getElementById('btn-mode-desktop');
-      if (toggleDesk) toggleDesk.classList.add('active');
-      if (toggleMobile) toggleMobile.classList.remove('active');
     }
+    const toggleMobile = document.getElementById('btn-mode-mobile');
+    const toggleDesk = document.getElementById('btn-mode-desktop');
+    if (toggleDesk) toggleDesk.classList.add('active');
+    if (toggleMobile) toggleMobile.classList.remove('active');
+  },
+
+  scrollToSection(sectionId) {
+    const el = document.getElementById(sectionId);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  },
+
+  toggleMobileMenu(forceState) {
+    const drawer = document.getElementById('gx-mobile-drawer');
+    if (!drawer) return;
+    if (typeof forceState === 'boolean') {
+      drawer.classList.toggle('open', forceState);
+    } else {
+      drawer.classList.toggle('open');
+    }
+  },
+
+  async submitContactForm(e) {
+    if (e) e.preventDefault();
+    const name = document.getElementById('contact-name')?.value?.trim();
+    const email = document.getElementById('contact-email')?.value?.trim();
+    const phone = document.getElementById('contact-phone')?.value?.trim();
+    const schoolName = document.getElementById('contact-school')?.value?.trim();
+    const message = document.getElementById('contact-message')?.value?.trim();
+    const feedback = document.getElementById('gx-contact-feedback');
+    const btn = document.getElementById('gx-contact-submit');
+
+    if (!name || !email || !message) {
+      if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.textContent = 'Please fill in your name, email address, and message.';
+      }
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = 'Submitting...'; }
+    try {
+      const res = await window.RexApi.submitContactInquiry({ name, email, phone, schoolName, message });
+      if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.background = '#ecfdf5';
+        feedback.style.color = '#065f46';
+        feedback.textContent = res.message || 'Thank you! Your inquiry has been submitted.';
+      }
+      const form = document.getElementById('gx-contact-form');
+      if (form) form.reset();
+    } catch (err) {
+      if (feedback) {
+        feedback.style.display = 'block';
+        feedback.style.background = '#fef2f2';
+        feedback.style.color = '#991b1b';
+        feedback.textContent = err.message || 'Could not submit inquiry. Please try again.';
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Submit Inquiry'; }
+    }
+  },
+
+  openLegalModal(type) {
+    const title = type === 'privacy' ? 'Privacy Policy — Grexio School Management' : 'Terms & Conditions — Grexio School Management';
+    const body = type === 'privacy'
+      ? 'Grexio School Management isolates each school workspace by tenant ID. Student, parent, teacher, and event records are accessible only to authenticated and authorized users of that school. We do not sell or share school data with third parties.'
+      : 'Schools using Grexio School Management are responsible for managing authorized staff, parent accounts, and live-streamed school content in accordance with institutional policies and applicable laws.';
+    let modal = document.getElementById('gx-legal-modal');
+    if (modal) modal.remove();
+    modal = document.createElement('div');
+    modal.id = 'gx-legal-modal';
+    modal.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:10000;display:flex;align-items:center;justify-content:center;padding:1rem;';
+    modal.innerHTML = `
+      <div style="background:#ffffff;color:#0f172a;max-width:560px;width:100%;border-radius:14px;padding:1.5rem;box-shadow:0 20px 50px rgba(0,0,0,0.3);">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+          <h3 style="margin:0;font-weight:800;">${title}</h3>
+          <button type="button" onclick="document.getElementById('gx-legal-modal').remove()" style="background:none;border:none;font-size:1.4rem;cursor:pointer;">&times;</button>
+        </div>
+        <p style="margin:0 0 1.25rem 0;line-height:1.6;color:#475569;">${body}</p>
+        <button type="button" class="gx-btn gx-btn-primary" onclick="document.getElementById('gx-legal-modal').remove()">Close</button>
+      </div>
+    `;
+    document.body.appendChild(modal);
   },
 
   attachEventListeners() {
@@ -126,7 +206,7 @@ const HomeModule = {
     });
   },
 
-  setDeviceMode(mode) {
+  setDeviceMode(mode, requestedRole) {
     this.deviceMode = mode;
     const btnDesktop = document.getElementById('btn-mode-desktop');
     const btnMobile = document.getElementById('btn-mode-mobile');
@@ -134,38 +214,210 @@ const HomeModule = {
     const homeView = document.getElementById('home-view');
 
     if (mode === 'mobile') {
+      sessionStorage.setItem('grexio_device_mode', 'mobile');
       if (btnDesktop) btnDesktop.classList.remove('active');
       if (btnMobile) btnMobile.classList.add('active');
 
       document.body.classList.add('mobile-viewport-active');
       document.body.classList.remove('desktop-view-forced');
 
-      if (homeView) homeView.style.display = 'none';
       if (simulatorOverlay) {
         simulatorOverlay.style.display = 'flex';
         simulatorOverlay.classList.add('active');
+        this.renderMobileAppSimulator(requestedRole);
       }
 
       if (window.App && App.showToast) {
-        App.showToast("Rex SSS Native Mobile App Mode Active 📱", "info");
+        App.showToast("Grexio Mobile App View Active", "info");
       }
     } else {
+      sessionStorage.removeItem('grexio_device_mode');
       if (btnDesktop) btnDesktop.classList.add('active');
       if (btnMobile) btnMobile.classList.remove('active');
 
       document.body.classList.remove('mobile-viewport-active');
       document.body.classList.add('desktop-view-forced');
 
-      if (homeView) homeView.style.display = 'block';
+      if (!document.body.classList.contains('erp-active') && homeView) {
+        homeView.style.display = 'block';
+      }
       if (simulatorOverlay) {
         simulatorOverlay.style.display = 'none';
         simulatorOverlay.classList.remove('active');
       }
 
       if (window.App && App.showToast) {
-        App.showToast("Rex SSS Desktop WebApp View Active 💻", "info");
+        App.showToast("Desktop WebApp View Active", "info");
       }
     }
+  },
+
+  async renderMobileAppSimulator(requestedRole) {
+    const simulatorOverlay = document.getElementById('mobile-device-simulator');
+    if (!simulatorOverlay) return;
+
+    const isAuthed = !!(window.RexApi && window.RexApi.isAuthenticated());
+    const user = isAuthed ? window.RexApi.getUser() : null;
+    const rawRole = (user && user.role ? String(user.role) : '').toUpperCase();
+
+    let authorizedRole = 'admin';
+    if (rawRole === 'TEACHER') authorizedRole = 'teacher';
+    else if (rawRole === 'PARENT' || rawRole === 'STUDENT') authorizedRole = 'parent';
+
+    const canSwitchRoles = !isAuthed || authorizedRole === 'admin';
+    const activeSimRole = requestedRole && canSwitchRoles
+      ? requestedRole
+      : (isAuthed ? authorizedRole : (window.PreviewShowcase ? window.PreviewShowcase.activeRole : 'admin'));
+
+    const roleLabel = isAuthed
+      ? `Authenticated: ${user.name || user.email || rawRole}`
+      : 'Public Preview (Sample Data)';
+
+    const roleButtonsHtml = canSwitchRoles ? `
+      <div class="gx-sim-role-pills" role="tablist" aria-label="Mobile App Role">
+        <button type="button" class="gx-sim-pill ${activeSimRole === 'admin' ? 'active' : ''}" onclick="HomeModule.renderMobileAppSimulator('admin')">School Admin</button>
+        <button type="button" class="gx-sim-pill ${activeSimRole === 'teacher' ? 'active' : ''}" onclick="HomeModule.renderMobileAppSimulator('teacher')">Teacher</button>
+        <button type="button" class="gx-sim-pill ${activeSimRole === 'parent' ? 'active' : ''}" onclick="HomeModule.renderMobileAppSimulator('parent')">Parent</button>
+      </div>
+    ` : `
+      <div class="gx-sim-role-pills">
+        <span class="gx-sim-pill active">${activeSimRole === 'teacher' ? 'Teacher Workspace' : 'Parent Workspace'}</span>
+      </div>
+    `;
+
+    simulatorOverlay.innerHTML = `
+      <div class="gx-sim-shell">
+        <div class="gx-sim-topbar">
+          <div class="gx-sim-brand">
+            <img src="assets/grexotix_logo.png" alt="Grexio" onerror="this.src='assets/logo.png'">
+            <div>
+              <strong>Grexio Mobile App View</strong>
+              <span>${roleLabel}</span>
+            </div>
+          </div>
+          ${roleButtonsHtml}
+          <div class="gx-sim-actions">
+            ${isAuthed ? `<button type="button" class="gx-sim-btn-ghost" onclick="HomeModule.renderMobileAppSimulator('${activeSimRole}')">Refresh</button>` : `<button type="button" class="gx-sim-btn-ghost" onclick="HomeModule.setDeviceMode('desktop'); if(window.AuthUI) window.AuthUI.showLoginModal('login');">Sign In</button>`}
+            <button type="button" class="gx-sim-btn-close" onclick="HomeModule.setDeviceMode('desktop')">Exit Mobile View &times;</button>
+          </div>
+        </div>
+        <div class="gx-sim-phone-stage" id="gx-sim-phone-stage">
+          <div class="gx-sim-loading">
+            <div class="gx-sim-spinner"></div>
+            <p>Loading Grexio Mobile Interface...</p>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const stage = document.getElementById('gx-sim-phone-stage');
+    if (!stage || !window.PreviewShowcase) return;
+
+    // If unauthenticated or admin previewing another role as sample, render sample mobile UI immediately
+    if (!isAuthed || (authorizedRole === 'admin' && activeSimRole !== 'admin')) {
+      stage.innerHTML = window.PreviewShowcase.buildPhoneShell(activeSimRole, null, false);
+      return;
+    }
+
+    // Authenticated live role view: load authorized data from RexApi
+    try {
+      const liveData = await this.fetchMobileLiveData(authorizedRole, user);
+      stage.innerHTML = window.PreviewShowcase.buildPhoneShell(authorizedRole, liveData, true);
+    } catch (err) {
+      stage.innerHTML = `
+        <div class="gx-sim-error-card">
+          <h3>Unable to Load Mobile Workspace</h3>
+          <p>${(err && err.message) ? err.message : 'Connection to Grexio server failed.'}</p>
+          <button type="button" class="gx-btn gx-btn-primary" onclick="HomeModule.renderMobileAppSimulator('${authorizedRole}')">Retry</button>
+        </div>
+      `;
+    }
+  },
+
+  async fetchMobileLiveData(role, user) {
+    const safeReq = async (fn) => {
+      try { return await fn(); } catch (_) { return null; }
+    };
+
+    const schoolName = (user && (user.school_name || user.schoolName)) || 'Grexio School Workspace';
+    const eventsRes = await safeReq(() => window.RexApi.getLiveEvents());
+    const eventsList = Array.isArray(eventsRes) ? eventsRes : (eventsRes && Array.isArray(eventsRes.events) ? eventsRes.events : []);
+    const liveEvent = eventsList.find(e => e.status === 'live') || eventsList[0] || null;
+
+    if (role === 'admin') {
+      const [studentsRes, teachersRes, attRes, feesRes] = await Promise.all([
+        safeReq(() => window.RexApi.request('/students')),
+        safeReq(() => window.RexApi.request('/teachers')),
+        safeReq(() => window.RexApi.request('/attendance/summary')),
+        safeReq(() => window.RexApi.request('/fees'))
+      ]);
+      const students = Array.isArray(studentsRes) ? studentsRes : (studentsRes && studentsRes.students ? studentsRes.students : []);
+      const teachers = Array.isArray(teachersRes) ? teachersRes : (teachersRes && teachersRes.teachers ? teachersRes.teachers : []);
+      const fees = Array.isArray(feesRes) ? feesRes : (feesRes && feesRes.fees ? feesRes.fees : []);
+      const collected = fees.reduce((s, f) => s + Number(f.paid_amount || f.paid || 0), 0);
+      const totalFee = fees.reduce((s, f) => s + Number(f.total_amount || f.amount || 0), 0);
+      const attPct = (attRes && (attRes.percentage || attRes.rate)) ? `${attRes.percentage || attRes.rate}%` : 'Live';
+
+      return {
+        roleLabel: 'School Admin',
+        schoolName,
+        userName: (user && user.name) || 'School Admin',
+        kpis: [
+          { label: 'Total Students', value: String(students.length), sub: 'Enrolled in SIS' },
+          { label: 'Total Teachers', value: String(teachers.length), sub: 'Active faculty' },
+          { label: 'Attendance', value: attPct, sub: 'Today synced' },
+          { label: 'Fee Collected', value: `₹${collected.toLocaleString('en-IN')}`, sub: totalFee > 0 ? `of ₹${totalFee.toLocaleString('en-IN')} billed` : `${fees.length} ledger records` }
+        ],
+        upcomingEvents: eventsList.length > 0 ? eventsList.slice(0, 3).map(e => ({
+          title: e.title || 'School Event',
+          date: e.event_date || e.date || 'Upcoming',
+          status: String(e.status || 'Scheduled')
+        })) : [{ title: 'No live events scheduled yet', date: 'Create in Live Events', status: 'Ready' }]
+      };
+    }
+
+    if (role === 'teacher') {
+      const studentsRes = await safeReq(() => window.RexApi.request('/students'));
+      const students = Array.isArray(studentsRes) ? studentsRes : (studentsRes && studentsRes.students ? studentsRes.students : []);
+      return {
+        roleLabel: `${(user && user.subject) || 'Faculty'} • ${schoolName}`,
+        schoolName,
+        userName: (user && user.name) || 'Faculty Member',
+        assignedClasses: [`${students.length} Assigned Students`],
+        timetable: [
+          { subject: 'Smart Attendance & Class Roll', cls: `${students.length} Students`, period: 'Today • Active' }
+        ],
+        homework: liveEvent ? [{ title: `Live Event: ${liveEvent.title}`, cls: String(liveEvent.status || 'Scheduled') }] : [{ title: 'No pending homework items', cls: 'Synced' }]
+      };
+    }
+
+    // parent
+    const [studentsRes, feesRes] = await Promise.all([
+      safeReq(() => window.RexApi.request('/students')),
+      safeReq(() => window.RexApi.request('/fees'))
+    ]);
+    const childrenRaw = Array.isArray(studentsRes) ? studentsRes : (studentsRes && studentsRes.students ? studentsRes.students : []);
+    const fees = Array.isArray(feesRes) ? feesRes : (feesRes && feesRes.fees ? feesRes.fees : []);
+    const totalDue = fees.reduce((s, f) => s + Math.max(0, Number(f.total_amount || f.amount || 0) - Number(f.paid_amount || f.paid || 0)), 0);
+
+    const children = childrenRaw.length > 0 ? childrenRaw.map(c => ({
+      name: c.name || c.student_name || 'Student',
+      cls: `${c.class_name || c.grade || 'Class'} - ${c.section || 'A'}`,
+      attendance: c.attendance_pct ? `${c.attendance_pct}%` : 'Live',
+      feeDue: totalDue > 0 ? `₹${totalDue.toLocaleString('en-IN')} due` : 'Paid / Up to date'
+    })) : [{
+      name: (user && user.name) || 'Parent Account',
+      cls: 'No linked student yet',
+      attendance: '--',
+      feeDue: '₹0'
+    }];
+
+    return {
+      roleLabel: 'Parent Portal',
+      schoolName,
+      userName: (user && user.name) || 'Parent',
+      children
+    };
   },
 
   closeMobileSimulator() {

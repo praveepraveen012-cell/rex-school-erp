@@ -746,6 +746,192 @@
   font-weight: 800;
 }
 
+/* WhatsApp Rich Media Additions */
+.wa-type-tabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 1rem;
+  background: #f1f5f9;
+  padding: 4px;
+  border-radius: 8px;
+}
+
+.wa-type-btn {
+  flex: 1;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: none;
+  background: transparent;
+  color: #475569;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.wa-type-btn.active {
+  background: #128c7e;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(18, 140, 126, 0.3);
+}
+
+.wa-media-img-wrapper {
+  margin: -0.75rem -0.85rem 0.5rem -0.85rem;
+  border-radius: 10px 10px 0 0;
+  overflow: hidden;
+  background: #000;
+}
+
+.wa-media-img-wrapper img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  display: block;
+}
+
+.wa-doc-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f0f2f5;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 6px;
+  cursor: pointer;
+}
+
+.wa-doc-icon {
+  width: 36px;
+  height: 42px;
+  background: #ef4444;
+  color: #fff;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  font-weight: 800;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.wa-doc-icon span {
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.wa-doc-meta {
+  flex: 1;
+  min-width: 0;
+}
+
+.wa-doc-name {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wa-doc-sub {
+  font-size: 0.68rem;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+.wa-voice-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+}
+
+.wa-voice-avatar-wrap {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+}
+
+.wa-voice-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #1D2F80;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+}
+
+.wa-voice-mic-badge {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  width: 16px;
+  height: 16px;
+  background: #25d366;
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  border: 1.5px solid #fff;
+}
+
+.wa-voice-play-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #128c7e;
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.wa-waveform {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+}
+
+.wa-wave-bar {
+  flex: 1;
+  background: #94a3b8;
+  border-radius: 2px;
+  min-width: 2px;
+  transition: height 0.2s ease;
+}
+
+.wa-waveform.playing .wa-wave-bar {
+  background: #128c7e;
+}
+
+.wa-voice-time {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #475569;
+  font-family: monospace;
+  margin-left: 4px;
+}
+
 /* 7. PARENT PORTAL STYLES */
 .parent-portal-hero {
   background: linear-gradient(135deg, #1e3a8a, #0284c7);

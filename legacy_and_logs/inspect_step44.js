@@ -1,0 +1,26 @@
+const fs = require('fs');
+const readline = require('readline');
+
+async function main() {
+  const rl = readline.createInterface({
+    input: fs.createReadStream('C:/Users/prave/.gemini/antigravity-ide/brain/d5776fda-5ec7-4a78-8174-65cc7e78db1e/.system_generated/logs/transcript_full.jsonl')
+  });
+
+  let lastBrowserStep = null;
+  for await (const line of rl) {
+    if (line.includes('"type":"BROWSER_SUBAGENT"')) {
+      lastBrowserStep = line;
+    }
+  }
+
+  if (lastBrowserStep) {
+    const obj = JSON.parse(lastBrowserStep);
+    const text = obj.content || '';
+    const idx = text.indexOf('Step 44');
+    if (idx !== -1) {
+      console.log(text.substring(idx, idx + 2500));
+    }
+  }
+}
+
+main().catch(console.error);

@@ -586,10 +586,9 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               value: _selectedGrade,
                               isExpanded: true,
                               icon: const Icon(Icons.arrow_drop_down, color: Color(0xFF1E3A8A)),
-                              items: const [
-                                DropdownMenuItem(value: "10", child: Text("Grade 10")),
-                                DropdownMenuItem(value: "9", child: Text("Grade 9")),
-                                DropdownMenuItem(value: "8", child: Text("Grade 8")),
+                              items: [
+                                for (int g = 1; g <= 12; g++)
+                                  DropdownMenuItem(value: "$g", child: Text("Grade $g")),
                               ],
                               onChanged: (val) {
                                 if (val != null) setState(() => _selectedGrade = val);
@@ -616,6 +615,8 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
                               items: const [
                                 DropdownMenuItem(value: "A", child: Text("Section A")),
                                 DropdownMenuItem(value: "B", child: Text("Section B")),
+                                DropdownMenuItem(value: "C", child: Text("Section C")),
+                                DropdownMenuItem(value: "D", child: Text("Section D")),
                               ],
                               onChanged: (val) {
                                 if (val != null) setState(() => _selectedSection = val);

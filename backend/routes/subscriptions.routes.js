@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform - Subscription & Billing Routes
+ * Grexio School Management - Subscription & Billing Routes
  */
 
 const express = require('express');
@@ -154,7 +154,7 @@ router.get('/status', (req, res) => {
     reminderMessage = 'Paid subscription active.';
   } else if (isTrialExpired) {
     reminderLevel = 'PERSISTENT_EXPIRED';
-    reminderMessage = 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.';
+    reminderMessage = 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue using the full school management features.';
   } else if (daysRemaining <= 1) {
     reminderLevel = 'URGENT_1_DAY';
     reminderMessage = 'Urgent: Your free trial expires in 1 day. Upgrade to prevent service disruption.';
@@ -327,7 +327,7 @@ router.post('/verify', async (req, res) => {
       [
         schoolId,
         '🚀 Subscription Activated',
-        `Your Grexotix School Management ${plan.name} is now active until ${validUntil.toLocaleDateString()}. Full access restored.`,
+        `Your Grexio School Management ${plan.name} is now active until ${validUntil.toLocaleDateString()}. Full access restored.`,
         req.user.id
       ]
     );

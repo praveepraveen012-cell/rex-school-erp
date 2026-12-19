@@ -1,5 +1,5 @@
 /**
- * Rex School ERP - Web Authentication & Login Audit Test Suite
+ * Grexio School Management - Web Authentication & Login Audit Test Suite
  * Validates backend endpoints:
  *   - POST /api/auth/login
  *   - POST /login

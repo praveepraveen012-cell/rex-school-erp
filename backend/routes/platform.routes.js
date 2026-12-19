@@ -9,7 +9,7 @@ const auditService = require('../services/auditService');
  * Middleware: Verify caller is Grexotix Platform Administrator
  */
 function requirePlatformAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'PLATFORM_ADMIN') {
+  if (!req.user || (req.user.role !== 'PLATFORM_ADMIN' && req.user.role !== 'SUPER_ADMIN')) {
     return res.status(403).json({
       success: false,
       error: 'Access denied: Requires Grexotix Platform Administrator privileges.'
@@ -24,10 +24,10 @@ function requirePlatformAdmin(req, res, next) {
 router.get('/info', (req, res) => {
   res.json({
     success: true,
-    platform: 'Grexotix School Management Platform',
+    platform: 'Grexio School Management',
     tagline: 'Empowering Schools with Smart Management',
-    brand: 'Product of Grexotix',
-    company: 'Grexotix Technologies',
+    brand: 'Product of Grexio',
+    company: 'Grexio Technologies',
     version: '2.5.0-multitenant',
     logoUrl: 'assets/grexotix_logo.png',
     features: [
@@ -46,6 +46,48 @@ router.get('/info', (req, res) => {
       address: 'Grexotix Innovation Hub, Tech City, India'
     }
   });
+});
+
+// ============================================================================
+// 1B. PUBLIC CONTACT INQUIRY SUBMISSION
+// ============================================================================
+router.post('/contact', (req, res) => {
+  const clean = (v, max = 1000) => String(v || '').replace(/<[^>]+>/g, '').trim().slice(0, max);
+  const name = clean(req.body.name, 120);
+  const email = clean(req.body.email, 160);
+  const phone = clean(req.body.phone, 30);
+  const schoolName = clean(req.body.schoolName || req.body.school_name, 180);
+  const message = clean(req.body.message, 2500);
+
+  if (!name || !email || !message) {
+    return res.status(400).json({
+      success: false,
+      error: 'Name, email address, and message are required.'
+    });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter a valid email address.'
+    });
+  }
+
+  const ins = db.run(
+    `INSERT INTO contact_inquiries (name, email, phone, school_name, message, ip_address)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [name, email, phone, schoolName, message, req.ip || '']
+  );
+
+  return res.status(201).json({
+    success: true,
+    inquiryId: ins.lastInsertRowid,
+    message: 'Thank you for contacting Grexio School Management. Our team will review your inquiry shortly.'
+  });
+});
+
+router.get('/inquiries', authenticate, requirePlatformAdmin, (req, res) => {
+  const inquiries = db.query('SELECT * FROM contact_inquiries ORDER BY created_at DESC LIMIT 100');
+  return res.json({ success: true, inquiries });
 });
 
 // ============================================================================
@@ -275,7 +317,7 @@ router.get('/registrations/:id', authenticate, requirePlatformAdmin, (req, res) 
 // ============================================================================
 router.post('/registrations/:id/approve', authenticate, requirePlatformAdmin, (req, res) => {
   const regId = req.params.id;
-  const reg = db.get(`SELECT * FROM school_registrations WHERE id = ?`, [regId]);
+  const reg = db.get(`SELECT * FROM school_registrations WHERE id = ? OR registration_ref = ?`, [regId, regId]);
 
   if (!reg) {
     return res.status(404).json({ success: false, error: 'Registration request not found.' });
@@ -288,7 +330,7 @@ router.post('/registrations/:id/approve', authenticate, requirePlatformAdmin, (r
     });
   }
 
-  const reviewNotes = req.body.notes || 'Approved by Grexotix Platform Administrator.';
+  const reviewNotes = req.body.notes || req.body.reviewNotes || 'Approved by Grexotix Platform Administrator.';
 
   try {
     // Generate unique school code
@@ -382,7 +424,7 @@ router.post('/registrations/:id/approve', authenticate, requirePlatformAdmin, (r
         reviewed_at = CURRENT_TIMESTAMP,
         review_notes = ?
        WHERE id = ?`,
-      [newSchoolId, req.user.id, reviewNotes, regId]
+      [newSchoolId, req.user.id, reviewNotes, reg.id]
     );
 
     // 5. Log audit trail
@@ -424,7 +466,7 @@ router.post('/registrations/:id/reject', authenticate, requirePlatformAdmin, (re
   const regId = req.params.id;
   const reason = req.body.reason || 'Verification criteria not met. Please contact Grexotix Platform Support.';
 
-  const reg = db.get(`SELECT * FROM school_registrations WHERE id = ?`, [regId]);
+  const reg = db.get(`SELECT * FROM school_registrations WHERE id = ? OR registration_ref = ?`, [regId, regId]);
   if (!reg) {
     return res.status(404).json({ success: false, error: 'Registration request not found.' });
   }
@@ -436,7 +478,7 @@ router.post('/registrations/:id/reject', authenticate, requirePlatformAdmin, (re
       reviewed_at = CURRENT_TIMESTAMP,
       review_notes = ?
      WHERE id = ?`,
-    [req.user.id, reason, regId]
+    [req.user.id, reason, reg.id]
   );
 
   auditService.log({
@@ -559,7 +601,7 @@ router.get('/analytics', authenticate, requirePlatformAdmin, (req, res) => {
       totalTeachers,
       platformStatus: 'Operational',
       platformVersion: '2.5.0-multitenant',
-      brand: 'Product of Grexotix'
+      brand: 'Product of Grexio'
     }
   });
 });

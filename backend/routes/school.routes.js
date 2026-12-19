@@ -59,14 +59,14 @@ router.get('/logo', (req, res) => {
     const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
     res.setHeader('Content-Type', mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    return res.sendFile(school.school_logo_path);
+    return fs.createReadStream(school.school_logo_path).pipe(res);
   }
 
   // Fallback to default branding
   const defaultFile = getDefaultLogoFile();
   if (defaultFile) {
     res.setHeader('Content-Type', 'image/png');
-    return res.sendFile(defaultFile);
+    return fs.createReadStream(defaultFile).pipe(res);
   }
 
   return res.status(404).send('Logo not found.');
@@ -87,13 +87,13 @@ router.get('/:schoolId/logo', (req, res) => {
     const mime = ext === '.png' ? 'image/png' : 'image/jpeg';
     res.setHeader('Content-Type', mime);
     res.setHeader('Cache-Control', 'private, max-age=3600');
-    return res.sendFile(school.school_logo_path);
+    return fs.createReadStream(school.school_logo_path).pipe(res);
   }
 
   const defaultFile = getDefaultLogoFile();
   if (defaultFile) {
     res.setHeader('Content-Type', 'image/png');
-    return res.sendFile(defaultFile);
+    return fs.createReadStream(defaultFile).pipe(res);
   }
 
   return res.status(404).send('Logo not found.');
@@ -106,7 +106,7 @@ router.use(authenticate);
 // 3. GET /api/school/profile - Fetch authenticated user's school profile
 // ----------------------------------------------------------------------------
 router.get('/profile', (req, res) => {
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id || req.schoolId || (req.school && req.school.id) || 100000;
 
   const school = db.get(`SELECT * FROM schools WHERE id = ?`, [schoolId]);
   if (!school) {
@@ -135,7 +135,7 @@ router.put('/profile', (req, res) => {
     return res.status(403).json({ success: false, error: 'Only School Super Admin can update school profile.' });
   }
 
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id || req.schoolId || (req.school && req.school.id) || 100000;
   const { name, displayName, phone, email, address, city, state, postalCode, website, affiliationBoard, affiliationNumber } = req.body;
 
   db.run(
@@ -199,9 +199,9 @@ router.post('/logo', (req, res) => {
     return res.status(403).json({ success: false, error: 'Unauthorized: Cross-tenant logo modifications are strictly prohibited.' });
   }
 
-  const schoolId = req.user.school_id || 1;
-  const { logoData, base64, fileData } = req.body;
-  const rawInput = logoData || base64 || fileData;
+  const schoolId = req.user.school_id || req.schoolId || (req.school && req.school.id) || 100000;
+  const { logoData, base64, fileData, logoUrl: inputLogoUrl, logo } = req.body;
+  const rawInput = logoData || base64 || fileData || inputLogoUrl || logo;
 
   if (!rawInput || typeof rawInput !== 'string') {
     return res.status(400).json({
@@ -313,7 +313,7 @@ router.delete('/logo', (req, res) => {
     return res.status(403).json({ success: false, error: 'Unauthorized: Cross-tenant logo modifications are strictly prohibited.' });
   }
 
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id || req.schoolId || (req.school && req.school.id) || 100000;
   const school = db.get(`SELECT id, school_logo_path FROM schools WHERE id = ?`, [schoolId]);
 
   if (school && school.school_logo_path && fs.existsSync(school.school_logo_path)) {

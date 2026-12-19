@@ -1,10 +1,10 @@
-# Rex Senior Secondary School ERP & School Bus GPS Tracker (Flutter)
+# Grexio School Management & School Bus GPS Tracker (Flutter)
 
 [![Flutter](https://img.shields.io/badge/Flutter-3.x-02569B?logo=flutter)](https://flutter.dev)
 [![CBSE Affiliation](https://img.shields.io/badge/CBSE-Affiliation%20%231930000-1E3A8A)](https://cbse.gov.in)
 [![Safe Campus](https://img.shields.io/badge/Safe%20Campus-Nilgiris%20Transit-16A34A)](#)
 
-A cross-platform mobile, desktop, and web application built with Flutter for **Rex Senior Secondary School (Christus Rex, Catholic Diocese of Ootacamund, Nilgiris, Tamil Nadu)**.
+A cross-platform mobile, desktop, and web application built with Flutter for **Grexio School Management (Christus Rex, Catholic Diocese of Ootacamund, Nilgiris, Tamil Nadu)**.
 
 ---
 
@@ -53,7 +53,7 @@ A cross-platform mobile, desktop, and web application built with Flutter for **R
 ```
 rex_school_erp_flutter/
 ├── assets/
-│   └── logo.png                        # Rex Senior Secondary School Emblem
+│   └── logo.png                        # Grexio School Management Emblem
 ├── pubspec.yaml                        # Dependencies (provider, google_fonts, qr_flutter, url_launcher, intl)
 ├── web/
 │   └── index.html                      # Flutter Web Runner configuration

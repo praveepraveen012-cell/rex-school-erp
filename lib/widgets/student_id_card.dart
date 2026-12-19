@@ -100,7 +100,7 @@ class StudentIdCardDialog extends StatelessWidget {
                                     ),
                                   ),
                                   Text(
-                                    "Grexotix School Management Platform • Verified",
+                                    "Grexio School Management • Verified",
                                     style: TextStyle(color: Colors.white70, fontSize: 10),
                                   ),
                                 ],

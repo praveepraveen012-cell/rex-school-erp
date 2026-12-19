@@ -511,10 +511,101 @@
 }
 
 @media (max-width: 768px) {
-  .academic-badge, .user-meta {
+  html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .academic-badge, .user-meta, .search-shortcut-badge {
     display: none;
   }
+  .topbar {
+    height: auto;
+    min-height: 58px;
+    padding: max(0.55rem, env(safe-area-inset-top)) 0.75rem 0.55rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
   .topbar-left {
-    max-width: 260px;
+    flex: 1 1 100%;
+    max-width: 100%;
+    gap: 0.5rem;
+    min-width: 0;
+  }
+  .global-search-container {
+    flex: 1;
+    min-width: 0;
+  }
+  .global-search-input {
+    width: 100%;
+    font-size: 0.85rem;
+    padding-right: 0.75rem;
+  }
+  .topbar-right {
+    flex: 1 1 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    max-width: 100%;
+  }
+  .main-content {
+    padding: 1rem 0.75rem 5.5rem;
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+  .view-header,
+  .section-header,
+  .module-header,
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .table-container,
+  .table-responsive,
+  .data-table-wrapper {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .modal-content,
+  .modal-dialog,
+  .auth-modal-card {
+    width: calc(100vw - 1.25rem) !important;
+    max-width: 100% !important;
+    max-height: 90vh;
+    overflow-y: auto;
+    margin: 0.5rem auto;
+  }
+  input, select, textarea {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+@media (max-width: 640px) {
+  .kpi-grid,
+  .stats-grid,
+  .dashboard-grid,
+  .two-col-grid,
+  .form-grid,
+  .form-row {
+    grid-template-columns: 1fr !important;
+  }
+  .topbar-right .btn {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.74rem;
+  }
+  .device-mode-toggle-floating {
+    bottom: max(10px, env(safe-area-inset-bottom));
+    padding: 4px;
+    gap: 4px;
+    max-width: calc(100vw - 16px);
+  }
+  .device-toggle-btn {
+    padding: 6px 10px;
+    font-size: 12px;
   }
 }

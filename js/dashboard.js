@@ -1,5 +1,5 @@
 /**
- * NeverSkip School ERP - Dashboard & Analytics Engine
+ * Grexio School Management - Dashboard & Analytics Engine
  */
 
 const DashboardModule = {
@@ -39,12 +39,51 @@ const DashboardModule = {
     if (elFeeRate) elFeeRate.textContent = `₹${(totalPaid / 100000).toFixed(1)}L (${feeRate}%)`;
 
     const elStaffCount = document.getElementById('stat-staff-count');
-    if (elStaffCount) elStaffCount.textContent = "84 / 88";
+    if (elStaffCount) elStaffCount.textContent = "0 / 0";
 
     // Render Charts
     this.renderAttendanceChart();
     this.renderFeeDonutChart();
     this.renderActivityFeed();
+
+    // Hydrate live backend totals when authenticated
+    if (window.RexApi && window.RexApi.isAuthenticated()) {
+      this.syncFromBackend();
+    }
+  },
+
+  async syncFromBackend() {
+    try {
+      const safe = async (p) => { try { return await window.RexApi.request(p); } catch (_) { return null; } };
+      const [stuRes, tchRes, feeRes, attRes] = await Promise.all([
+        safe('/students'),
+        safe('/teachers'),
+        safe('/fees'),
+        safe('/attendance/summary')
+      ]);
+      const students = Array.isArray(stuRes) ? stuRes : (stuRes?.students || []);
+      const teachers = Array.isArray(tchRes) ? tchRes : (tchRes?.teachers || []);
+      const fees = Array.isArray(feeRes) ? feeRes : (feeRes?.fees || []);
+
+      const elTotal = document.getElementById('stat-total-students');
+      if (elTotal) elTotal.textContent = students.length.toLocaleString();
+
+      const badgeStu = document.getElementById('nav-badge-students');
+      if (badgeStu) badgeStu.textContent = String(students.length);
+
+      const elStaff = document.getElementById('stat-staff-count');
+      if (elStaff) elStaff.textContent = `${teachers.length} / ${teachers.length}`;
+
+      const collected = fees.reduce((s, f) => s + Number(f.amount_paid || f.paid_amount || f.paid || 0), 0);
+      const total = fees.reduce((s, f) => s + Number(f.total_fees || f.total_amount || f.amount || 0), 0);
+      const pct = total > 0 ? Math.round((collected / total) * 100) : 0;
+      const elFee = document.getElementById('stat-fee-rate');
+      if (elFee) elFee.textContent = `₹${(collected / 100000).toFixed(2)}L (${pct}%)`;
+
+      const attRate = (attRes && (attRes.percentage ?? attRes.rate)) ?? null;
+      const elAtt = document.getElementById('stat-attendance-rate');
+      if (elAtt && attRate !== null) elAtt.textContent = `${attRate}%`;
+    } catch (_) {}
   },
 
   renderAttendanceChart() {

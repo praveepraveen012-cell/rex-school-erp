@@ -22,6 +22,8 @@ import '../management_intelligence_screen.dart';
 import '../question_bank_screen.dart';
 import '../admission_screen.dart';
 import '../settings_modules_screen.dart';
+import '../bulk_import_screen.dart';
+import '../live_events_screen.dart';
 
 class SuperAdminDashboardView extends StatefulWidget {
   const SuperAdminDashboardView({super.key});
@@ -258,7 +260,7 @@ class _SuperAdminDashboardViewState extends State<SuperAdminDashboardView> {
                             ),
                             SizedBox(height: 2),
                             Text(
-                              "Christus Rex Senior Secondary School • Ooty",
+                              "Christus Grexio School Management • Ooty",
                               style: TextStyle(color: Colors.white70, fontSize: 11),
                             ),
                           ],
@@ -485,6 +487,18 @@ class _SuperAdminDashboardViewState extends State<SuperAdminDashboardView> {
                   color: const Color(0xFF7C3AED),
                   label: "All Students",
                   onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SchoolStrengthScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.upload_file_rounded,
+                  color: const Color(0xFF7C3AED),
+                  label: "Bulk Import",
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const BulkImportScreen())),
+                ),
+                _buildActionTile(
+                  icon: Icons.live_tv,
+                  color: const Color(0xFFDC2626),
+                  label: "Live Events",
+                  onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const LiveEventsScreen())),
                 ),
                 _buildActionTile(
                   icon: Icons.tune_rounded,

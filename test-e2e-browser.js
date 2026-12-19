@@ -166,7 +166,7 @@ async function runBrowserAudit() {
     await cdp.waitFor('document.readyState === "complete" && typeof window.AuthUI !== "undefined"');
 
     const initialTitle = await cdp.eval('document.title');
-    assert(initialTitle.includes('Rex Senior Secondary School'), `Document title correct: "${initialTitle}"`);
+    assert(initialTitle.includes('Grexio School Management'), `Document title correct: "${initialTitle}"`);
 
     const hasSignInBtn = await cdp.eval('Boolean(document.getElementById("home-nav-signin-btn"))');
     assert(hasSignInBtn, 'Top navigation bar contains dedicated "Sign In" button (#home-nav-signin-btn)');

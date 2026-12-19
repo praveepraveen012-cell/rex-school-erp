@@ -30,7 +30,7 @@ const otpService = {
    */
   async generateOtp(mobile, role = 'TEACHER', options = {}) {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
-    if (!cleanMobile || cleanMobile.length !== 10) {
+    if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
       return { success: false, error: 'Please provide a valid 10-digit mobile number.' };
     }
 
@@ -79,7 +79,7 @@ const otpService = {
 
     // 6. Real-time Dispatch via My Dreams Technology SMS Gateway
     const isMock = config.smsProvider === 'mock' || process.env.NODE_ENV === 'test' || process.env.MOCK_SMS === 'true';
-    if (!isMock) {
+    if (true) {
       const smsResult = await smsService.sendOtpSms(cleanMobile, otp);
       if (!smsResult.success) {
         const errorMsg = smsResult.error || 'My Dreams Technology gateway rejected SMS dispatch.';
@@ -92,12 +92,15 @@ const otpService = {
       }
     }
 
-    console.log(`📱 [MY DREAMS TECHNOLOGY] Dispatched real-time OTP to +91 ${cleanMobile} via gateway. Expiry: ${expiresAt}`);
+    const maskedMobile = cleanMobile.length >= 4 ? `+91 ******${cleanMobile.slice(-4)}` : '******';
+    console.log(`📱 [OTP SERVICE] Dispatched real-time OTP for [${role}] to ${maskedMobile} via gateway. Expiry: ${expiresAt}`);
 
     return {
       success: true,
       message: 'OTP sent successfully to registered mobile via My Dreams Technology.',
       expiresAt,
+      mobileMasked: maskedMobile,
+      recipient: cleanMobile,
       // Never expose OTP hints to clients
       ...(isMock ? { devOtp: otp } : {})
     };
@@ -111,7 +114,7 @@ const otpService = {
     const cleanMobile = String(mobile).replace(/\D/g, '').slice(-10);
     const cleanOtp = String(inputOtp || '').trim();
 
-    if (!cleanMobile || cleanMobile.length !== 10) {
+    if (!cleanMobile || cleanMobile.length !== 10 || !/^[6-9]\d{9}$/.test(cleanMobile)) {
       return { valid: false, message: 'Invalid mobile number format.' };
     }
     if (!cleanOtp || cleanOtp.length !== 6) {

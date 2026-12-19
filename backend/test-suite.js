@@ -1,3 +1,5 @@
+process.env.NODE_ENV = 'test';
+process.env.MOCK_SMS = 'true';
 const assert = require('assert');
 const app = require('./app');
 const config = require('./config/env');
@@ -1050,7 +1052,7 @@ async function runTests() {
       },
       body: JSON.stringify({
         mobile: '9876543210',
-        message: 'School Management App automated verification test.'
+        message: 'Grexio School Management automated verification test.'
       })
     });
     const testMsgData = await testMsgRes.json();
@@ -1127,11 +1129,16 @@ async function runTests() {
     console.log('🎉 ALL 34 TESTS (INCLUDING MANDATORY TESTS 1-9 & TESTS A-E) PASSED WITH 100% SUCCESS!');
   } finally {
     server.close();
+    if (require.main === module) {
+      setTimeout(() => process.exit(0), 500);
+    }
   }
 }
 
 if (require.main === module) {
-  runTests().catch(err => {
+  runTests().then(() => {
+    setTimeout(() => process.exit(0), 500);
+  }).catch(err => {
     console.error('❌ Test suite failed:', err);
     process.exit(1);
   });

@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform - Subscription Enforcement Middleware
+ * Grexio School Management - Subscription Enforcement Middleware
  * Ensures that schools with expired free trials cannot perform operational mutations
  * (e.g. creating students, marking attendance, submitting homework) until subscribed.
  * Allows access to billing, subscriptions, invoices, and read-only views.
@@ -87,7 +87,7 @@ function enforceActiveSubscription(req, res, next) {
     if (now > trialEnd || school.subscription_status === 'TRIAL_EXPIRED' || school.subscription_status === 'expired') {
       return res.status(402).json({
         success: false,
-        error: 'Your 7-day free trial has ended. Subscribe to Grexotix School Management to continue using the full school management features.',
+        error: 'Your 7-day free trial has ended. Subscribe to Grexio School Management to continue using the full school management features.',
         trialExpired: true,
         subscriptionRequired: true,
         schoolId: school.code || `SCH-${school.id}`

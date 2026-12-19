@@ -176,6 +176,29 @@ class _BusTrackerScreenState extends State<BusTrackerScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (tracking != null && tracking['isStale'] == true) ...[
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFEF2F2),
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(color: const Color(0xFFFCA5A5)),
+            ),
+            child: const Row(
+              children: [
+                Icon(Icons.warning_amber_rounded, color: Color(0xFFDC2626), size: 18),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    "GPS Signal Stale: Last location signal was received > 15 minutes ago.",
+                    style: TextStyle(color: Color(0xFF991B1B), fontSize: 11, fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
         // Mode Banner (Section 14: Clear Differentiation)
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -833,7 +856,42 @@ class _BusTrackerScreenState extends State<BusTrackerScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text("Model: ${bus['model'] ?? 'Standard'} • Capacity: ${bus['capacity']} seats", style: const TextStyle(fontSize: 12, color: Color(0xFF64748B))),
-                Text("Driver: ${bus['driver_name'] ?? 'Assigned'} (${bus['driver_mobile'] ?? 'N/A'})", style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        "Driver: ${bus['driver_name'] ?? 'Unassigned'} (${bus['driver_mobile'] ?? 'N/A'})",
+                        style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
+                      ),
+                    ),
+                    if (bus['driver_mobile'] != null && bus['driver_mobile'].toString().isNotEmpty)
+                      IconButton(
+                        icon: const Icon(Icons.phone, color: Color(0xFF10B981), size: 18),
+                        tooltip: "Call Driver",
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () => _callDriver(bus['driver_mobile'].toString()),
+                      ),
+                    TextButton.icon(
+                      icon: const Icon(Icons.swap_horiz, size: 14),
+                      label: const Text("Reassign", style: TextStyle(fontSize: 11)),
+                      onPressed: () => _showReassignDriverDialog(context, bus),
+                    ),
+                  ],
+                ),
+                if (bus['isStale'] == true)
+                  Container(
+                    margin: const EdgeInsets.only(top: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFEE2E2),
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: const Text(
+                      "⚠️ GPS Location Stale (> 15m ago)",
+                      style: TextStyle(color: Color(0xFFB91C1C), fontSize: 10, fontWeight: FontWeight.bold),
+                    ),
+                  ),
                 Text("Route: ${bus['route_name'] ?? 'Assigned Nilgiris Route'}", style: const TextStyle(fontSize: 12, color: Color(0xFF475569))),
               ],
             ),
@@ -941,6 +999,113 @@ class _BusTrackerScreenState extends State<BusTrackerScreen> {
             child: const Text("Save Bus"),
           ),
         ],
+      ),
+    );
+  }
+
+  void _showReassignDriverDialog(BuildContext context, Map<String, dynamic> bus) async {
+    final busId = (bus['id'] as num).toInt();
+    final busNumber = bus['bus_number'] ?? 'Bus #${busId}';
+    int? selectedDriverId = bus['driver_id'] != null ? (bus['driver_id'] as num).toInt() : null;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator(color: Colors.white)),
+    );
+
+    final driversRes = await ApiService.getDrivers();
+    if (context.mounted) Navigator.pop(context);
+
+    final List<dynamic> drivers = driversRes['drivers'] ?? [];
+    if (!context.mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          title: Row(
+            children: [
+              const Icon(Icons.swap_horiz, color: Color(0xFF1E3A8A)),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  "Reassign Driver for ${busNumber}",
+                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                "Select a registered driver. The GPS system and call button will automatically update to the new driver's contact details.",
+                style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<int?>(
+                value: selectedDriverId,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: "Assigned Driver",
+                  border: OutlineInputBorder(),
+                  contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+                ),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text("— Unassigned —", style: TextStyle(color: Colors.grey)),
+                  ),
+                  ...drivers.map((d) {
+                    final dId = (d['id'] as num).toInt();
+                    final dName = d['name'] ?? 'Driver #${dId}';
+                    final dPhone = d['mobile'] ?? '';
+                    return DropdownMenuItem<int?>(
+                      value: dId,
+                      child: Text(
+                        "${dName} (${dPhone})",
+                        style: const TextStyle(fontSize: 13),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    );
+                  }),
+                ],
+                onChanged: (val) {
+                  setDialogState(() => selectedDriverId = val);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text("Cancel"),
+            ),
+            ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF1E3A8A),
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () async {
+                Navigator.pop(ctx);
+                final res = await ApiService.assignBusDriver(busId, selectedDriverId);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(res['message'] ?? (res['success'] == true ? "Driver assigned successfully." : (res['error'] ?? "Failed to assign driver"))),
+                      backgroundColor: res['success'] == true ? const Color(0xFF047857) : const Color(0xFFDC2626),
+                    ),
+                  );
+                }
+                _fetchTelemetry();
+              },
+              child: const Text("Confirm Reassignment"),
+            ),
+          ],
+        ),
       ),
     );
   }

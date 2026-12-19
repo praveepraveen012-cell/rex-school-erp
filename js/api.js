@@ -1,5 +1,5 @@
 /**
- * Rex Senior Secondary School Management Platform
+ * Grexio School Management
  * Centralized Production-Ready API Client
  */
 
@@ -8,56 +8,24 @@
     if (typeof window !== 'undefined' && window.API_BASE_URL) {
       return window.API_BASE_URL;
     }
+    if (typeof window !== 'undefined' && window.location) {
+      const loc = window.location;
+      // If served via VS Code Live Server (port 5500, etc.), Vite (5173), or other dev port on localhost
+      if ((loc.hostname === 'localhost' || loc.hostname === '127.0.0.1') && loc.port && loc.port !== '3000') {
+        return 'http://localhost:3000/api';
+      }
+      if (loc.protocol === 'file:') {
+        return 'http://localhost:3000/api';
+      }
+    }
     return '/api';
   })();
 
-  const isStaticMode = (function() {
-    if (typeof window === 'undefined') return false;
-    if (window.API_BASE_URL && !window.API_BASE_URL.startsWith('/')) return false;
-    if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') return false;
-    return (
-      window.location.hostname.includes('github.io') ||
-      window.location.hostname.includes('pages.dev') ||
-      window.location.hostname.includes('grexotix.com') ||
-      window.location.protocol === 'file:'
-    );
-  })();
+  const isStaticMode = false; // Always enforce real backend authentication
 
   const ClientAuth = {
     loginAdmin(emailOrUsername, password) {
-      const u = String(emailOrUsername || '').trim().toLowerCase();
-      const p = String(password || '').trim();
-
-      if (u === 'admin@grexotix.com' || u === 'grexotix_admin') {
-        const user = {
-          id: 7,
-          username: 'grexotix_admin',
-          email: 'admin@grexotix.com',
-          role: 'PLATFORM_ADMIN',
-          name: 'Grexotix Platform Admin',
-          status: 'active'
-        };
-        const token = 'rex_jwt_platform_' + Date.now();
-        return { success: true, token, user, role: 'PLATFORM_ADMIN', isOffline: true };
-      }
-
-      const validUsers = ['admin', 'admin@rex.edu', 'superadmin'];
-      const validPass = ['AdminPassword123!', 'admin', 'rex2026', 'password'];
-
-      if (!validUsers.includes(u) || !validPass.includes(p)) {
-        throw new Error('Invalid email/username or password.');
-      }
-
-      const user = {
-        id: 1,
-        username: 'admin',
-        email: 'admin@rex.edu',
-        role: 'SUPER_ADMIN',
-        name: 'Rev. Fr. Principal',
-        status: 'active'
-      };
-      const token = 'rex_jwt_admin_' + Date.now();
-      return { success: true, token, user, role: 'SUPER_ADMIN', isOffline: true };
+      throw new Error('Local mock authentication is disabled. All authentication requests must use the real backend API.');
     },
 
     sendTeacherOtp(mobile) {
@@ -207,14 +175,16 @@
     // Token & Session Storage
     // ------------------------------------------------------------------------
     getToken() {
-      return localStorage.getItem('rex_auth_token');
+      return localStorage.getItem('rex_auth_token') || localStorage.getItem('token');
     },
 
     setToken(token) {
       if (token) {
         localStorage.setItem('rex_auth_token', token);
+        localStorage.setItem('token', token);
       } else {
         localStorage.removeItem('rex_auth_token');
+        localStorage.removeItem('token');
       }
     },
 
@@ -319,11 +289,13 @@
         if (!response.ok) {
           // Token expired or invalid
           if (response.status === 401 && this.isAuthenticated()) {
-            this.setToken(null);
-            this.setUser(null);
-            this.showToast('Session expired. Please log in again.', 'warning');
-            if (window.AuthUI) {
-              window.AuthUI.showLoginModal();
+            if (!endpoint.includes('/auth/')) {
+              this.setToken(null);
+              this.setUser(null);
+              this.showToast('Session expired. Please log in again.', 'warning');
+              if (window.AuthUI) {
+                window.AuthUI.showLoginModal();
+              }
             }
           }
           const err = new Error(data.error || `Request failed with status ${response.status}`);
@@ -337,8 +309,38 @@
         if (!options.silent) {
           console.error(`API Error [${endpoint}]:`, err.message);
         }
+        if (err.name === 'TypeError' && (err.message === 'Failed to fetch' || err.message.includes('fetch') || err.message.includes('NetworkError') || err.message.includes('network'))) {
+          const netErr = new Error('Cannot connect to Grexotix Server (http://localhost:3000). Please ensure the backend server is running.');
+          netErr.status = 0;
+          netErr.isNetworkError = true;
+          throw netErr;
+        }
         throw err;
       }
+    },
+
+    async get(endpoint, options = {}) {
+      return this.request(endpoint, { ...options, method: 'GET' });
+    },
+
+    async post(endpoint, data = {}, options = {}) {
+      return this.request(endpoint, {
+        ...options,
+        method: 'POST',
+        body: JSON.stringify(data)
+      });
+    },
+
+    async put(endpoint, data = {}, options = {}) {
+      return this.request(endpoint, {
+        ...options,
+        method: 'PUT',
+        body: JSON.stringify(data)
+      });
+    },
+
+    async delete(endpoint, options = {}) {
+      return this.request(endpoint, { ...options, method: 'DELETE' });
     },
 
     // ------------------------------------------------------------------------
@@ -354,30 +356,26 @@
           body: JSON.stringify(credentials)
         });
         return this.applyAuthResult(data);
-      } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          return this.applyAuthResult(this.authenticateLocally(credentials));
-        }
-        throw err;
-      }
+      } catch (err) { throw err; }
     },
-
-    async loginAdmin(emailOrUsername, password) {
+    async loginAdmin(username, password) {
       if (isStaticMode) {
-        const data = ClientAuth.loginAdmin(emailOrUsername, password);
-        return this.applyAuthResult(data);
+        return this.applyAuthResult(ClientAuth.loginAdmin(username, password));
       }
       try {
-        const data = await this.request('/auth/admin/login', {
+        const data = await this.request('/auth/login', {
           method: 'POST',
-          body: JSON.stringify({ emailOrUsername, password })
+          body: JSON.stringify({
+            identifier: username,
+            username: username,
+            email: username,
+            emailOrUsername: username,
+            password: password
+          })
         });
         return this.applyAuthResult(data);
       } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          const data = ClientAuth.loginAdmin(emailOrUsername, password);
-          return this.applyAuthResult(data);
-        }
+        // Real authentication required; no offline fake bypass
         throw err;
       }
     },
@@ -400,6 +398,31 @@
       const data = await this.request('/auth/teacher/verify-otp', {
         method: 'POST',
         body: JSON.stringify({ mobile, otp })
+      });
+      return this.applyAuthResult(data);
+    },
+
+    
+    async sendParentOtp(mobile) {
+      const cleanMobile = String(mobile || '').replace(/\D/g, '').slice(-10);
+      if (cleanMobile.length !== 10) {
+        throw new Error('Please enter a valid 10-digit registered mobile number.');
+      }
+      return await this.request('/auth/parent/send-otp', {
+        method: 'POST',
+        body: JSON.stringify({ mobile: cleanMobile })
+      });
+    },
+
+    async verifyParentOtp(mobile, otp) {
+      const cleanMobile = String(mobile || '').replace(/\D/g, '').slice(-10);
+      const cleanOtp = String(otp || '').trim();
+      if (!cleanOtp || cleanOtp.length !== 6) {
+        throw new Error('Please enter a valid 6-digit verification code.');
+      }
+      const data = await this.request('/auth/parent/verify-otp', {
+        method: 'POST',
+        body: JSON.stringify({ mobile: cleanMobile, otp: cleanOtp })
       });
       return this.applyAuthResult(data);
     },
@@ -593,43 +616,23 @@
     },
 
     async registerSchool(schoolData) {
-      if (isStaticMode) {
-        return this.simulateOfflineRegisterSchool(schoolData);
-      }
-      try {
-        const data = await this.request('/auth/register-school', {
-          method: 'POST',
-          body: JSON.stringify(schoolData)
-        });
-        if (data.school) localStorage.setItem('rex_school_profile', JSON.stringify(data.school));
-        if (data.trial) localStorage.setItem('rex_school_trial', JSON.stringify(data.trial));
-        return this.applyAuthResult(data);
-      } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          return this.simulateOfflineRegisterSchool(schoolData);
-        }
-        throw err;
-      }
+      const data = await this.request('/auth/register-school', {
+        method: 'POST',
+        body: JSON.stringify(schoolData)
+      });
+      if (data.school) localStorage.setItem('rex_school_profile', JSON.stringify(data.school));
+      if (data.trial) localStorage.setItem('rex_school_trial', JSON.stringify(data.trial));
+      return this.applyAuthResult(data);
     },
 
     async loginSchool(schoolId, password, identifier = null) {
-      if (isStaticMode) {
-        return this.simulateOfflineLoginSchool(schoolId, password, identifier);
-      }
-      try {
-        const data = await this.request('/auth/school-login', {
-          method: 'POST',
-          body: JSON.stringify({ schoolId, password, identifier })
-        });
-        if (data.school) localStorage.setItem('rex_school_profile', JSON.stringify(data.school));
-        if (data.trial) localStorage.setItem('rex_school_trial', JSON.stringify(data.trial));
-        return this.applyAuthResult(data);
-      } catch (err) {
-        if (!err.status || err.status === 404 || err.status === 405 || err.status >= 500) {
-          return this.simulateOfflineLoginSchool(schoolId, password, identifier);
-        }
-        throw err;
-      }
+      const data = await this.request('/auth/school-login', {
+        method: 'POST',
+        body: JSON.stringify({ schoolId, password, identifier })
+      });
+      if (data.school) localStorage.setItem('rex_school_profile', JSON.stringify(data.school));
+      if (data.trial) localStorage.setItem('rex_school_trial', JSON.stringify(data.trial));
+      return this.applyAuthResult(data);
     },
 
     async forgotPassword(email, schoolId = null) {
@@ -862,39 +865,73 @@
     },
 
     async getStudentFormOptions() {
-      if (isStaticMode) {
+      const getFullFallback = () => {
+        const classes = [
+          { id: 1, name: 'Grade 1', grade_level: 1 },
+          { id: 2, name: 'Grade 2', grade_level: 2 },
+          { id: 3, name: 'Grade 3', grade_level: 3 },
+          { id: 4, name: 'Grade 4', grade_level: 4 },
+          { id: 5, name: 'Grade 5', grade_level: 5 },
+          { id: 6, name: 'Grade 6', grade_level: 6 },
+          { id: 7, name: 'Grade 7', grade_level: 7 },
+          { id: 8, name: 'Grade 8', grade_level: 8 },
+          { id: 9, name: 'Grade 9', grade_level: 9 },
+          { id: 10, name: 'Grade 10', grade_level: 10 },
+          { id: 11, name: 'Grade 11', grade_level: 11 },
+          { id: 12, name: 'Grade 12', grade_level: 12 }
+        ];
+        const sections = [];
+        let sId = 1;
+        for (const c of classes) {
+          for (const s of ['A', 'B', 'C', 'D']) {
+            sections.push({
+              id: sId++,
+              class_id: c.id,
+              name: s,
+              class_name: c.name
+            });
+          }
+        }
         return {
           success: true,
-          classes: [
-            { id: 1, name: 'Grade 8' },
-            { id: 2, name: 'Grade 9' },
-            { id: 3, name: 'Grade 10' },
-            { id: 4, name: 'Grade 11' },
-            { id: 5, name: 'Grade 12' }
-          ],
-          sections: [
-            { id: 1, class_id: 1, name: 'A' },
-            { id: 2, class_id: 1, name: 'B' },
-            { id: 3, class_id: 2, name: 'A' },
-            { id: 4, class_id: 2, name: 'B' },
-            { id: 5, class_id: 3, name: 'A' },
-            { id: 6, class_id: 3, name: 'B' },
-            { id: 7, class_id: 4, name: 'A' },
-            { id: 8, class_id: 4, name: 'B' },
-            { id: 9, class_id: 5, name: 'A' },
-            { id: 10, class_id: 5, name: 'B' }
-          ],
+          classes,
+          sections,
+          academicYears: [{ id: 1, name: '2026-2027', is_current: 1 }],
           buses: [
-            { id: 1, bus_no: 'Bus #02', route_name: 'Route 02 - Ooty Central' },
-            { id: 2, bus_no: 'Bus #04', route_name: 'Route 04 - Coonoor Road' }
+            { id: 1, bus_number: 'Route 02', vehicle_no: 'TN-43-A-2015', capacity: 36 },
+            { id: 2, bus_number: 'Bus #04', vehicle_no: 'TN-43-B-3104', capacity: 36 }
           ],
           routes: [
-            { id: 1, route_name: 'Route 02', stops: ['Charring Cross Junction', 'Commercial Road'] },
-            { id: 2, route_name: 'Route 04', stops: ['Botanical Garden Road Junction', 'Lovedale'] }
+            { id: 1, name: 'Route 02 (Coonoor - Rex SSS)', start_point: 'Coonoor', end_point: 'Rex SSS' },
+            { id: 2, name: 'Route 04 (Kotagiri - Rex SSS)', start_point: 'Kotagiri', end_point: 'Rex SSS' }
+          ],
+          houses: ['Red', 'Yellow', 'Blue', 'Green'],
+          bloodGroups: ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-', 'B-', 'AB-'],
+          genders: ['male', 'female', 'other'],
+          annualIncomes: [
+            'Below ₹1,00,000',
+            '₹1,00,000 – ₹2,50,000',
+            '₹2,50,001 – ₹5,00,000',
+            '₹5,00,001 – ₹10,00,000',
+            '₹10,00,001 – ₹25,00,000',
+            'Above ₹25,00,000'
           ]
         };
+      };
+
+      if (isStaticMode) {
+        return getFullFallback();
       }
-      return await this.request('/students/form-options');
+
+      try {
+        const res = await this.request('/students/form-options');
+        if (res && res.success && Array.isArray(res.classes) && res.classes.length > 0) {
+          return res;
+        }
+      } catch (err) {
+        console.warn('Form options API fallback active:', err.message);
+      }
+      return getFullFallback();
     },
 
     // ------------------------------------------------------------------------
@@ -1079,6 +1116,126 @@
 
     async getPlatformAnalytics() {
       return await this.request('/platform/analytics');
+    },
+
+    // ------------------------------------------------------------------------
+    // WhatsApp Rich Media (Images, PDFs, Voice Notes) Endpoints
+    // ------------------------------------------------------------------------
+    async uploadWhatsAppMedia(payload) {
+      return await this.request('/sms/whatsapp/upload-media', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async sendWhatsAppMedia(payload) {
+      return await this.request('/sms/whatsapp/send-media', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async sendWhatsAppTemplate(payload) {
+      return await this.request('/sms/whatsapp/send-template', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    // ------------------------------------------------------------------------
+    // School Live Events & YouTube Live Streaming Endpoints
+    // ------------------------------------------------------------------------
+    async getLiveEvents(params = '') {
+      return await this.request(`/live-events${params ? '?' + params : ''}`);
+    },
+
+    async getLiveEventById(id, refreshStream = false) {
+      return await this.request(`/live-events/${id}${refreshStream ? '?refreshStream=1' : ''}`);
+    },
+
+    async createLiveEvent(payload) {
+      return await this.request('/live-events', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async updateLiveEvent(id, payload) {
+      return await this.request(`/live-events/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload)
+      });
+    },
+
+    async updateLiveEventStatus(id, status, replayEnabled = undefined) {
+      return await this.request(`/live-events/${id}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status, replayEnabled })
+      });
+    },
+
+    async deleteLiveEvent(id) {
+      return await this.request(`/live-events/${id}`, {
+        method: 'DELETE'
+      });
+    },
+
+    async recordLiveEventView(id) {
+      return await this.request(`/live-events/${id}/view`, {
+        method: 'POST'
+      });
+    },
+
+    async getYouTubeStatus() {
+      return await this.request('/live-events/youtube/status');
+    },
+
+    async getYouTubeOAuthUrl() {
+      return await this.request('/live-events/youtube/oauth/url');
+    },
+
+    async disconnectYouTube() {
+      return await this.request('/live-events/youtube/disconnect', {
+        method: 'POST'
+      });
+    },
+
+    async validateYouTubeUrl(youtubeUrl) {
+      return await this.request('/live-events/youtube/validate-url', {
+        method: 'POST',
+        body: JSON.stringify({ youtubeUrl })
+      });
+    },
+
+    async getPlatformLiveEventsOverview() {
+      return await this.request('/live-events/platform/overview');
+    },
+
+    async createDirectStreamSession(eventId) {
+      return await this.request(`/live-events/${eventId}/stream/session`, { method: 'POST' });
+    },
+
+    async joinDirectStream(eventId) {
+      return await this.request(`/live-events/${eventId}/stream/join`, { method: 'POST' });
+    },
+
+    async leaveDirectStream(eventId) {
+      return await this.request(`/live-events/${eventId}/stream/leave`, { method: 'POST', silent: true });
+    },
+
+    async endDirectStream(eventId) {
+      return await this.request(`/live-events/${eventId}/stream/end`, { method: 'POST' });
+    },
+
+    async getDirectStreamStatus(eventId) {
+      return await this.request(`/live-events/${eventId}/stream/status`);
+    },
+
+    async submitContactInquiry(payload) {
+      return await this.request('/platform/contact', {
+        method: 'POST',
+        body: JSON.stringify(payload)
+      });
     },
 
     // ------------------------------------------------------------------------

@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform - Student Information System (SIS) Module
+ * Grexio School Management - Student Information System (SIS) Module
  * Features Live SQLite Bidirectional Synchronization with Mobile,
  * Complete Multi-Section EMIS 2026-27 Registration Form, and 360° Student Profiles.
  */
@@ -10,13 +10,20 @@ const StudentsModule = {
   studentsList: [],
   formOptions: null,
   isLoading: false,
-  tabsOrder: ['tab-basic', 'tab-parent', 'tab-social', 'tab-address', 'tab-admission', 'tab-bank', 'tab-transport'],
+  tabsOrder: ['tab-basic', 'stu-tab-parent', 'tab-social', 'tab-address', 'tab-admission', 'tab-bank', 'tab-transport'],
   currentTabIndex: 0,
 
   async init() {
     this.attachEvents();
-    if (window.RexApi && window.RexApi.isAuthenticated()) {
+    // 1. Immediately populate with bulletproof fallback so dropdown is never empty from millisecond 0
+    this.populateDropdowns(this.getFallbackFormOptions());
+
+    // 2. Then attempt live server load
+    try {
       await this.loadFormOptions();
+    } catch (_) {}
+
+    if (window.RexApi && window.RexApi.isAuthenticated()) {
       await this.loadStudents();
     } else {
       if (window.ERPStorage && typeof ERPStorage.getStudents === 'function') {
@@ -73,32 +80,85 @@ const StudentsModule = {
     }
   },
 
+  getFallbackFormOptions() {
+    const classes = [
+      { id: 1, name: 'Grade 1', grade_level: 1 },
+      { id: 2, name: 'Grade 2', grade_level: 2 },
+      { id: 3, name: 'Grade 3', grade_level: 3 },
+      { id: 4, name: 'Grade 4', grade_level: 4 },
+      { id: 5, name: 'Grade 5', grade_level: 5 },
+      { id: 6, name: 'Grade 6', grade_level: 6 },
+      { id: 7, name: 'Grade 7', grade_level: 7 },
+      { id: 8, name: 'Grade 8', grade_level: 8 },
+      { id: 9, name: 'Grade 9', grade_level: 9 },
+      { id: 10, name: 'Grade 10', grade_level: 10 },
+      { id: 11, name: 'Grade 11', grade_level: 11 },
+      { id: 12, name: 'Grade 12', grade_level: 12 }
+    ];
+    const sections = [];
+    let sId = 1;
+    for (const c of classes) {
+      for (const s of ['A', 'B', 'C', 'D']) {
+        sections.push({
+          id: sId++,
+          class_id: c.id,
+          name: s,
+          class_name: c.name
+        });
+      }
+    }
+    return {
+      success: true,
+      classes,
+      sections,
+      academicYears: [{ id: 1, name: '2026-2027', is_current: 1 }],
+      buses: [
+        { id: 1, bus_number: 'Route 02', vehicle_no: 'TN-43-A-2015', capacity: 36 },
+        { id: 2, bus_number: 'Bus #04', vehicle_no: 'TN-43-B-3104', capacity: 36 }
+      ],
+      routes: [
+        { id: 1, name: 'Route 02 (Coonoor - Rex SSS)', start_point: 'Coonoor', end_point: 'Rex SSS' },
+        { id: 2, name: 'Route 04 (Kotagiri - Rex SSS)', start_point: 'Kotagiri', end_point: 'Rex SSS' }
+      ]
+    };
+  },
+
   async loadFormOptions() {
     try {
       if (window.RexApi && typeof RexApi.getStudentFormOptions === 'function') {
         const res = await RexApi.getStudentFormOptions();
-        if (res && res.success) {
+        if (res && res.success && Array.isArray(res.classes) && res.classes.length > 0) {
           this.formOptions = res;
           this.populateDropdowns(res);
+          return;
         }
       }
     } catch (e) {
-      console.warn("Could not load dynamic form options from API:", e.message);
+      console.warn("Could not load dynamic form options from API, using default Grades 1-12 & Sections A-D:", e.message);
     }
+
+    // Default robust fallback so dropdown is never empty
+    const fallback = this.getFallbackFormOptions();
+    this.formOptions = fallback;
+    this.populateDropdowns(fallback);
   },
 
   populateDropdowns(opts) {
-    if (!opts) return;
+    if (!opts || !Array.isArray(opts.classes) || opts.classes.length === 0) {
+      opts = this.getFallbackFormOptions();
+    }
+    this.formOptions = opts;
 
     // 1. Class dropdowns
     const classSelect = document.getElementById('new-stu-class');
     const classAdmittedSelect = document.getElementById('new-stu-class-admitted');
     const gradeFilter = document.getElementById('student-grade-filter');
 
-    if (classSelect && opts.classes) {
+    if (classSelect) {
       const cur = classSelect.value;
-      classSelect.innerHTML = '<option value="">-- Select Class --</option>' +
-        opts.classes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+      const validClasses = (opts && Array.isArray(opts.classes) && opts.classes.length > 0) ? opts.classes : this.getFallbackFormOptions().classes;
+      const classOptions = validClasses.map(c => `<option value="${c.id}">${c.name || ('Grade ' + (c.grade_level || c.id))}</option>`).join('');
+      classSelect.innerHTML = '<option value="">-- Select Class --</option>' + classOptions;
       if (cur) classSelect.value = cur;
 
       // When class changes, populate sections
@@ -108,8 +168,10 @@ const StudentsModule = {
     }
 
     if (classAdmittedSelect && opts.classes) {
+      const curAdm = classAdmittedSelect.value;
       classAdmittedSelect.innerHTML = '<option value="">-- Same as Current Class --</option>' +
         opts.classes.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      if (curAdm) classAdmittedSelect.value = curAdm;
     }
 
     if (gradeFilter && opts.classes && gradeFilter.children.length <= 1) {
@@ -120,6 +182,9 @@ const StudentsModule = {
         gradeFilter.appendChild(opt);
       });
     }
+
+    // Always ensure section dropdown is populated (never empty)
+    this.updateSectionDropdown(classSelect ? classSelect.value : null);
 
     // 2. Academic Years
     const yearSelect = document.getElementById('new-stu-academic-year');
@@ -148,17 +213,29 @@ const StudentsModule = {
     const secSelect = document.getElementById('new-stu-section');
     if (!secSelect) return;
 
-    if (!classId || !this.formOptions || !this.formOptions.sections) {
-      secSelect.innerHTML = '<option value="">-- Select Section --</option>';
-      return;
+    const cur = secSelect.value;
+
+    let filtered = [];
+    if (classId && this.formOptions && Array.isArray(this.formOptions.sections)) {
+      filtered = this.formOptions.sections.filter(s => String(s.class_id) === String(classId));
     }
 
-    const filtered = this.formOptions.sections.filter(s => String(s.class_id) === String(classId));
-    secSelect.innerHTML = '<option value="">-- Select Section --</option>' +
-      filtered.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
-
-    if (filtered.length === 1) {
-      secSelect.value = filtered[0].id;
+    if (filtered.length > 0) {
+      secSelect.innerHTML = '<option value="">-- Select Section --</option>' +
+        filtered.map(s => {
+          const displayName = s.name.startsWith('Section') ? s.name : `Section ${s.name}`;
+          return `<option value="${s.id}">${displayName}</option>`;
+        }).join('');
+      if (cur && filtered.some(s => String(s.id) === String(cur))) {
+        secSelect.value = cur;
+      }
+    } else {
+      // Guaranteed Sections A to D fallback so it is NEVER empty
+      secSelect.innerHTML = '<option value="">-- Select Section --</option>' +
+        ['A', 'B', 'C', 'D'].map(sec => `<option value="${sec}">Section ${sec}</option>`).join('');
+      if (cur && ['A', 'B', 'C', 'D'].includes(cur)) {
+        secSelect.value = cur;
+      }
     }
   },
 
@@ -240,6 +317,26 @@ const StudentsModule = {
     } finally {
       this.isLoading = false;
       this.render();
+
+      // Update sidebar counter
+      const sbCount = document.getElementById('sidebar-student-count');
+      if (sbCount) sbCount.textContent = this.studentsList.length;
+
+      if (window.AttendanceModule) {
+        try {
+          AttendanceModule.populateClassDropdown();
+          AttendanceModule.render();
+        } catch (_) {}
+      }
+      if (window.FeesModule && typeof FeesModule.render === 'function') {
+        try { FeesModule.render(); } catch (_) {}
+      }
+      if (window.ExamsModule && typeof ExamsModule.render === 'function') {
+        try { ExamsModule.render(); } catch (_) {}
+      }
+      if (window.TimetableModule && typeof TimetableModule.detectDefaultClass === 'function') {
+        try { TimetableModule.detectDefaultClass(); TimetableModule.render(); } catch (_) {}
+      }
     }
   },
 
@@ -316,9 +413,9 @@ const StudentsModule = {
       pickupStopName: s.pickup_stop_name || '',
       busRoute: s.bus_route || (s.bus_number ? `${s.bus_number} (${s.pickup_stop_name || 'En Route'})` : 'Self Transport'),
       status: s.status || 'Active',
-      feeStatus: s.fee_status || s.feeStatus || 'Paid',
-      feesTotal: s.fees_total || s.feesTotal || 54000,
-      feesPaid: s.fees_paid || s.feesPaid || 54000,
+      feeStatus: s.fee_status || s.feeStatus || (s.fees_paid > 0 ? (s.fees_paid >= (s.fees_total || 54000) ? 'Paid' : 'Partial') : 'Unpaid'),
+      feesTotal: s.fees_total != null ? Number(s.fees_total) : (s.feesTotal != null ? Number(s.feesTotal) : 54000),
+      feesPaid: s.fees_paid != null ? Number(s.fees_paid) : (s.feesPaid != null ? Number(s.feesPaid) : 0),
       attendanceRate: s.attendance_rate != null ? s.attendance_rate : (s.attendanceRate != null ? s.attendanceRate : 96),
       emergencyContact: s.emergency_contact || mobile,
       medicalNotes: s.medical_notes || s.medicalNotes || 'None',
@@ -393,36 +490,40 @@ const StudentsModule = {
               </tr>
             </thead>
             <tbody>
-              ${students.map(s => `
+              ${students.map(s => {
+                const stuName = s.name || 'Student';
+                const feeStat = (s.feeStatus || 'Unpaid').toLowerCase();
+                const attRate = s.attendanceRate != null ? Number(s.attendanceRate) : 0;
+                return `
                 <tr style="cursor: pointer;" onclick="StudentsModule.openStudentDrawer('${s.id}')">
                   <td>
                     <span class="badge badge-neutral" style="font-family: var(--font-mono); font-size: 0.76rem; font-weight: 700;">
-                      ${s.admissionNo}
+                      ${s.admissionNo || ('REX-' + s.id)}
                     </span>
                   </td>
                   <td>
                     <div style="display: flex; align-items: center; gap: 0.75rem;">
                       <div class="student-avatar" style="background: ${s.avatarColor || '#1e3a8a'}; width: 34px; height: 34px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.85rem;">
-                        ${s.name.charAt(0)}
+                        ${stuName.charAt(0) || 'S'}
                       </div>
                       <div>
-                        <div style="font-weight: 700; color: var(--text-primary);">${s.name}</div>
+                        <div style="font-weight: 700; color: var(--text-primary);">${stuName}</div>
                         <div style="font-size: 0.75rem; color: var(--text-muted);">
-                          Blood: ${s.bloodGroup} • ${s.gender}
+                          Blood: ${s.bloodGroup || 'O+'} • ${s.gender || 'Male'}
                         </div>
                       </div>
                     </div>
                   </td>
-                  <td><span style="font-family: var(--font-mono); font-weight: 600;">${s.rollNo}</span></td>
+                  <td><span style="font-family: var(--font-mono); font-weight: 600;">${s.rollNo || '-'}</span></td>
                   <td>
                     <span class="badge badge-info" style="font-size: 0.78rem;">
-                      ${s.className} - ${s.section}
+                      ${s.className || 'Class'} - ${s.section || 'A'}
                     </span>
                   </td>
                   <td>
-                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">${s.parentName}</div>
+                    <div style="font-size: 0.85rem; font-weight: 600; color: var(--text-primary);">${s.parentName || 'Parent'}</div>
                     <div style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
-                      📞 ${s.parentPhone}
+                      📞 ${s.parentPhone || '-'}
                     </div>
                   </td>
                   <td>
@@ -437,14 +538,14 @@ const StudentsModule = {
                   <td>
                     <div style="display: flex; align-items: center; gap: 0.4rem;">
                       <div style="flex: 1; min-width: 45px; background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden;">
-                        <div style="width: ${s.attendanceRate}%; height: 100%; background: ${s.attendanceRate >= 90 ? 'var(--success)' : (s.attendanceRate >= 75 ? 'var(--warning)' : 'var(--danger)')};"></div>
+                        <div style="width: ${attRate}%; height: 100%; background: ${attRate >= 90 ? 'var(--success)' : (attRate >= 75 ? 'var(--warning)' : 'var(--danger)')};"></div>
                       </div>
-                      <span style="font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);">${s.attendanceRate}%</span>
+                      <span style="font-size: 0.75rem; font-weight: 700; font-family: var(--font-mono);">${attRate}%</span>
                     </div>
                   </td>
                   <td>
-                    <span class="badge ${s.feeStatus.toLowerCase() === 'paid' ? 'badge-present' : (s.feeStatus.toLowerCase() === 'partial' ? 'badge-warning' : 'badge-absent')}">
-                      ${s.feeStatus}
+                    <span class="badge ${feeStat === 'paid' ? 'badge-present' : (feeStat === 'partial' ? 'badge-warning' : 'badge-absent')}">
+                      ${s.feeStatus || 'Unpaid'}
                     </span>
                   </td>
                   <td style="text-align: right;" onclick="event.stopPropagation();">
@@ -458,7 +559,7 @@ const StudentsModule = {
                     </div>
                   </td>
                 </tr>
-              `).join('')}
+              `}).join('')}
             </tbody>
           </table>
         </div>
@@ -469,37 +570,40 @@ const StudentsModule = {
   renderGridView(container, students) {
     container.innerHTML = `
       <div class="students-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem;">
-        ${students.map(s => `
+        ${students.map(s => {
+          const stuName = s.name || 'Student';
+          const feeStat = (s.feeStatus || 'Unpaid').toLowerCase();
+          return `
           <div class="card student-card" style="padding: 1.25rem; display: flex; flex-direction: column; cursor: pointer;" onclick="StudentsModule.openStudentDrawer('${s.id}')">
             <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
               <div style="display: flex; align-items: center; gap: 0.75rem;">
                 <div class="student-avatar" style="background: ${s.avatarColor || '#1e3a8a'}; width: 44px; height: 44px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 1.1rem;">
-                  ${s.name.charAt(0)}
+                  ${stuName.charAt(0) || 'S'}
                 </div>
                 <div>
-                  <h4 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary);">${s.name}</h4>
+                  <h4 style="margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary);">${stuName}</h4>
                   <div style="font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono);">
-                    ${s.admissionNo} • Roll: ${s.rollNo}
+                    ${s.admissionNo || ('REX-' + s.id)} • Roll: ${s.rollNo || '-'}
                   </div>
                 </div>
               </div>
-              <span class="badge ${s.feeStatus.toLowerCase() === 'paid' ? 'badge-present' : 'badge-warning'}">
-                ${s.feeStatus}
+              <span class="badge ${feeStat === 'paid' ? 'badge-present' : 'badge-warning'}">
+                ${s.feeStatus || 'Unpaid'}
               </span>
             </div>
 
             <div style="background: var(--bg-subtle); border-radius: 6px; padding: 0.75rem; font-size: 0.8rem; margin-bottom: 1rem;">
               <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
                 <span style="color: var(--text-muted);">Class:</span>
-                <span style="font-weight: 700; color: var(--text-primary);">${s.className} - ${s.section}</span>
+                <span style="font-weight: 700; color: var(--text-primary);">${s.className || 'Class'} - ${s.section || 'A'}</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
                 <span style="color: var(--text-muted);">Parent:</span>
-                <span style="font-weight: 600; color: var(--text-primary);">${s.parentName}</span>
+                <span style="font-weight: 600; color: var(--text-primary);">${s.parentName || 'Parent'}</span>
               </div>
               <div style="display: flex; justify-content: space-between; margin-bottom: 0.35rem;">
                 <span style="color: var(--text-muted);">Phone:</span>
-                <span style="font-family: var(--font-mono); font-weight: 600;">${s.parentPhone}</span>
+                <span style="font-family: var(--font-mono); font-weight: 600;">${s.parentPhone || '-'}</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--text-muted);">Transport:</span>
@@ -518,7 +622,7 @@ const StudentsModule = {
               </button>
             </div>
           </div>
-        `).join('')}
+        `}).join('')}
       </div>
     `;
   },
@@ -536,6 +640,14 @@ const StudentsModule = {
           return;
         }
       } catch (_) {}
+    }
+
+    // Ensure options are populated with bulletproof fallback before modal appears
+    if (!this.formOptions || !this.formOptions.classes || this.formOptions.classes.length === 0) {
+      this.populateDropdowns(this.getFallbackFormOptions());
+      await this.loadFormOptions();
+    } else {
+      this.populateDropdowns(this.formOptions);
     }
 
     const modal = document.getElementById('enroll-student-modal');
@@ -576,12 +688,16 @@ const StudentsModule = {
     }
 
     this.switchRegTab('tab-basic');
+    modal.style.display = 'flex';
     modal.classList.add('open');
   },
 
   closeEnrollModal() {
     const modal = document.getElementById('enroll-student-modal');
-    if (modal) modal.classList.remove('open');
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.remove('open');
+    }
   },
 
   resetEnrollForm() {
@@ -590,6 +706,9 @@ const StudentsModule = {
     document.getElementById('edit-student-id').value = '';
     const transportFields = document.getElementById('transport-assignment-fields');
     if (transportFields) transportFields.style.display = 'none';
+
+    // Immediately guarantee dropdowns remain fully populated with Grade 1-12 & Section A-D
+    this.populateDropdowns(this.formOptions || this.getFallbackFormOptions());
   },
 
   populateFormForEdit(s) {
@@ -685,14 +804,17 @@ const StudentsModule = {
   },
 
   switchRegTab(tabId) {
+    if (tabId === 'tab-parent') tabId = 'stu-tab-parent';
     const idx = this.tabsOrder.indexOf(tabId);
     if (idx === -1) return;
     this.currentTabIndex = idx;
 
     // Toggle tab buttons
     document.querySelectorAll('.reg-tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
-      if (btn.getAttribute('data-tab') === tabId) {
+      const bTab = btn.getAttribute('data-tab');
+      const matches = (bTab === tabId) || (bTab === 'tab-parent' && tabId === 'stu-tab-parent');
+      btn.classList.toggle('active', matches);
+      if (matches) {
         btn.classList.add('btn-primary');
         btn.classList.remove('btn-secondary');
       } else {
@@ -829,7 +951,10 @@ const StudentsModule = {
     const permanentAddress = document.getElementById('new-stu-perm-address')?.value.trim();
     const communicationAddress = document.getElementById('new-stu-comm-address')?.value.trim();
 
-    const admissionNo = document.getElementById('new-stu-admission-no')?.value.trim();
+    let admissionNo = document.getElementById('new-stu-admission-no')?.value.trim();
+    if (!admissionNo) {
+      admissionNo = 'REX-2026-' + (1001 + (this.studentsList ? this.studentsList.length : 0));
+    }
     const admissionDate = document.getElementById('new-stu-admission-date')?.value;
     const classAdmitted = document.getElementById('new-stu-class-admitted')?.value;
     const academicYearId = document.getElementById('new-stu-academic-year')?.value;
@@ -865,7 +990,7 @@ const StudentsModule = {
       return;
     }
     if (!parentMobile || parentMobile.length !== 10) {
-      this.switchRegTab('tab-parent');
+      this.switchRegTab('stu-tab-parent');
       this.showEnrollError("Please provide a valid 10-digit Parent Mobile Number.");
       return;
     }
@@ -934,8 +1059,8 @@ const StudentsModule = {
       permanentAddress,
       communicationAddress: communicationAddress || permanentAddress,
       address: permanentAddress,
-      classId: parseInt(classId, 10),
-      sectionId: parseInt(sectionId, 10),
+      classId: isNaN(parseInt(classId, 10)) ? classId : parseInt(classId, 10),
+      sectionId: isNaN(parseInt(sectionId, 10)) ? sectionId : parseInt(sectionId, 10),
       academicYearId: academicYearId ? parseInt(academicYearId, 10) : 1,
       admissionDate,
       classAdmitted: classAdmitted || undefined,
@@ -968,6 +1093,16 @@ const StudentsModule = {
         this.closeEnrollModal();
         await this.loadStudents();
 
+        if (window.AttendanceModule && typeof AttendanceModule.render === 'function') {
+          AttendanceModule.populateClassDropdown();
+          AttendanceModule.render();
+        }
+        if (window.FeesModule && typeof FeesModule.render === 'function') {
+          FeesModule.render();
+        }
+        if (window.ExamsModule && typeof ExamsModule.render === 'function') {
+          ExamsModule.render();
+        }
         if (window.DashboardModule && typeof DashboardModule.render === 'function') {
           DashboardModule.render();
         }
@@ -1024,7 +1159,7 @@ const StudentsModule = {
       <div class="drawer-body" style="padding: 1.25rem; overflow-y: auto;">
         <!-- Hero Card -->
         <div class="profile-hero" style="display: flex; align-items: center; gap: 1rem; background: var(--bg-surface); padding: 1rem; border-radius: 8px; border: 1px solid var(--border-medium); margin-bottom: 1.25rem;">
-          <div class="profile-hero-avatar" style="background: ${s.avatarColor || '#1e3a8a'}; width: 56px; height: 56px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800;">
+          <div class="profile-hero-avatar" style="background: ${s.avatarColor || '#1e3a8a'},; width: 56px; height: 56px; border-radius: 50%; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 1.4rem; font-weight: 800;">
             ${s.name.charAt(0)}
           </div>
           <div class="profile-hero-info">
@@ -1142,5 +1277,262 @@ const StudentsModule = {
   closeStudentDrawer() {
     const drawerOverlay = document.getElementById('student-drawer-overlay');
     if (drawerOverlay) drawerOverlay.classList.remove('open');
-  }
+  },
+
+  // --------------------------------------------------------------------------
+  // BULK STUDENT IMPORT (CSV & EXCEL .XLSX)
+  // --------------------------------------------------------------------------
+  openImportModal() {
+    let modal = document.getElementById('student-import-modal');
+    if (!modal) {
+      this.injectImportModalDOM();
+      modal = document.getElementById('student-import-modal');
+    }
+    if (modal) {
+      this.resetImportModal();
+      modal.classList.add('open');
+    }
+  },
+
+  closeImportModal() {
+    const modal = document.getElementById('student-import-modal');
+    if (modal) modal.classList.remove('open');
+  },
+
+  resetImportModal() {
+    this.pendingImportData = null;
+    const fileInput = document.getElementById('stu-import-file-input');
+    if (fileInput) fileInput.value = '';
+    const previewEl = document.getElementById('stu-import-preview-section');
+    if (previewEl) previewEl.style.display = 'none';
+    const uploadArea = document.getElementById('stu-import-dropzone');
+    if (uploadArea) uploadArea.style.display = 'block';
+    const errorEl = document.getElementById('stu-import-error-banner');
+    if (errorEl) errorEl.style.display = 'none';
+    const confirmBtn = document.getElementById('stu-import-btn-confirm');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = 'Confirm & Import Valid Records';
+    }
+  },
+
+  injectImportModalDOM() {
+    const modal = document.createElement('div');
+    modal.id = 'student-import-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal-dialog modal-xl" style="max-width: 900px; max-height: 90vh; display: flex; flex-direction: column; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 40px rgba(0,0,0,0.2);">
+        <div class="modal-header" style="background: linear-gradient(135deg, #1e3a8a, #0284c7); color: #fff; padding: 1.1rem 1.5rem; display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; align-items: center; gap: 0.75rem;">
+            <div style="font-size: 1.5rem;">📥</div>
+            <div>
+              <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800;">Bulk Student Enrollment</h3>
+              <p style="margin: 0.15rem 0 0 0; font-size: 0.75rem; opacity: 0.9;">Upload CSV or Excel (.xlsx) spreadsheets with automatic parent account creation</p>
+            </div>
+          </div>
+          <button type="button" onclick="StudentsModule.closeImportModal()" style="background: none; border: none; font-size: 1.5rem; color: #fff; cursor: pointer;">&times;</button>
+        </div>
+
+        <div class="modal-body" style="padding: 1.5rem; overflow-y: auto; flex: 1;">
+          <div id="stu-import-error-banner" style="display: none; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.85rem; margin-bottom: 1rem;"></div>
+
+          <!-- Template Downloads Bar -->
+          <div style="display: flex; justify-content: space-between; align-items: center; background: #f8fafc; border: 1px solid #e2e8f0; padding: 0.75rem 1rem; border-radius: 10px; margin-bottom: 1.25rem;">
+            <div>
+              <strong style="font-size: 0.85rem; color: #1e293b;">Need the standard format?</strong>
+              <div style="font-size: 0.75rem; color: #64748b;">Download our pre-structured template containing standard columns and guidance.</div>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+              <a href="/api/students/import/template?format=csv" download="students_template.csv" class="btn btn-sm btn-outline" style="border: 1px solid #cbd5e1; font-weight: 600; text-decoration: none; padding: 0.4rem 0.75rem;">
+                📄 CSV Template
+              </a>
+              <a href="/api/students/import/template?format=xlsx" download="students_template.xlsx" class="btn btn-sm btn-outline" style="border: 1px solid #cbd5e1; font-weight: 600; text-decoration: none; padding: 0.4rem 0.75rem;">
+                📊 Excel (.xlsx) Template
+              </a>
+            </div>
+          </div>
+
+          <!-- Dropzone / File Picker -->
+          <div id="stu-import-dropzone" style="border: 2px dashed #94a3b8; border-radius: 12px; padding: 2rem; text-align: center; background: #fafafa; cursor: pointer;" onclick="document.getElementById('stu-import-file-input').click()">
+            <input type="file" id="stu-import-file-input" accept=".csv, .xlsx, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv" style="display: none;" onchange="StudentsModule.handleFileSelect(event)">
+            <div style="font-size: 2.2rem; color: #64748b; margin-bottom: 0.5rem;">📁</div>
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">Click to select or drag and drop your spreadsheet</div>
+            <div style="font-size: 0.78rem; color: #64748b; margin-top: 0.25rem;">Supports CSV, XLSX up to 5 MB • Formula injection protected</div>
+          </div>
+
+          <!-- Preview & Validation Results -->
+          <div id="stu-import-preview-section" style="display: none; margin-top: 1.25rem;">
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.75rem; margin-bottom: 1rem;">
+              <div style="background: #f1f5f9; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #64748b; font-weight: 700;">TOTAL ROWS</div>
+                <div id="stu-preview-total" style="font-size: 1.3rem; font-weight: 800; color: #0f172a;">0</div>
+              </div>
+              <div style="background: #ecfdf5; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #047857; font-weight: 700;">VALID ROWS</div>
+                <div id="stu-preview-valid" style="font-size: 1.3rem; font-weight: 800; color: #059669;">0</div>
+              </div>
+              <div style="background: #fef2f2; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #b91c1c; font-weight: 700;">INVALID ROWS</div>
+                <div id="stu-preview-invalid" style="font-size: 1.3rem; font-weight: 800; color: #dc2626;">0</div>
+              </div>
+              <div style="background: #fffbeb; padding: 0.75rem; border-radius: 8px; text-align: center;">
+                <div style="font-size: 0.72rem; color: #b45309; font-weight: 700;">DUPLICATES</div>
+                <div id="stu-preview-dupes" style="font-size: 1.3rem; font-weight: 800; color: #d97706;">0</div>
+              </div>
+            </div>
+
+            <!-- Preview Records Table -->
+            <div style="max-height: 240px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+              <table style="width: 100%; border-collapse: collapse; font-size: 0.78rem;">
+                <thead style="background: #f8fafc; border-bottom: 1px solid #e2e8f0; position: sticky; top: 0;">
+                  <tr>
+                    <th style="padding: 6px 10px; text-align: left;">Row</th>
+                    <th style="padding: 6px 10px; text-align: left;">Adm No</th>
+                    <th style="padding: 6px 10px; text-align: left;">Name</th>
+                    <th style="padding: 6px 10px; text-align: left;">Class</th>
+                    <th style="padding: 6px 10px; text-align: left;">Parent Mobile</th>
+                    <th style="padding: 6px 10px; text-align: left;">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="stu-preview-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="padding: 1rem 1.5rem; background: #f8fafc; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+          <button type="button" class="btn btn-secondary" onclick="StudentsModule.closeImportModal()">Cancel</button>
+          <button type="button" class="btn btn-primary" id="stu-import-btn-confirm" disabled onclick="StudentsModule.handleConfirmImport()">
+            Confirm & Import Valid Records
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+  },
+
+  async handleFileSelect(e) {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+
+    const errorEl = document.getElementById('stu-import-error-banner');
+    if (errorEl) errorEl.style.display = 'none';
+
+    if (file.size > 5 * 1024 * 1024) {
+      if (errorEl) {
+        errorEl.textContent = 'File size exceeds 5MB limit.';
+        errorEl.style.display = 'block';
+      }
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = async (evt) => {
+      try {
+        const base64Data = evt.target.result;
+        const token = window.RexApi ? window.RexApi.getToken() : null;
+
+        const res = await fetch('/api/students/import/preview', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+          },
+          body: JSON.stringify({ fileData: base64Data, fileName: file.name })
+        });
+
+        const previewData = await res.json();
+        if (!previewData.success) {
+          if (errorEl) {
+            errorEl.textContent = previewData.error || 'Failed to inspect file.';
+            errorEl.style.display = 'block';
+          }
+          return;
+        }
+
+        this.pendingImportData = previewData;
+
+        // Render summary metrics
+        document.getElementById('stu-preview-total').textContent = previewData.summary.totalRows;
+        document.getElementById('stu-preview-valid').textContent = previewData.summary.validRows;
+        document.getElementById('stu-preview-invalid').textContent = previewData.summary.invalidRows;
+        document.getElementById('stu-preview-dupes').textContent = previewData.summary.inDbDuplicates;
+
+        // Render preview table rows
+        const tbody = document.getElementById('stu-preview-tbody');
+        tbody.innerHTML = previewData.preview.map(row => `
+          <tr style="border-bottom: 1px solid #f1f5f9; background: ${row.isValid ? '#fff' : '#fff5f5'};">
+            <td style="padding: 6px 10px;">#${row.rowNumber}</td>
+            <td style="padding: 6px 10px; font-weight: 600;">${row.admissionNo || '--'}</td>
+            <td style="padding: 6px 10px;">${row.firstName} ${row.lastName}</td>
+            <td style="padding: 6px 10px;">${row.className}-${row.sectionName}</td>
+            <td style="padding: 6px 10px;">${row.parentMobile || '--'}</td>
+            <td style="padding: 6px 10px;">
+              ${row.isValid
+                ? '<span style="color:#059669; font-weight:700;">✓ Valid</span>'
+                : `<span style="color:#dc2626; font-weight:600;" title="${row.errors.join(', ')}">⚠ ${row.errors[0] || 'Invalid'}</span>`}
+            </td>
+          </tr>
+        `).join('');
+
+        document.getElementById('stu-import-preview-section').style.display = 'block';
+        const confirmBtn = document.getElementById('stu-import-btn-confirm');
+        if (confirmBtn) {
+          confirmBtn.disabled = previewData.summary.validRows === 0;
+          confirmBtn.innerHTML = `Confirm & Import ${previewData.summary.validRows} Records`;
+        }
+      } catch (err) {
+        if (errorEl) {
+          errorEl.textContent = 'Error parsing spreadsheet: ' + err.message;
+          errorEl.style.display = 'block';
+        }
+      }
+    };
+    reader.readAsDataURL(file);
+  },
+
+  async handleConfirmImport() {
+    if (!this.pendingImportData || !this.pendingImportData.validRecords) return;
+    const confirmBtn = document.getElementById('stu-import-btn-confirm');
+    if (confirmBtn) {
+      confirmBtn.disabled = true;
+      confirmBtn.innerHTML = 'Importing...';
+    }
+
+    try {
+      const token = window.RexApi ? window.RexApi.getToken() : null;
+      const res = await fetch('/api/students/import/confirm', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ records: this.pendingImportData.validRecords })
+      });
+
+      const result = await res.json();
+      if (result.success) {
+        if (window.App && App.showToast) {
+          App.showToast(`Successfully imported ${result.importedCount} students! (${result.parentAccountsCreated} parent accounts linked)`, 'success');
+        }
+        this.closeImportModal();
+        await this.loadStudents();
+      } else {
+        const errorEl = document.getElementById('stu-import-error-banner');
+        if (errorEl) {
+          errorEl.textContent = result.error || 'Import failed.';
+          errorEl.style.display = 'block';
+        }
+      }
+    } catch (err) {
+      const errorEl = document.getElementById('stu-import-error-banner');
+      if (errorEl) {
+        errorEl.textContent = 'Import error: ' + err.message;
+        errorEl.style.display = 'block';
+      }
+    } finally {
+      if (confirmBtn) confirmBtn.disabled = false;
+    }
+  },
+
 };

@@ -1,5 +1,5 @@
-// Grexotix School Management Platform - PWA Service Worker v2.6.2
-const CACHE_NAME = 'grexotix-school-v2.6.2';
+// Grexio School Management - PWA Service Worker v3.6.0
+const CACHE_NAME = 'grexotix-school-v3.6.0';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -8,27 +8,28 @@ const ASSETS_TO_CACHE = [
   './assets/grexotix_logo.png',
   './assets/grexotix_emblem.png',
   './assets/app_icon_512.png',
-  './css/design-system.css',
-  './css/layout.css',
-  './css/components.css',
-  './css/modules.css',
-  './css/home-webapp.css',
-  './css/mobile-app.css',
-  './css/print.css',
-  './js/data.js',
-  './js/api.js',
-  './js/auth-ui.js',
-  './js/platform.js',
-  './js/transport.js',
-  './js/home.js',
-  './js/dashboard.js',
-  './js/students.js',
-  './js/attendance.js',
-  './js/fees.js',
-  './js/exams.js',
-  './js/timetable.js',
-  './js/communication.js',
-  './js/app.js'
+  './css/design-system.css?v=3.6.0',
+  './css/layout.css?v=3.6.0',
+  './css/components.css?v=3.6.0',
+  './css/modules.css?v=3.6.0',
+  './css/home-webapp.css?v=3.6.0',
+  './css/mobile-app.css?v=3.6.0',
+  './css/print.css?v=3.6.0',
+  './js/data.js?v=3.6.0',
+  './js/api.js?v=3.6.0',
+  './js/auth-ui.js?v=3.6.0',
+  './js/platform.js?v=3.6.0',
+  './js/transport.js?v=3.6.0',
+  './js/home.js?v=3.6.0',
+  './js/dashboard.js?v=3.6.0',
+  './js/students.js?v=3.6.0',
+  './js/teachers.js?v=3.6.0',
+  './js/attendance.js?v=3.6.0',
+  './js/fees.js?v=3.6.0',
+  './js/exams.js?v=3.6.0',
+  './js/timetable.js?v=3.6.0',
+  './js/communication.js?v=3.6.0',
+  './js/app.js?v=3.6.0'
 ];
 
 self.addEventListener('install', event => {
@@ -54,9 +55,15 @@ self.addEventListener('activate', event => {
   self.clients.claim();
 });
 
-// Network-first strategy for live updates, fallback to cache when offline
+// Network-first strategy for live updates, completely bypassing API & Downloads
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  const url = event.request.url;
+
+  // Never cache or intercept API endpoints or binary downloads
+  if (url.includes('/api/') || url.includes('/download/') || url.endsWith('.apk')) {
+    return;
+  }
 
   event.respondWith(
     fetch(event.request)

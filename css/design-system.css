@@ -52,6 +52,11 @@
   --border-subtle: #D8DFEC;
   --border-medium: #CBD5E1;
   --border-focus: #673AB7;
+  --border-color: #D8DFEC;
+
+  /* Card and Input Surfaces */
+  --card-bg: #FFFFFF;
+  --input-bg: #FFFFFF;
 
   /* Shadows */
   --shadow-xs: 0 1px 2px 0 rgba(23, 32, 51, 0.05);

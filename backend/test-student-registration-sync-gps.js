@@ -1,5 +1,5 @@
 /**
- * Grexotix School Management Platform
+ * Grexio School Management
  * Automated Verification Suite for:
  * 1. Full EMIS Student Registration & Form Options
  * 2. Duplicate Validation (Admission No & Roll No)

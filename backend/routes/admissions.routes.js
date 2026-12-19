@@ -145,8 +145,20 @@ router.post('/:id/enroll', (req, res) => {
   }
 
   const { classId, sectionId } = req.body;
-  const targetClassId = classId || app.allocated_class_id || 1;
-  const targetSectionId = sectionId || app.allocated_section_id || 1;
+  const schoolId = app.school_id || 1;
+  let targetClassId = classId;
+  let targetSectionId = sectionId;
+
+  if (!targetClassId && app.target_grade_level) {
+    const matchedClass = db.get(`SELECT id FROM classes WHERE grade_level = ? AND (school_id = ? OR school_id IS NULL)`, [app.target_grade_level, schoolId]);
+    if (matchedClass) targetClassId = matchedClass.id;
+  }
+  if (!targetClassId) targetClassId = app.allocated_class_id || 1;
+
+  if (!targetSectionId) {
+    const matchedSection = db.get(`SELECT id FROM sections WHERE class_id = ? ORDER BY name ASC LIMIT 1`, [targetClassId]);
+    targetSectionId = matchedSection ? matchedSection.id : (app.allocated_section_id || 1);
+  }
 
   // Determine next roll number in section
   const maxRoll = db.get(

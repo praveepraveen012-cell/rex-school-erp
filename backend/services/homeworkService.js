@@ -257,7 +257,7 @@ function formatWhatsAppHomeworkMessage(data) {
     `Homework:\n${data.title}\n\n` +
     `${data.description}\n\n` +
     `Due Date:\n${data.dueDate}\n\n` +
-    `Please check the School Management App for complete details.`
+    `Please check the Grexio School Management for complete details.`
   );
 }
 
@@ -670,7 +670,7 @@ async function testMessaging({ mobile, message = null, simulatedTime = null }) {
   const settings = getAutomationSettings();
   const testContent = message && message.trim()
     ? message.trim()
-    : 'Test notification from Grexotix School Management Platform.';
+    : 'Test notification from Grexio School Management.';
 
   const result = await sendWhatsAppNotification({
     recipient: mobile,
