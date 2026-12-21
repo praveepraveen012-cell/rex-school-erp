@@ -963,9 +963,9 @@
 .gx-kicker {
   display: inline-block;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: #1d4ed8;
   margin-bottom: 10px;
 }
@@ -975,10 +975,10 @@
 }
 
 .gx-section-title {
-  font-size: clamp(32px, 3.6vw, 48px);
-  font-weight: 800;
-  line-height: 1.14;
-  letter-spacing: -0.025em;
+  font-size: clamp(28px, 3.2vw, 42px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
   margin: 0 0 14px 0;
   color: var(--text-primary, #0f172a);
 }
@@ -1020,33 +1020,34 @@
 }
 
 .gx-eyebrow {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 12.5px;
+  font-weight: 700;
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
   color: #1d4ed8;
   margin-bottom: 14px;
 }
 
 .gx-hero-title {
-  font-size: clamp(38px, 4.4vw, 64px);
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.03em;
+  font-size: clamp(34px, 3.8vw, 54px);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
   margin: 0 0 18px 0;
   color: var(--text-primary, #0f172a);
 }
 
 .gx-hero-title span {
   color: #1d4ed8;
+  font-weight: 600;
 }
 
 .gx-hero-subtitle {
-  font-size: 19px;
-  line-height: 1.6;
+  font-size: 18px;
+  line-height: 1.65;
   color: var(--text-secondary, #475569);
   margin: 0 0 26px 0;
-  max-width: 580px;
+  max-width: 560px;
 }
 
 .gx-hero-actions {
@@ -3037,8 +3038,8 @@
 
 .gx-access-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
 }
 
 .gx-access-card {
@@ -3221,4 +3222,285 @@
   .gx-faq-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Typography & Section Alignment Polish (.grexio-landing scoped) */
+.grexio-landing section[id] {
+  scroll-margin-top: 84px;
+}
+.grexio-landing .gx-intro-title {
+  font-size: clamp(24px, 2.5vw, 32px);
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.grexio-landing .gx-access-card h3,
+.grexio-landing .gx-feat12-item h3,
+.grexio-landing .gx-faq-item h3,
+.grexio-landing .gx-num-block h3,
+.grexio-landing .gx-horiz-item h3,
+.grexio-landing .gx-role-row h3,
+.grexio-landing .gx-timeline-step h3 {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.grexio-landing .gx-cta-band h2 {
+  font-weight: 600;
+  line-height: 1.2;
+}
+.grexio-landing .gx-hero-saas {
+  padding: 44px 0 56px;
+}
+.grexio-landing .gx-hero-saas-grid {
+  gap: 44px;
+}
+
+/* =========================================================
+   THREE-SEGMENT SECTION, 5-COL FEATURES, SLIM SMARTPHONE & APPLE IOS SAFARI
+   ========================================================= */
+.gx-three-seg-section {
+  background: #ffffff;
+  padding: 52px 0;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gx-three-seg-grid {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr 1.25fr;
+  gap: 20px;
+  align-items: stretch;
+}
+
+.gx-seg-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 22px 20px;
+  display: flex;
+  flex-direction: column;
+}
+
+.gx-seg-title {
+  font-size: 22px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 4px 0 8px;
+  line-height: 1.25;
+}
+
+.gx-seg-copy {
+  font-size: 14.5px;
+  color: #475569;
+  line-height: 1.55;
+  margin: 0 0 14px;
+}
+
+.gx-seg-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 14px;
+  color: #334155;
+  line-height: 1.5;
+}
+
+.gx-access-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.gx-access-row-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 11px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.gx-access-row-info {
+  flex: 1;
+  min-width: 0;
+}
+.gx-access-row-info h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0f172a;
+}
+.gx-access-row-info p {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+.gx-enq-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: auto;
+}
+
+.gx-enq-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* 5-Column Categorized Features (Icon + Name Only) */
+.gx-feat-cat {
+  margin-bottom: 28px;
+}
+.gx-feat-cat:last-child {
+  margin-bottom: 0;
+}
+.gx-feat-cat-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0 0 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.gx-feat5-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gx-feat5-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 62px;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.gx-feat5-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+}
+.gx-feat5-ico {
+  font-size: 19px;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #eef2ff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.gx-feat5-card span:last-child {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.3;
+}
+
+/* Realistic Tall Slim Smartphone Frame for Mobile Screenshot */
+.gx-phone-shot-shell {
+  width: 268px !important;
+  max-width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  aspect-ratio: 460 / 1024;
+  padding: 9px !important;
+  border-radius: 38px !important;
+}
+.gx-phone-shot-shell .phone-notch-island {
+  top: 13px;
+  width: 78px;
+  height: 16px;
+}
+.gx-phone-shot-screen {
+  border-radius: 29px !important;
+  background: #0f172a;
+  overflow: hidden;
+}
+.gx-preview-mobile-img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: top center;
+}
+
+/* Apple iOS Safari & iPad/Mac Progressive Compatibility */
+@supports (min-height: 100dvh) {
+  .mobile-device-simulator-overlay {
+    min-height: 100dvh;
+  }
+}
+
+@media (max-width: 1120px) {
+  .gx-three-seg-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+  .gx-seg-enquiry {
+    grid-column: 1 / -1;
+  }
+  .gx-feat5-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .gx-three-seg-grid {
+    grid-template-columns: 1fr;
+  }
+  .gx-seg-enquiry {
+    grid-column: auto;
+  }
+  .gx-enq-form .form-control,
+  .gx-contact-form .form-control {
+    font-size: 16px; /* Prevents iOS Safari auto-zoom on input focus */
+  }
+  .gx-feat5-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .gx-phone-shot-shell {
+    width: 248px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .gx-enq-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 350px) {
+  .gx-feat5-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Restored About Main Content + 3 Stacked Cards + Enquiry Form Alignment */
+.gx-about-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.gx-three-seg-grid .gx-intro-pillars {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.gx-three-seg-grid .gx-pillar-item {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 15px 18px;
 }

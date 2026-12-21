@@ -99,7 +99,7 @@
           <img src="assets/grexotix_logo.png" alt="Grexio School Management" class="gx-brand-logo" onerror="this.src='assets/logo.png'">
           <div class="gx-brand-copy">
             <span class="gx-brand-name">Grexio School Management</span>
-            <span class="gx-brand-sub">Product of Grexio</span>
+            <span class="gx-brand-sub">Product of Grexotix</span>
           </div>
         </a>
 
@@ -137,23 +137,22 @@
       </div>
     </header>
 
-    <!-- 2. HERO BANNER (Premium SaaS Product Showcase) -->
+    <!-- 2. HERO BANNER (School Operating System) -->
     <section class="gx-hero gx-hero-saas" id="hero-section">
       <div class="gx-container gx-hero-grid gx-hero-saas-grid">
         <div class="gx-hero-content">
-          <div class="gx-eyebrow">Grexio School Management &bull; Web &amp; Android</div>
-          <h1 class="gx-hero-title">Smart School Management. <span>One Connected Platform.</span></h1>
+          <h1 class="gx-hero-title">School Operating System <span>(School OS)</span></h1>
           <p class="gx-hero-subtitle">
-            Manage your school operations, teachers, students, attendance, fees, academics and parent communication through one powerful web and mobile platform.
+            One connected operating system for managing your school's administration, academics, teachers, students, fees, attendance and parent communication across web and mobile.
           </p>
           <div class="gx-hero-actions">
-            <button type="button" class="gx-btn gx-btn-primary gx-btn-lg" onclick="HomeModule.scrollToSection('access-section')">Explore the Platform</button>
+            <button type="button" class="gx-btn gx-btn-primary gx-btn-lg" onclick="HomeModule.scrollToSection('three-segment-section')">Explore the Platform</button>
             <button type="button" class="gx-btn gx-btn-outline gx-btn-lg" onclick="window.AuthUI.showLoginModal('admin')">Login to Your Account</button>
           </div>
           <div class="gx-hero-trust-row">
             <span>&#10003; Multi-School Isolation</span>
             <span>&#10003; Role-Based Dashboards</span>
-            <span>&#10003; Live Events &amp; Fee Ledger</span>
+            <span>&#10003; Web &amp; Android Access</span>
           </div>
         </div>
 
@@ -175,25 +174,61 @@
       </div>
     </section>
 
-    <!-- 3. QUICK PRODUCT INTRODUCTION & KEY BENEFITS -->
-    <section class="gx-intro-strip" id="about-section">
-      <div class="gx-container gx-intro-grid">
-        <div class="gx-intro-copy">
-          <span class="gx-kicker">About Grexio School Management</span>
+    <!-- 3. ABOUT GREXIO (MAIN CONTENT + 3 INFO CARDS) & SCHOOL ENQUIRY FORM -->
+    <section class="gx-section gx-three-seg-section" id="three-segment-section">
+      <div class="gx-container gx-three-seg-grid">
+        <!-- Column 1: About Grexio Main Content -->
+        <div class="gx-about-col" id="about-section">
+          <span class="gx-kicker">ABOUT GREXIO SCHOOL MANAGEMENT</span>
           <h2 class="gx-intro-title">One Centralized System for Daily Campus Operations</h2>
-          <p>
+          <p class="gx-seg-copy" style="margin-bottom:0;">
             Grexio replaces fragmented registers and disconnected messaging with one authoritative database. Administrators manage admissions, fees, and timetables; teachers mark attendance and assign homework; parents follow every update across Web and Android.
           </p>
         </div>
-        <div class="gx-intro-pillars">
-          <div class="gx-pillar-item"><strong>12 Integrated Modules</strong><span>SIS, Attendance, Fees, Exams, Timetable &amp; Live Events</span></div>
-          <div class="gx-pillar-item"><strong>Strict Tenant Isolation</strong><span>Each registered school operates in its own isolated workspace</span></div>
-          <div class="gx-pillar-item"><strong>Web &amp; Android Sync</strong><span>Real-time role access for Admins, Teachers &amp; Parents</span></div>
+
+        <!-- Column 2: Three Vertically Stacked About Information Cards -->
+        <div class="gx-intro-pillars" id="about-pillars-section">
+          <div class="gx-pillar-item">
+            <strong>26 Integrated Modules (45+ Features)</strong>
+            <span>SIS, Attendance, Fees, Exams, Timetable, Transport, Live Events &amp; Platform Governance</span>
+          </div>
+          <div class="gx-pillar-item">
+            <strong>Strict Tenant Isolation</strong>
+            <span>Each registered school operates in its own isolated workspace.</span>
+          </div>
+          <div class="gx-pillar-item">
+            <strong>Web &amp; Android Sync</strong>
+            <span>Real-time role access for Admins, Teachers &amp; Parents.</span>
+          </div>
+        </div>
+
+        <!-- Segment 3: School Enquiry Form -->
+        <div class="gx-seg-card gx-seg-enquiry" id="enquiry-section">
+          <span class="gx-kicker">New School Onboarding</span>
+          <h2 class="gx-seg-title">Bring Your School to Grexio</h2>
+          <p class="gx-seg-copy">Interested in simplifying your school operations? Share your details and our team will get in touch with you.</p>
+          <form id="gx-school-enquiry-form" class="gx-enq-form" onsubmit="HomeModule.submitSchoolEnquiry(event)">
+            <div class="gx-enq-row">
+              <input type="text" id="enq-school-name" class="form-control" placeholder="School Name *" required>
+              <input type="text" id="enq-contact-name" class="form-control" placeholder="Contact Person Name *" required>
+            </div>
+            <div class="gx-enq-row">
+              <input type="tel" id="enq-mobile" class="form-control" placeholder="Mobile Number *" required>
+              <input type="email" id="enq-email" class="form-control" placeholder="Email Address *" required>
+            </div>
+            <div class="gx-enq-row">
+              <input type="text" id="enq-city" class="form-control" placeholder="City / Location *" required>
+              <input type="number" id="enq-students" class="form-control" placeholder="Number of Students (Optional)" min="1">
+            </div>
+            <textarea id="enq-message" class="form-control" rows="2" placeholder="Message / Requirements (Optional)"></textarea>
+            <div id="gx-enq-feedback" style="display:none;padding:0.65rem 0.8rem;border-radius:8px;font-size:0.86rem;"></div>
+            <button type="submit" id="gx-enq-submit" class="gx-btn gx-btn-primary" style="width:100%;justify-content:center;">Submit Enquiry</button>
+          </form>
         </div>
       </div>
     </section>
 
-    <!-- 4. ROLE-WISE LOGIN / ACCESS SECTION -->
+    <!-- 4. SEPARATE ROLE LOGIN SECTION (3 Cards in 1 Row) -->
     <section class="gx-section gx-access-section" id="access-section">
       <div class="gx-container">
         <div class="gx-editorial-header">
@@ -202,7 +237,7 @@
             <h2 class="gx-section-title">Everything Your School Needs. In One Place.</h2>
           </div>
           <p class="gx-header-aside">
-            Select your role below to sign in securely to your school workspace or platform console.
+            Select your role below to sign in securely to your school workspace.
           </p>
         </div>
 
@@ -212,7 +247,7 @@
               <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
             </div>
             <h3>School Admin Login</h3>
-            <p>Manage student admissions, faculty, attendance registers, fee ledgers, timetables, and school events.</p>
+            <p>Manage student admissions, faculty, attendance registers, fee ledgers, timetables and school events.</p>
             <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('admin')">Login as School Admin</button>
           </div>
 
@@ -221,7 +256,7 @@
               <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
             </div>
             <h3>Teacher Login</h3>
-            <p>Mark daily class attendance, publish homework, view lecture schedules, and enter exam marks.</p>
+            <p>Mark daily class attendance, publish homework, view lecture schedules and manage academic activities.</p>
             <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('teacher')">Login as Teacher</button>
           </div>
 
@@ -230,48 +265,99 @@
               <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
             </div>
             <h3>Parent Login</h3>
-            <p>Track your child's attendance, fee receipts, assigned homework, report cards, and live school events.</p>
+            <p>Track your child's attendance, fee receipts, assigned homework, report cards and school events.</p>
             <button type="button" class="gx-btn gx-btn-primary" onclick="window.AuthUI.showLoginModal('parent')">Login as Parent</button>
-          </div>
-
-          <div class="gx-access-card">
-            <div class="gx-access-icon slate">
-              <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
-            </div>
-            <h3>App Admin Login</h3>
-            <p>Platform governance console for approving school registrations, trials, and multi-tenant operations.</p>
-            <button type="button" class="gx-btn gx-btn-outline" onclick="window.AuthUI.showPlatformLoginModal()">Open App Admin</button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 5. IMPORTANT PRODUCT FEATURES (12 Implemented Modules) -->
+    <!-- 5. ALL IMPLEMENTED APPLICATION FEATURES (Categorized, 5-per-row, Icon + Name Only) -->
     <section class="gx-section gx-section-tint" id="features-section">
       <div class="gx-container">
         <div class="gx-editorial-header">
           <div>
-            <span class="gx-kicker">Core Capabilities</span>
-            <h2 class="gx-section-title">Built for Daily School Operations</h2>
+            <span class="gx-kicker">Complete Platform Capabilities</span>
+            <h2 class="gx-section-title">Everything Implemented in Grexio School OS</h2>
           </div>
           <p class="gx-header-aside">
-            Twelve integrated modules running on one authoritative school database.
+            Verified modules available across the Grexio Web Application and Android Mobile App.
           </p>
         </div>
 
-        <div class="gx-feat12-grid">
-          <div class="gx-feat12-item"><span class="gx-feat12-num">01</span><h3>Student Management</h3><p>Centralized SIS with exact class/section placement, guardian linking, 360° profiles, and CSV import.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">02</span><h3>Teacher Management</h3><p>Faculty directory, secure credential management, and class/section/subject assignments.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">03</span><h3>Smart Attendance</h3><p>Daily class roll call supporting Present, Absent, Late, and Excused with parent visibility.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">04</span><h3>Fee Management</h3><p>Term fee structures, student ledgers, partial/full payments, and official fee receipts.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">05</span><h3>Timetable Management</h3><p>Weekly class and section period schedules with teacher allocation and substitutions.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">06</span><h3>Homework Management</h3><p>Subject homework publishing per class and section with scheduled parent dispatch.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">07</span><h3>Exams and Results</h3><p>Exam term setup, subject marks entry, grade calculation, and student report cards.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">08</span><h3>Parent Communication</h3><p>Direct school circulars, WhatsApp/SMS alerts, and leave request workflows.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">09</span><h3>Events and Live Events</h3><p>School event scheduling with YouTube Live embedding and direct WebRTC camera streaming.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">10</span><h3>School Reports</h3><p>Enrollment summaries, attendance analytics, fee collection status, and event viewer logs.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">11</span><h3>Bus Tracking</h3><p>School bus routes, driver assignments, pickup stops, and campus transit monitoring.</p></div>
-          <div class="gx-feat12-item"><span class="gx-feat12-num">12</span><h3>Notifications</h3><p>Role-targeted announcements, absence alerts, fee reminders, and event updates.</p></div>
+        <div class="gx-feat-cat">
+          <h3 class="gx-feat-cat-title">School Administration</h3>
+          <div class="gx-feat5-grid">
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127979;</span><span>School Profile Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128221;</span><span>School Registration</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127380;</span><span>School ID Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127912;</span><span>School Branding &amp; Logo</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128197;</span><span>Academic Year Setup</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127971;</span><span>Class &amp; Section Setup</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128218;</span><span>Subject Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128101;</span><span>Student Admission &amp; SIS</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128104;&#8205;&#127979;</span><span>Teacher Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128737;</span><span>Role &amp; Permissions</span></div>
+          </div>
+        </div>
+
+        <div class="gx-feat-cat">
+          <h3 class="gx-feat-cat-title">Attendance &amp; Academics</h3>
+          <div class="gx-feat5-grid">
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#9989;</span><span>Smart Attendance</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128202;</span><span>Attendance Reports</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128338;</span><span>Timetable Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128198;</span><span>Class Scheduling</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128100;</span><span>Teacher Allocation</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128214;</span><span>Homework Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#9200;</span><span>Homework Auto-Dispatch</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128203;</span><span>Examination Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127891;</span><span>Marks Entry &amp; Grades</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128196;</span><span>Student Report Cards</span></div>
+          </div>
+        </div>
+
+        <div class="gx-feat-cat">
+          <h3 class="gx-feat-cat-title">Fees &amp; Finance</h3>
+          <div class="gx-feat5-grid">
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128179;</span><span>Fee Structure Setup</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128176;</span><span>Student Fee Ledger</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128181;</span><span>Partial &amp; Full Payments</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128269;</span><span>Payment Status Tracking</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#129534;</span><span>Official Fee Receipts</span></div>
+          </div>
+        </div>
+
+        <div class="gx-feat-cat">
+          <h3 class="gx-feat-cat-title">Parent, Communication &amp; Live Events</h3>
+          <div class="gx-feat5-grid">
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128106;</span><span>Parent Portal</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128257;</span><span>Multi-Child Switching</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128195;</span><span>Leave Requests</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128226;</span><span>School Announcements</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128241;</span><span>SMS &amp; OTP Verification</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128172;</span><span>WhatsApp Notifications</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127881;</span><span>School Events</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128249;</span><span>Live Events</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#9654;&#65039;</span><span>YouTube Live Integration</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127909;</span><span>Direct Camera Streaming</span></div>
+          </div>
+        </div>
+
+        <div class="gx-feat-cat">
+          <h3 class="gx-feat-cat-title">Transport, Reporting &amp; Platform</h3>
+          <div class="gx-feat5-grid">
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128652;</span><span>School Bus Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128663;</span><span>Driver &amp; Route Setup</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128205;</span><span>Pickup &amp; Drop Stops</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128752;</span><span>Bus GPS Tracking</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128200;</span><span>Enrollment Analytics</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#127970;</span><span>Multi-School Platform</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#9203;</span><span>7-Day Trial Management</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128184;</span><span>Subscription Billing</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128274;</span><span>Secure Tenant Isolation</span></div>
+            <div class="gx-feat5-card"><span class="gx-feat5-ico">&#128276;</span><span>Role Notifications</span></div>
+          </div>
         </div>
       </div>
     </section>
@@ -547,7 +633,7 @@
       </div>
 
       <div class="gx-container gx-footer-bottom">
-        <div>&copy; 2026 Grexio School Management. Product of Grexio. All rights reserved.</div>
+        <div>&copy; 2026 Grexio School Management. Product of Grexotix. All rights reserved.</div>
         <div style="display:flex;gap:1.5rem;">
           <a href="#privacy" onclick="HomeModule.openLegalModal('privacy'); return false;">Privacy Policy</a>
           <a href="#terms" onclick="HomeModule.openLegalModal('terms'); return false;">Terms &amp; Conditions</a>

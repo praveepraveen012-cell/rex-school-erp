@@ -49,20 +49,24 @@ router.get('/info', (req, res) => {
 });
 
 // ============================================================================
-// 1B. PUBLIC CONTACT INQUIRY SUBMISSION
+// 1B. PUBLIC CONTACT & SCHOOL ENQUIRY SUBMISSION (Rate-Limited)
 // ============================================================================
-router.post('/contact', (req, res) => {
-  const clean = (v, max = 1000) => String(v || '').replace(/<[^>]+>/g, '').trim().slice(0, max);
-  const name = clean(req.body.name, 120);
-  const email = clean(req.body.email, 160);
-  const phone = clean(req.body.phone, 30);
-  const schoolName = clean(req.body.schoolName || req.body.school_name, 180);
-  const message = clean(req.body.message, 2500);
+const { otpLimiter } = require('../middleware/rateLimiter');
 
-  if (!name || !email || !message) {
+router.post('/contact', otpLimiter, (req, res) => {
+  const clean = (v, max = 1000) => String(v || '').replace(/<[^>]+>/g, '').trim().slice(0, max);
+  const name = clean(req.body.name || req.body.contactPerson, 120);
+  const email = clean(req.body.email, 160);
+  const phone = clean(req.body.phone || req.body.mobile, 30);
+  const schoolName = clean(req.body.schoolName || req.body.school_name, 180);
+  const city = clean(req.body.city, 120);
+  const studentCount = clean(req.body.studentCount, 40);
+  const rawMsg = clean(req.body.message, 2000);
+
+  if (!name || !email) {
     return res.status(400).json({
       success: false,
-      error: 'Name, email address, and message are required.'
+      error: 'Contact name and email address are required.'
     });
   }
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -71,17 +75,29 @@ router.post('/contact', (req, res) => {
       error: 'Please enter a valid email address.'
     });
   }
+  if (phone && phone.replace(/\D/g, '').length < 10) {
+    return res.status(400).json({
+      success: false,
+      error: 'Please enter a valid 10-digit mobile number.'
+    });
+  }
+
+  const composedMessage = [
+    city ? `City: ${city}` : '',
+    studentCount ? `Students: ${studentCount}` : '',
+    rawMsg || 'New School Enquiry'
+  ].filter(Boolean).join(' | ');
 
   const ins = db.run(
     `INSERT INTO contact_inquiries (name, email, phone, school_name, message, ip_address)
      VALUES (?, ?, ?, ?, ?, ?)`,
-    [name, email, phone, schoolName, message, req.ip || '']
+    [name, email, phone, schoolName, composedMessage, req.ip || '']
   );
 
   return res.status(201).json({
     success: true,
     inquiryId: ins.lastInsertRowid,
-    message: 'Thank you for contacting Grexio School Management. Our team will review your inquiry shortly.'
+    message: 'Thank you for your enquiry. Our Grexotix onboarding team will contact you shortly.'
   });
 });
 

@@ -749,6 +749,67 @@ const HomeModule = {
     });
   },
 
+  async submitSchoolEnquiry(e) {
+    if (e) e.preventDefault();
+    const schoolName = (document.getElementById('enq-school-name')?.value || '').trim();
+    const contactPerson = (document.getElementById('enq-contact-name')?.value || '').trim();
+    const mobile = (document.getElementById('enq-mobile')?.value || '').trim();
+    const email = (document.getElementById('enq-email')?.value || '').trim();
+    const city = (document.getElementById('enq-city')?.value || '').trim();
+    const studentCount = (document.getElementById('enq-students')?.value || '').trim();
+    const message = (document.getElementById('enq-message')?.value || '').trim();
+    const feedback = document.getElementById('gx-enq-feedback');
+    const submitBtn = document.getElementById('gx-enq-submit');
+
+    const showFeedback = (msg, ok) => {
+      if (!feedback) return;
+      feedback.style.display = 'block';
+      feedback.style.background = ok ? '#dcfce7' : '#fee2e2';
+      feedback.style.color = ok ? '#166534' : '#991b1b';
+      feedback.style.border = ok ? '1px solid #86efac' : '1px solid #fca5a5';
+      feedback.textContent = msg;
+    };
+
+    if (!schoolName || !contactPerson || !mobile || !email || !city) {
+      showFeedback('Please fill in all required fields.', false);
+      return;
+    }
+    if (mobile.replace(/\D/g, '').length < 10) {
+      showFeedback('Please enter a valid 10-digit mobile number.', false);
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showFeedback('Please enter a valid email address.', false);
+      return;
+    }
+
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+    }
+    try {
+      const apiBase = (window.RexApi && window.RexApi.baseUrl) || '/api';
+      const resp = await fetch(`${apiBase}/platform/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ schoolName, name: contactPerson, phone: mobile, email, city, studentCount, message })
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.success) {
+        throw new Error(data.error || 'Unable to submit enquiry right now.');
+      }
+      showFeedback(data.message || 'Enquiry submitted successfully!', true);
+      document.getElementById('gx-school-enquiry-form')?.reset();
+    } catch (err) {
+      showFeedback(err.message || 'Network error while submitting enquiry.', false);
+    } finally {
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Submit Enquiry';
+      }
+    }
+  },
+
   launchERP(targetView) {
     if (window.RexApi && !window.RexApi.isAuthenticated()) {
       if (window.AuthUI) {
