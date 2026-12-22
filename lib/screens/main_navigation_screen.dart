@@ -352,7 +352,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 ],
               ),
               child: Image.asset(
-                'assets/grexotix_logo.png',
+                'assets/branding/grexio-primary-transparent.png',
                 height: 22,
                 fit: BoxFit.contain,
                 alignment: Alignment.center,
@@ -512,7 +512,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         ],
                       ),
                       child: Image.asset(
-                        'assets/grexotix_logo.png',
+                        'assets/branding/grexio-primary-transparent.png',
                         height: 38,
                         fit: BoxFit.contain,
                         alignment: Alignment.center,

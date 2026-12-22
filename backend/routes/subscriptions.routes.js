@@ -79,7 +79,10 @@ router.use(authenticate);
 // 2. GET /api/subscriptions/status - School Trial & Subscription Status
 // ============================================================================
 router.get('/status', (req, res) => {
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id;
+  if (!schoolId) {
+    return res.status(403).json({ success: false, error: 'Account is not bound to a school.' });
+  }
   const school = db.get(
     `SELECT id, code, name, display_name, email, phone, trial_starts_at, trial_ends_at,
             subscription_status, selected_plan, subscription_starts_at, subscription_ends_at,
@@ -239,7 +242,10 @@ router.post('/checkout', (req, res) => {
   }
 
   const amount = cycle === 'ANNUAL' ? plan.priceAnnual : plan.priceMonthly;
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id;
+  if (!schoolId) {
+    return res.status(403).json({ success: false, error: 'Account is not bound to a school.' });
+  }
   const school = db.get(`SELECT code, name FROM schools WHERE id = ?`, [schoolId]);
 
   const orderId = `SUB-ORD-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -275,10 +281,29 @@ router.post('/verify', async (req, res) => {
     return res.status(400).json({ success: false, error: 'Invalid plan selected for verification.' });
   }
 
-  const schoolId = req.user.school_id || 1;
+  const schoolId = req.user.school_id;
+  if (!schoolId) {
+    return res.status(403).json({ success: false, error: 'Account is not bound to a school.' });
+  }
   const school = db.get(`SELECT * FROM schools WHERE id = ?`, [schoolId]);
   if (!school) {
     return res.status(404).json({ success: false, error: 'School not found.' });
+  }
+
+  // Enforce gateway verification in production and idempotency on transactionRef
+  const cleanTxRef = String(transactionRef || '').trim();
+  if (process.env.NODE_ENV === 'production' && (!cleanTxRef || cleanTxRef.startsWith('TXN-SANDBOX'))) {
+    return res.status(400).json({
+      success: false,
+      error: 'A verified production payment gateway transaction reference is required.'
+    });
+  }
+  if (cleanTxRef && school.verified_payment_ref === cleanTxRef) {
+    return res.status(409).json({
+      success: false,
+      error: 'Duplicate transaction: This payment reference has already been processed.',
+      code: 'DUPLICATE_TRANSACTION'
+    });
   }
 
   const now = new Date();
@@ -286,7 +311,7 @@ router.post('/verify', async (req, res) => {
   const validUntil = new Date(now.getTime() + daysToAdd * 24 * 3600 * 1000);
 
   const amount = cycle === 'ANNUAL' ? plan.priceAnnual : plan.priceMonthly;
-  const txRef = transactionRef || `TXN-SANDBOX-${Date.now()}`;
+  const txRef = cleanTxRef || `TXN-SANDBOX-${Date.now()}`;
   const invoiceNo = `INV-${now.getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
 
   const selectedPlanTeachers = plan.maxTeachers || (plan.id === 'STARTER' ? 30 : (plan.id === 'GROWTH' ? 100 : 500));

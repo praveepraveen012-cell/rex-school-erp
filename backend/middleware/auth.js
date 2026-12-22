@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
 const db = require('../database/db');
 const config = require('../config/env');
@@ -19,6 +20,15 @@ function authenticate(req, res, next) {
 
   try {
     const decoded = jwt.verify(token, config.jwtSecret);
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+    const revokedSession = db.get('SELECT id FROM sessions WHERE token_hash = ? AND revoked = 1', [tokenHash]);
+    if (revokedSession) {
+      return res.status(401).json({
+        success: false,
+        error: 'Session has been logged out. Please log in again.',
+        code: 'SESSION_REVOKED'
+      });
+    }
     user = db.get(
       'SELECT id, username, email, mobile, role, status, school_id FROM users WHERE id = ?',
       [decoded.userId]
@@ -58,12 +68,15 @@ function authenticate(req, res, next) {
     });
   }
 
-  // Attach basic user & tenant isolation context
+  // Attach basic user & strict tenant isolation context
   req.user = user;
+  req.authToken = token;
   let targetSchoolId = user.school_id;
   if (!targetSchoolId && user.role !== 'PLATFORM_ADMIN' && user.role !== 'SUPER_ADMIN') {
-    const activeSchool = db.get("SELECT id FROM schools WHERE status = 'ACTIVE' ORDER BY id DESC LIMIT 1");
-    targetSchoolId = activeSchool ? activeSchool.id : 100000;
+    return res.status(403).json({
+      success: false,
+      error: 'Account is not bound to an active school workspace.'
+    });
   }
   req.schoolId = targetSchoolId;
 

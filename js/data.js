@@ -14,7 +14,7 @@ const SEED_SCHOOL_INFO = {
   academicYear: "2026 - 2027",
   principal: "Rev. Fr. Principal, M.A., B.Ed.",
   currency: "₹",
-  logo: "assets/logo.png"
+  logo: "assets/branding/grexio-primary-transparent.png"
 };
 
 const SEED_STUDENTS = [];

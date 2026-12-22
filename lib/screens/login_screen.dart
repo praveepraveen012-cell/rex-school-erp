@@ -1012,7 +1012,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                           ],
                         ),
                         child: Image.asset(
-                          'assets/grexotix_logo.png',
+                          'assets/branding/grexio-primary-transparent.png',
                           height: 44,
                           fit: BoxFit.contain,
                           alignment: Alignment.center,

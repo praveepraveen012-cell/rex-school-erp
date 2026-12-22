@@ -72,7 +72,7 @@
           <div class="rex-modal-header" style="background: #ffffff; border-bottom: 1px solid var(--border-subtle); padding: 1.25rem 1.5rem;">
             <div class="rex-modal-title-group">
               <div class="grexotix-logo-container sm" style="background:#ffffff; border:1px solid #e2e8f0; padding:4px 8px; border-radius:6px;">
-                <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:34px; object-fit:contain;">
+                <img src="assets/branding/grexio-primary-transparent.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:34px; object-fit:contain;">
               </div>
               <div style="margin-left: 0.75rem;">
                 <h3 style="margin: 0; font-size: 1.15rem; font-weight: 800; color: #1e1b4b;">Register Your School</h3>
@@ -567,7 +567,7 @@
           <div class="rex-modal-header" style="background:#fff; border-bottom:1px solid var(--border-subtle); padding: 1.25rem 1.5rem;">
             <div class="rex-modal-title-group">
               <div class="grexotix-logo-container sm">
-                <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:32px;">
+                <img src="assets/branding/grexio-primary-transparent.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:32px;">
               </div>
               <div style="margin-left: 0.75rem;">
                 <h3 style="margin: 0; font-size: 1.1rem; font-weight: 800; color: #0f172a;">Track Registration Status</h3>
@@ -696,7 +696,7 @@
             <div>
               <div style="display: flex; align-items: center; gap: 0.75rem;">
                 <div class="grexotix-logo-container sm" style="background:#fff; border:1px solid #e2e8f0; padding:4px 8px; border-radius:6px;">
-                  <img src="assets/grexotix_logo.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:32px;">
+                  <img src="assets/branding/grexio-primary-transparent.png" alt="Grexotix Logo" class="grexotix-logo-img" style="height:32px;">
                 </div>
                 <div>
                   <h2 style="margin: 0; font-size: 1.4rem; font-weight: 800; color: #0f172a;">Platform Administrator Console</h2>

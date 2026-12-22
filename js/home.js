@@ -289,7 +289,7 @@ const HomeModule = {
       <div class="gx-sim-shell">
         <div class="gx-sim-topbar">
           <div class="gx-sim-brand">
-            <img src="assets/grexotix_logo.png" alt="Grexio" onerror="this.src='assets/logo.png'">
+            <img src="assets/branding/grexio-symbol-transparent.png" alt="Grexio" onerror="this.src='assets/branding/grexio-primary-transparent.png'">
             <div>
               <strong>Grexio Mobile App View</strong>
               <span>${roleLabel}</span>

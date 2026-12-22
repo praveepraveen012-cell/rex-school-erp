@@ -33,14 +33,14 @@ const CommunicationModule = {
         label: '🏅 Sports Meet Poster',
         fileName: 'Annual_Sports_Meet_2026.png',
         fileSizeStr: '380 KB',
-        dataUrl: 'assets/grexotix_logo.png',
+        dataUrl: 'assets/branding/grexio-primary-transparent.png',
         caption: '🏅 Annual Institutional Sports Meet 2026-27 will commence on Friday, Nov 14th. All parents are warmly invited!'
       },
       {
         label: '🔬 Science Expo 2026',
         fileName: 'Science_Fair_Advisory.png',
         fileSizeStr: '412 KB',
-        dataUrl: 'assets/logo.png',
+        dataUrl: 'assets/branding/grexio-symbol-transparent.png',
         caption: '🔬 STEM & Innovation Exhibition 2026: Grades 6 to 12 students present interactive science prototypes on Saturday.'
       }
     ],
@@ -375,7 +375,7 @@ const CommunicationModule = {
 
     // MODE 2: IMAGE POSTER
     if (this.currentMediaType === 'image') {
-      const imgSrc = this.mediaDraft.dataUrl || 'assets/grexotix_logo.png';
+      const imgSrc = this.mediaDraft.dataUrl || 'assets/branding/grexio-primary-transparent.png';
       waChat.innerHTML = `
         <div class="wa-message-bubble" style="max-width: 90%; padding: 6px 8px 8px 8px;">
           <div class="wa-media-img-wrapper" style="margin: -6px -8px 6px -8px; border-radius: 8px 8px 0 0; overflow: hidden; background: #0f172a; text-align: center;">

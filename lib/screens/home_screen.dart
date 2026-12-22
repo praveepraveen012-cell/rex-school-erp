@@ -121,10 +121,10 @@ class HomeScreen extends StatelessWidget {
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(8),
                       child: Image.asset(
-                        'assets/rex_emblem.png',
+                        'assets/branding/grexio-symbol-transparent.png',
                         fit: BoxFit.contain,
                         errorBuilder: (_, __, ___) => Image.asset(
-                          'assets/logo.png',
+                          'assets/branding/grexio-symbol-transparent.png',
                           fit: BoxFit.contain,
                         ),
                       ),

@@ -119,7 +119,7 @@ class ReportCardScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Image.asset(
-                        'assets/grexotix_logo.png',
+                        'assets/branding/grexio-primary-transparent.png',
                         fit: BoxFit.contain,
                         errorBuilder: (ctx, err, stack) => const Icon(
                           Icons.school,

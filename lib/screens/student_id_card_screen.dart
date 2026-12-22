@@ -285,7 +285,7 @@ class _StudentIdCardScreenState extends State<StudentIdCardScreen> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Image.asset(
-                              "assets/grexotix_logo.png",
+                              "assets/branding/grexio-primary-transparent.png",
                               fit: BoxFit.contain,
                               errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Color(0xFF7928CA), size: 22),
                             ),

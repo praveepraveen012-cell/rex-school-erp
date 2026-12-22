@@ -776,7 +776,7 @@
     async removeSchoolLogo() {
       if (isStaticMode) {
         localStorage.removeItem('rex_custom_logo');
-        return { success: true, message: 'Logo removed (preview mode)', logoUrl: 'assets/logo.png' };
+        return { success: true, message: 'Logo removed (preview mode)', logoUrl: 'assets/branding/grexio-symbol-transparent.png' };
       }
       return await this.request('/school/logo', {
         method: 'DELETE'

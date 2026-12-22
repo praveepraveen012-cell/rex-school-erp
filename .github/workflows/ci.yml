@@ -1,0 +1,39 @@
+name: Grexio CI Quality Gate
+
+on:
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  backend-and-web-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install Dependencies
+        run: npm ci
+      - name: Syntax & Dart Balance Checks
+        run: |
+          node --check server.js
+          node --check backend/app.js
+          node --check js/home.js
+          node --check js/api.js
+          node --check js/preview-showcase.js
+          node backend/test-dart-syntax.js
+      - name: Start Server & Run Engineering Suite
+        env:
+          JWT_SECRET: "ci_test_secret_minimum_32_characters_long_for_ci_only"
+          NODE_ENV: "development"
+        run: |
+          node server.js &
+          SERVER_PID=$!
+          sleep 3
+          node backend/seed-demo-school.js
+          npm test
+          kill $SERVER_PID || true

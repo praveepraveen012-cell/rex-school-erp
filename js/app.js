@@ -1228,7 +1228,7 @@ const App = {
           <div class="student-id-card-frame" style="background: #ffffff; border: 2px solid #0284c7; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.12);">
             <!-- ID Card Header Ribbon -->
             <div style="background: linear-gradient(135deg, #1e3a8a, #0369a1); color: #fff; padding: 0.85rem 1rem; display: flex; align-items: center; gap: 0.75rem;">
-              <img src="assets/logo.png" alt="Rex Logo" style="height: 38px; width: 38px; object-fit: contain; background: #fff; border-radius: 50%; padding: 2px;">
+              <img src="assets/branding/grexio-primary-transparent.png" alt="Rex Logo" style="height: 38px; width: 38px; object-fit: contain; background: #fff; border-radius: 50%; padding: 2px;">
               <div>
                 <div style="font-size: 0.95rem; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase;">Grexio School Management</div>
                 <div style="font-size: 0.68rem; opacity: 0.9;">Christus Rex, Ootacamund • CBSE Affiliation No. 1930000</div>
@@ -2026,9 +2026,9 @@ const App = {
       if (res && res.success) {
         this.showToast('School logo removed. Default logo restored.', 'info');
         const preview = document.getElementById('branding-logo-preview');
-        if (preview) preview.src = 'assets/grexotix_logo.png';
+        if (preview) preview.src = 'assets/branding/grexio-primary-transparent.png';
         const sidebarLogo = document.getElementById('main-sidebar-logo');
-        if (sidebarLogo) sidebarLogo.src = 'assets/grexotix_logo.png';
+        if (sidebarLogo) sidebarLogo.src = 'assets/branding/grexio-primary-transparent.png';
         const statusEl = document.getElementById('branding-logo-status');
         if (statusEl) statusEl.textContent = 'Default Grexotix Logo';
       } else {

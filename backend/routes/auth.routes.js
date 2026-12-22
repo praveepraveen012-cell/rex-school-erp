@@ -981,15 +981,28 @@ router.get('/me', authenticate, (req, res) => {
 });
 
 // ----------------------------------------------------------------------------
-// 5. LOGOUT
+// 5. LOGOUT (Revokes active JWT in sessions table)
 // ----------------------------------------------------------------------------
 router.post('/logout', authenticate, (req, res) => {
+  try {
+    const token = req.authToken || (req.headers.authorization || '').split(' ')[1];
+    if (token) {
+      const crypto = require('crypto');
+      const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+      db.run(
+        `INSERT OR REPLACE INTO sessions (user_id, token_hash, ip_address, expires_at, revoked)
+         VALUES (?, ?, ?, datetime('now', '+7 days'), 1)`,
+        [req.user.id, tokenHash, req.ip || '']
+      );
+    }
+  } catch (_) {}
+
   auditService.log({
     userId: req.user.id,
     userRole: req.user.role,
     action: 'LOGOUT',
     module: 'AUTH',
-    details: 'User logged out',
+    details: 'User logged out and session revoked',
     ipAddress: req.ip
   });
 

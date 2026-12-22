@@ -1,12 +1,18 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env') });
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const rawJwtSecret = process.env.JWT_SECRET || '';
+if (nodeEnv === 'production' && rawJwtSecret.length < 32) {
+  throw new Error('FATAL: JWT_SECRET environment variable must be set (min 32 chars) in production.');
+}
+
 const config = {
   port: parseInt(process.env.PORT, 10) || 3000,
-  nodeEnv: process.env.NODE_ENV || 'development',
-  isDev: (process.env.NODE_ENV || 'development') === 'development',
+  nodeEnv,
+  isDev: nodeEnv === 'development',
   dbFile: path.resolve(process.cwd(), process.env.DATABASE_FILE || './database.sqlite'),
-  jwtSecret: process.env.JWT_SECRET || 'fallback_development_secret_do_not_use_in_prod_1234567890',
+  jwtSecret: rawJwtSecret || 'fallback_development_secret_do_not_use_in_prod_1234567890',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   otpExpiryMinutes: parseInt(process.env.OTP_EXPIRY_MINUTES, 10) || 30,
   maxOtpAttempts: parseInt(process.env.MAX_OTP_ATTEMPTS, 10) || 3,

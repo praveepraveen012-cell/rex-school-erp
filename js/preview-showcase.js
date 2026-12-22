@@ -496,7 +496,7 @@
               <div class="gx-ref-mob-brand">
                 <span class="gx-ref-hamburger">&#9776;</span>
                 <div class="gx-ref-logo-pill">
-                  <img src="assets/grexotix_logo.png" alt="Grexio" onerror="this.src='assets/logo.png'">
+                  <img src="assets/branding/grexio-primary-transparent.png" alt="Grexio School OS" onerror="this.src='assets/branding/grexio-symbol-transparent.png'">
                 </div>
                 <span class="gx-ref-appbar-title">Grexio School</span>
               </div>

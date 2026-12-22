@@ -405,8 +405,19 @@ router.post(['/pay', '/collect', '/payment', '/collection', '/process'], (req, r
     }
   }
 
-  // 7. Execute payment transaction and record in fee ledger
-  const verifiedTxRef = gatewayTransactionId || `TXN-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  // 7. Idempotency check on gatewayTransactionId & execute payment transaction
+  if (gatewayTransactionId) {
+    const dupTx = db.get(`SELECT id, receipt_no FROM fee_payments WHERE transaction_ref = ?`, [String(gatewayTransactionId).trim()]);
+    if (dupTx) {
+      return res.status(409).json({
+        success: false,
+        error: 'Duplicate transaction: This payment reference has already been recorded.',
+        receiptNo: dupTx.receipt_no,
+        code: 'DUPLICATE_TRANSACTION'
+      });
+    }
+  }
+  const verifiedTxRef = (gatewayTransactionId && String(gatewayTransactionId).trim()) || `TXN-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
   const receiptNo = `REC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
   const remainingPending = Math.max(0, currentOutstanding - payAmount);
 

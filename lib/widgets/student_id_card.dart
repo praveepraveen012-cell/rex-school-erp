@@ -83,7 +83,7 @@ class StudentIdCardDialog extends StatelessWidget {
                                 color: Colors.white,
                                 borderRadius: BorderRadius.circular(6),
                               ),
-                              child: Image.asset("assets/grexotix_logo.png", fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Color(0xFF7928CA))),
+                              child: Image.asset("assets/branding/grexio-primary-transparent.png", fit: BoxFit.contain, errorBuilder: (_, __, ___) => const Icon(Icons.school, color: Color(0xFF7928CA))),
                             ),
                             const SizedBox(width: 10),
                             const Expanded(
